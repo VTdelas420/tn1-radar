@@ -12,7 +12,9 @@
     "deploy:demo": "vite build --mode demo && firebase deploy --only hosting",
     "preview": "vite preview",
     "clean": "rm -rf dist server.js",
-    "lint": "tsc --noEmit"
+    "lint": "tsc --noEmit",
+    "test": "tsx --test \"src/**/*.test.ts\"",
+    "test:rules": "tsx scripts/test-active-releases.ts"
   },
   "dependencies": {
     "@google/genai": "^2.4.0",

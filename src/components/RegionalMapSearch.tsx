@@ -26,6 +26,7 @@ import {
 import L from 'leaflet';
 import { formatBrl } from '../utils/monetization';
 import { spreadOverlappingProjects, DF_ADMINISTRATIVE_REGIONS } from '../utils/releaseValidation';
+import { isOnMap } from '../utils/activeReleases';
 import { GROUND_BOX, GROUND_PANE, pinGroundMarkup, pinMarkup } from '../utils/pin';
 import { createTacticalVectorLayer } from '../utils/tacticalVectorLayer';
 import {
@@ -203,11 +204,12 @@ export const RegionalMapSearch: React.FC<RegionalMapSearchProps> = ({
   const markersLayerGroupRef = useRef<L.LayerGroup | null>(null);
 
   // Launch phase: only releases from DF + Entorno appear on the map
+  // Only each artist's active release is on the map (older ones live on the artist page)
   const brazilProjects = useMemo(() => {
     return projects.filter(
       (p) =>
-        isInRegion(p.coordinates.lat, p.coordinates.lng, 15) ||
-        isRegionPlace(p.city, p.state)
+        isOnMap(p) &&
+        (isInRegion(p.coordinates.lat, p.coordinates.lng, 15) || isRegionPlace(p.city, p.state))
     );
   }, [projects]);
 

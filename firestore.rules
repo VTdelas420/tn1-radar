@@ -102,16 +102,52 @@ service cloud.firestore {
     }
 
     // ---- releases ----
+    // One active release per artist: activeReleases/{uid}.projectId names it.
+    // A release can only be created or made 'active' when, after the same write,
+    // the artist's pointer names it; the pointer can only move once the release it
+    // named is archived (or gone). So an artist never has two active releases.
+    function pointerAfter(uid) {
+      return getAfter(/databases/$(database)/documents/activeReleases/$(uid));
+    }
+    function statusOf(d) {
+      return d.get('mapStatus', 'active');
+    }
+
     match /projects/{projectId} {
       allow read: if true;
       allow create: if isArtist()
         && request.resource.data.ownerUid == request.auth.uid
         && !('hidden' in request.resource.data)
+        && request.resource.data.mapStatus == 'active'
+        && pointerAfter(request.auth.uid).data.projectId == projectId
         && validProject(request.resource.data);
-      // Owner can edit (staying valid and in the region); moderators can only hide
-      allow update: if (ownerEdit() && validProject(request.resource.data))
+      // Owner can edit (staying valid and in the region) and archive it once the
+      // pointer names another release; moderators can only hide
+      allow update: if (ownerEdit() && validProject(request.resource.data)
+          && (statusOf(request.resource.data) == statusOf(resource.data)
+            || (statusOf(request.resource.data) == 'archived'
+              && pointerAfter(request.auth.uid).data.projectId != projectId)
+            || (statusOf(request.resource.data) == 'active'
+              && pointerAfter(request.auth.uid).data.projectId == projectId)))
         || (isAdmin() && onlyHiding());
       allow delete: if signedIn() && resource.data.ownerUid == request.auth.uid;
+    }
+
+    // ---- activeReleases/{uid}: the artist's one release on the map ----
+    match /activeReleases/{uid} {
+      allow read: if true;
+      allow create, update: if isArtist() && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['projectId', 'updatedAt'])
+        && request.resource.data.projectId is string
+        // it names a release of this artist that is active after this write
+        && getAfter(/databases/$(database)/documents/projects/$(request.resource.data.projectId)).data.ownerUid == uid
+        && getAfter(/databases/$(database)/documents/projects/$(request.resource.data.projectId)).data.mapStatus == 'active'
+        // and the release it named before is no longer active
+        && (resource == null
+          || resource.data.projectId == request.resource.data.projectId
+          || !existsAfter(/databases/$(database)/documents/projects/$(resource.data.projectId))
+          || getAfter(/databases/$(database)/documents/projects/$(resource.data.projectId)).data.mapStatus == 'archived');
+      allow delete: if false;
     }
 
     // ---- reviews: any account with a profile ----

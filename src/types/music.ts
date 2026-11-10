@@ -125,4 +125,11 @@ export interface MusicProject {
   reviews: ReprisedReview[];
   /** When the device location check passed (DF + Entorno launch phase). */
   regionVerifiedAt?: number;
+  /** Account that published it (saved releases) */
+  ownerUid?: string;
+  /** When it was published (ms) */
+  createdAt?: number;
+  /** One active release per artist on the map; older ones are archived on the artist page */
+  mapStatus?: 'active' | 'archived';
+  archivedAt?: number;
 }

@@ -8,6 +8,7 @@ import { ModerationPanel } from './components/ModerationPanel';
 import { SupportPixModal } from './components/SupportPixModal';
 import { MusicProject, UserProfile, ReprisedReview } from './types/music';
 import { INITIAL_PROJECTS, INITIAL_USER_PROFILES } from './data/mockProjects';
+import { activateRelease, resolveActiveReleases } from './utils/activeReleases';
 import { TopNav } from './components/TopNav';
 import { ProjectDetailView } from './components/ProjectDetailView';
 import { RegionalMapSearch } from './components/RegionalMapSearch';
@@ -29,7 +30,7 @@ export default function App() {
   const [demoNoticeOpen, setDemoNoticeOpen] = useState(isDemoMode);
   // Publishing needs an artist account (opens login / profile setup first)
   const openNewProject = () => account.requireAccount('publish', () => setIsNewProjectModalOpen(true), { artist: true });
-  const [projects, setProjects] = useState<MusicProject[]>(INITIAL_PROJECTS);
+  const [projects, setProjects] = useState<MusicProject[]>(() => resolveActiveReleases(INITIAL_PROJECTS));
   // Events in the city (triangles on the map); any account with a profile can post one
   const [events, setEvents] = useState<CityEvent[]>(() => INITIAL_EVENTS.filter((e) => e.endsAt > Date.now()));
   const [selectedEvent, setSelectedEvent] = useState<CityEvent | null>(null);
@@ -741,15 +742,28 @@ export default function App() {
       {isNewProjectModalOpen && (
         <NewProjectModal
           artist={account.profile}
+          hasActiveRelease={Boolean(
+            account.profile && projects.some((p) => p.ownerUid === account.profile!.uid && p.mapStatus === 'active')
+          )}
           onClose={() => setIsNewProjectModalOpen(false)}
           onSaveProject={(newProj, files: ReleaseFiles) => {
-            setProjects((prev) => [newProj, ...prev]);
+            // The new release takes the artist's place on the map; the previous one is archived (kept on their page)
+            const mine = { ...newProj, ownerUid: account.profile?.uid ?? newProj.ownerUid, createdAt: Date.now() };
+            setProjects((prev) => activateRelease(prev, mine));
             if (isFirebaseEnabled) {
               setSyncStatus({ kind: 'saving', message: 'Enviando capa e faixas para a nuvem…' });
-              publishProject(newProj, files)
-                .then((stored) => {
+              publishProject(mine, files)
+                .then(({ stored, archivedId }) => {
                   // Swap temporary blob: URLs for the permanent ones
-                  setProjects((prev) => prev.map((p) => (p.id === stored.id ? { ...stored, reviews: p.reviews } : p)));
+                  setProjects((prev) =>
+                    prev.map((p) =>
+                      p.id === stored.id
+                        ? { ...stored, reviews: p.reviews }
+                        : p.id === archivedId
+                          ? { ...p, mapStatus: 'archived' as const }
+                          : p
+                    )
+                  );
                   setCurrentProject((cur) => (cur?.id === stored.id ? stored : cur));
                   setSyncStatus({
                     kind: 'saved',

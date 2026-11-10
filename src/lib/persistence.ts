@@ -4,6 +4,8 @@ import { db, storage, ensureSignedIn, isFirebaseEnabled } from './firebase';
 import type { MusicProject, ReprisedReview } from '../types/music';
 import { isEventVisible, nextStart, type CityEvent } from '../types/events';
 import type { AccountProfile } from './auth';
+import { commitActiveRelease } from './activeRelease';
+import { resolveActiveReleases } from '../utils/activeReleases';
 
 /** Files picked in the "Novo Lançamento" modal, uploaded when the release is saved. */
 export interface ReleaseFiles {
@@ -30,13 +32,16 @@ async function uploadFile(path: string, file: File): Promise<string> {
 
 /**
  * Uploads cover + audio to Storage and writes the release to Firestore.
- * Returns the project with permanent URLs in place of the temporary blob: URLs.
+ * The new release becomes the artist's one active release on the map and their
+ * previous one is archived (kept on their page), in a single transaction.
+ * Returns the project with permanent URLs in place of the temporary blob: URLs,
+ * plus the id of the release that was archived.
  */
 export async function publishProject(
   project: MusicProject,
   files: ReleaseFiles
-): Promise<MusicProject> {
-  if (!isFirebaseEnabled) return project;
+): Promise<{ stored: MusicProject; archivedId: string | null }> {
+  if (!isFirebaseEnabled) return { stored: project, archivedId: null };
   const uid = await ensureSignedIn();
   if (!uid) throw new Error('Entre na sua conta para continuar.');
 
@@ -57,10 +62,10 @@ export async function publishProject(
   );
 
   // Reviews live in their own collection so anyone can add one without rewriting the release.
-  const stored: MusicProject = { ...project, coverArt, tracks, reviews: [] };
-  await setDoc(doc(db!, PROJECTS, project.id), { ...stored, ownerUid: uid, createdAt: Date.now() });
+  const stored = { ...project, coverArt, tracks, reviews: [], ownerUid: uid, createdAt: Date.now(), mapStatus: 'active' as const };
+  const archivedId = await commitActiveRelease(db!, uid, stored);
   // Keep ownerUid on the in-memory copy too (support modal and profile use it)
-  return { ...stored, ownerUid: uid, reviews: project.reviews } as MusicProject;
+  return { stored: { ...stored, reviews: project.reviews }, archivedId };
 }
 
 export async function saveReview(review: ReprisedReview): Promise<void> {
@@ -115,7 +120,7 @@ export async function loadCatalog(seed: MusicProject[]): Promise<MusicProject[]>
     });
 
   const savedIds = new Set(saved.map((p) => p.id));
-  const all = [...saved, ...seed.filter((p) => !savedIds.has(p.id))];
+  const all = resolveActiveReleases([...saved, ...seed.filter((p) => !savedIds.has(p.id))]);
   return all.map((p) => withReviews({ ...p, reviews: p.reviews ?? [] }, reviewsByProject.get(p.id) ?? []));
 }
 

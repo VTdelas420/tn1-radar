@@ -42,6 +42,8 @@ interface NewProjectModalProps {
   onSaveProject: (project: MusicProject, files: ReleaseFiles) => void;
   /** Signed-in artist: name, @handle and RA prefill the form. */
   artist?: { name: string; handle: string; city?: string; state?: string } | null;
+  /** The artist already has a release on the map (it will be archived) */
+  hasActiveRelease?: boolean;
 }
 
 interface DraftTrack {
@@ -59,6 +61,7 @@ export const NewProjectModal: React.FC<NewProjectModalProps> = ({
   onClose,
   onSaveProject,
   artist,
+  hasActiveRelease = false,
 }) => {
   // Smart Defaults (Hick-Hyman Law & Task Offloading)
   const [title, setTitle] = useState('');
@@ -783,6 +786,11 @@ export const NewProjectModal: React.FC<NewProjectModalProps> = ({
                 Ouvir é sempre livre no TN1 Radar. Quem quiser apoiar paga direto na sua chave Pix
                 (cadastre ou altere em <span className="text-zinc-200">Editar perfil</span>).
               </p>
+              {hasActiveRelease && (
+                <p className="mt-2 text-xs text-athos-200">
+                  Seu novo lançamento ocupará seu espaço atual no mapa. O lançamento anterior continuará disponível no seu perfil.
+                </p>
+              )}
             </div>
 
             {/* Progressive Disclosure: Optional Advanced Details */}

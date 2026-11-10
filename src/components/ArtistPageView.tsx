@@ -5,6 +5,7 @@ import { eventWhen, isEventHappening, isEventVisible, nextStart, type CityEvent 
 import type { AccountProfile } from '../lib/auth';
 import { fetchPublicProfile } from '../lib/persistence';
 import { pinMarkup } from '../utils/pin';
+import { newestFirst } from '../utils/activeReleases';
 
 /** Who the page is about: an account (uid) or, for demo releases, just a name. */
 export interface ArtistRef {
@@ -78,9 +79,9 @@ export const ArtistPageView: React.FC<ArtistPageViewProps> = ({
 
   const releases = useMemo(
     () =>
-      projects.filter((p) =>
-        artist.uid ? ownerOf(p as MusicProject & { ownerUid?: string }) === artist.uid : !ownerOf(p as MusicProject & { ownerUid?: string }) && p.artistName === artist.name
-      ),
+      projects
+        .filter((p) => (artist.uid ? p.ownerUid === artist.uid : !p.ownerUid && p.artistName === artist.name))
+        .sort(newestFirst),
     [projects, artist]
   );
   const myEvents = useMemo(
@@ -219,6 +220,11 @@ export const ArtistPageView: React.FC<ArtistPageViewProps> = ({
                       <span className="block text-xs text-zinc-400 truncate">
                         {p.genre} em {p.city}
                       </span>
+                      {p.mapStatus !== 'archived' && (
+                        <span className="inline-block mt-1 px-1.5 py-0.5 rounded-md bg-athos-600/20 text-[11px] font-semibold text-athos-200">
+                          No mapa
+                        </span>
+                      )}
                     </button>
                     <button
                       onClick={() => (currentProjectId === p.id ? onTogglePlay() : onPlayProject(p))}
