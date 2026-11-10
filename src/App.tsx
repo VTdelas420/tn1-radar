@@ -546,6 +546,11 @@ export default function App() {
             events={events}
             onOpenEvent={(ev) => setSelectedEvent(ev)}
             onOpenArtist={(proj) => openArtist(artistOfProject(proj))}
+            onPlayTrack={(proj, idx) => handlePlayProject(proj, idx)}
+            currentTrackIndex={currentTrackIndex}
+            onSupport={(proj) => setCheckoutProject(proj)}
+            onToggleLibrary={handleToggleLibrary}
+            libraryProjectIds={currentUser.libraryProjectIds ?? []}
             focusedEventId={focusedEventId}
             onClearFocusedEvent={() => setFocusedEventId(null)}
           />

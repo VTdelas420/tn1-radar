@@ -123,12 +123,31 @@ async function main() {
   check('6. sem conta não publica', await rejected(commitActiveRelease(A.db, A.uid, release(A.uid, 'Sem login'))));
 
   await Promise.all([deleteApp(A.app), deleteApp(B.app)]);
+  await cleanUp([A.uid, B.uid]);
   const failed = results.filter((r) => !r.ok);
   for (const r of results.sort((a, b) => a.name.localeCompare(b.name, 'pt-BR', { numeric: true }))) {
     console.log(`${r.ok ? 'OK  ' : 'FALHOU'} ${r.name}${r.detail ? ` (${r.detail})` : ''}`);
   }
   console.log(failed.length ? `\n${failed.length} falha(s)` : '\nTodos os cenários passaram');
   process.exit(failed.length ? 1 : 0);
+}
+
+/**
+ * Deletes everything the two test accounts created, using the emulator's
+ * admin access ("Bearer owner" only works on the local emulator).
+ */
+async function cleanUp(uids: string[]) {
+  const base = 'http://127.0.0.1:8080/v1/projects/tn1-app/databases/(default)/documents';
+  const headers = { Authorization: 'Bearer owner' };
+  const del = (path: string) => fetch(`${base}/${path}`, { method: 'DELETE', headers });
+  for (const col of ['projects', 'events']) {
+    const res = await fetch(`${base}/${col}?pageSize=500`, { headers });
+    const docs = ((await res.json()).documents ?? []) as { name: string; fields: { ownerUid?: { stringValue: string } } }[];
+    await Promise.all(
+      docs.filter((d) => uids.includes(d.fields.ownerUid?.stringValue ?? '')).map((d) => del(`${col}/${d.name.split('/').pop()}`))
+    );
+  }
+  await Promise.all(uids.flatMap((uid) => [del(`activeReleases/${uid}`), del(`users/${uid}`)]));
 }
 
 main().catch((err) => {
