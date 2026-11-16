@@ -1932,12 +1932,8 @@ export const RegionalMapSearch: React.FC<RegionalMapSearchProps> = ({
                   {activePinProject.artistName}
                 </button>
 
-                {/* Only Community Evaluation Rating, Tracks & Access Mode */}
+                {/* Tracks and access only: ratings stay on the release page, never on the map (equal space) */}
                 <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 mt-1.5 md:mt-2 text-xs tabular-nums">
-                  <span className="flex items-center gap-1 text-amber-400 font-semibold">
-                    <Star className="w-3.5 h-3.5 fill-current" />
-                    {activePinProject.stats.averageRating.toFixed(1)}
-                  </span>
                   <span className="text-zinc-400">
                     {activePinProject.tracks.length}{' '}
                     {activePinProject.tracks.length === 1 ? 'faixa' : 'faixas'}
