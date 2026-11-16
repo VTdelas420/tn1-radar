@@ -2,6 +2,12 @@
 
 Registro das decisões tomadas, com o motivo. A mais recente fica em cima.
 
+## 15/11/2026: sustentação e o mapa como jogo
+
+- **O TN1 se sustenta com quatro fontes juntas:** patrocínio cultural e editais; parcerias com eventos; uma taxa pequena e às claras, só para cobrir o custo do pagamento; apoio voluntário ao TN1.
+- **Só dá para desbloquear um estado que faz fronteira com uma região já aberta, e a pessoa escolhe qual.** O mapa vai se abrindo a partir de casa, como num jogo de exploração.
+- **O app vai ser reformulado para funcionar como um jogo**, em que o progresso vem de descobrir e apoiar a cena local. Os detalhes ainda serão definidos (ver a proposta em discussão).
+
 ## 15/11/2026: desbloquear o Brasil comprando da sua cena
 
 - **Não há assinatura em dinheiro para o TN1.** A pessoa desbloqueia outras regiões do mapa **comprando projetos de artistas da própria região**, como num jogo: quanto mais ela investe na cena local, mais estados ela abre. Ponto de partida para testar: **a cada R$ 20 em projetos da sua região, um estado novo**. *Motivo:* a vontade de conhecer o Brasil vira dinheiro para a cena local (princípios 3 e 4). Substitui a "assinatura nacional" decidida mais cedo no mesmo dia.
@@ -11,11 +17,11 @@ Registro das decisões tomadas, com o motivo. A mais recente fica em cima.
 
 ### Em aberto (desbloqueio)
 
-- **Como o TN1 se sustenta.** Sem taxa na venda e sem assinatura em dinheiro, o TN1 não tem receita. Opções coerentes com os princípios: patrocínio cultural e editais, parcerias com eventos, uma taxa pequena e às claras só para cobrir o intermediário de pagamento, ou apoio voluntário ao TN1.
+- ~~**Como o TN1 se sustenta.**~~ Decidido: as quatro fontes juntas (ver acima).
 - **O que conta para desbloquear.** Proposta: só compras confirmadas pelo intermediário, de artistas da sua região e que não sejam você. O apoio por Pix direto não conta, porque o app não consegue confirmar.
 - **Evitar trapaça.** Dois artistas podem comprar um do outro e devolver o dinheiro para desbloquear de graça. Proposta: um limite de quanto do mesmo artista conta por mês.
 - **O desbloqueio é para sempre ou por um período?** Para sempre é mais simples e mais justo com quem já investiu.
-- **A ordem dos estados.** A pessoa escolhe qual estado abrir, ou eles abrem por proximidade?
+- ~~**A ordem dos estados.**~~ Decidido: só estados vizinhos, a pessoa escolhe.
 
 ## 15/11/2026: venda, assinatura e rádio
 
