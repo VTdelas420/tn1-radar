@@ -15,5 +15,6 @@ Demonstração: https://tn1-app.web.app
 | [estrategia.md](estrategia.md) | Como competir com o streaming e como criar o hábito de uso |
 | [estado-atual.md](estado-atual.md) | O que já existe no app hoje |
 | [proximos-passos.md](proximos-passos.md) | O que falta, em ordem |
+| [jogo.md](jogo.md) | O TN1 como jogo: regras, competição entre vizinhos, CD físico e sistema de pontos |
 
 Quando uma decisão nova for tomada, ela entra em `decisoes.md`. Quando um princípio mudar, muda primeiro no `manifesto.md`, e o app segue.
