@@ -18,7 +18,7 @@ Não dá para vencer o streaming global no jogo dele (catálogo mundial, playlis
 
 1. **Complementar.** A pessoa usa o TN1 para descobrir a cena local; o streaming continua sendo onde ela ouve o resto.
 2. **Preferir.** Quando a cena dela estiver mais viva no TN1 (lançamentos, eventos, artistas que ela conheceu ali), o TN1 vira o primeiro app que ela abre.
-3. **Substituir.** Com várias regiões e a assinatura nacional, o TN1 passa a ser onde ela descobre e ouve música.
+3. **Substituir.** Com várias regiões abertas, desbloqueadas por quem compra da própria cena, o TN1 passa a ser onde ela descobre e ouve música.
 
 Cada nova região só entra quando tiver artistas e público suficientes para o mapa valer a pena (a "rede inicial mínima" de Andrew Chen). O DF e Entorno é a primeira.
 

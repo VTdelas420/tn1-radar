@@ -16,11 +16,11 @@ Em ordem de prioridade. Cada item diz que princípio ou decisão ele serve.
 ## Venda de projetos
 
 9. **Escolher o intermediário de pagamento** (Mercado Pago, Stripe ou similar).
-10. **Projeto livre ou trancado, à escolha do artista**, com preço definido por ele. O TN1 não fica com parte da venda.
-11. **O que o comprador recebe** (download, acesso no app ou os dois), conforme a decisão em aberto.
+10. **Projeto livre ou trancado, à escolha do artista**, com preço fixo, preço mínimo ou "pague quanto quiser". O TN1 não fica com parte da venda.
+11. **Quem compra recebe acesso para sempre no app e download dos arquivos.**
 
 ## Brasil todo
 
 12. **Novas regiões**, uma de cada vez, quando houver artistas e público suficientes.
-13. **Assinatura nacional:** sem assinatura, a pessoa ouve a própria região; com ela, desbloqueia o mapa inteiro. Antes, decidir como o app sabe qual é a região da pessoa.
+13. **Desbloquear o Brasil comprando da sua cena:** a pessoa ouve sempre a própria região; a cada R$ 20 em projetos de artistas da região, abre um estado novo. Antes, decidir como o TN1 se sustenta e as regras contra trapaça (ver decisoes.md).
 14. **Recursos de uso diário** para competir com o streaming: listas próprias, ouvir sem internet.

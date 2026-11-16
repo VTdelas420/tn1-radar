@@ -27,7 +27,7 @@ Em uma frase: **descubra quem faz música perto de você.**
 1. **Igualdade de espaço.** Todo artista tem o mesmo pino, do mesmo tamanho, com o mesmo destaque. Ninguém compra posição no mapa. Nada no mapa é ordenado por seguidores, plays, avaliações ou vendas.
 2. **Território.** A música tem endereço. O bairro faz parte da identidade de quem cria. O Brasil entra cidade por cidade, cada uma com a sua cena.
 3. **O artista é dono e ganha de verdade.** O artista decide se o projeto é livre ou trancado, define o preço e recebe a venda. O TN1 não fica com parte da venda.
-4. **A cultura local vem primeiro.** Tudo no app serve para valorizar quem faz música na sua região. A música da sua região é sempre aberta para você.
+4. **A cultura local vem primeiro.** Tudo no app serve para valorizar quem faz música na sua região. A música da sua região é sempre aberta para você, e o caminho para conhecer o resto do Brasil passa por apoiar a sua cena.
 5. **Descobrir é melhor que consumir.** Sem feed infinito, sem notificações para prender, sem recompensas artificiais. A variedade vem dos artistas e dos territórios.
 6. **A cena é viva.** Batalhas, bailes, saraus e shows fazem parte da música, não são um extra.
 

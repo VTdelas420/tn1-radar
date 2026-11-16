@@ -2,21 +2,29 @@
 
 Registro das decisões tomadas, com o motivo. A mais recente fica em cima.
 
+## 15/11/2026: desbloquear o Brasil comprando da sua cena
+
+- **Não há assinatura em dinheiro para o TN1.** A pessoa desbloqueia outras regiões do mapa **comprando projetos de artistas da própria região**, como num jogo: quanto mais ela investe na cena local, mais estados ela abre. Ponto de partida para testar: **a cada R$ 20 em projetos da sua região, um estado novo**. *Motivo:* a vontade de conhecer o Brasil vira dinheiro para a cena local (princípios 3 e 4). Substitui a "assinatura nacional" decidida mais cedo no mesmo dia.
+- **A sua região é definida pelas duas coisas:** a cidade escolhida no perfil, confirmada pela localização do aparelho (como já acontece para publicar música).
+- **Quem compra um projeto recebe as duas coisas:** acesso para sempre no app e download dos arquivos.
+- **O artista escolhe o tipo de preço** entre três opções: preço fixo, preço mínimo (a pessoa pode pagar mais) ou "pague quanto quiser" (inclusive zero, em projeto livre).
+
+### Em aberto (desbloqueio)
+
+- **Como o TN1 se sustenta.** Sem taxa na venda e sem assinatura em dinheiro, o TN1 não tem receita. Opções coerentes com os princípios: patrocínio cultural e editais, parcerias com eventos, uma taxa pequena e às claras só para cobrir o intermediário de pagamento, ou apoio voluntário ao TN1.
+- **O que conta para desbloquear.** Proposta: só compras confirmadas pelo intermediário, de artistas da sua região e que não sejam você. O apoio por Pix direto não conta, porque o app não consegue confirmar.
+- **Evitar trapaça.** Dois artistas podem comprar um do outro e devolver o dinheiro para desbloquear de graça. Proposta: um limite de quanto do mesmo artista conta por mês.
+- **O desbloqueio é para sempre ou por um período?** Para sempre é mais simples e mais justo com quem já investiu.
+- **A ordem dos estados.** A pessoa escolhe qual estado abrir, ou eles abrem por proximidade?
+
 ## 15/11/2026: venda, assinatura e rádio
 
 - **Cada artista escolhe como o projeto é oferecido: livre ou trancado.** Livre: qualquer pessoa ouve, e quem quiser compra ou apoia. Trancado: só quem compra ouve o projeto completo. *Motivo:* o artista é dono da própria música (princípio 3).
 - **O TN1 não fica com parte da venda.** *Motivo:* o dinheiro da música vai para quem faz.
-- **O TN1 vai se sustentar com uma assinatura nacional, quando houver o Brasil todo.** Sem assinatura, a pessoa ouve a música da própria região. Com assinatura, desbloqueia o mapa inteiro. *Motivo:* a cultura local é sempre aberta para quem vive nela (princípio 4); a assinatura paga a descoberta de outras cenas.
+- ~~**O TN1 vai se sustentar com uma assinatura nacional.**~~ Substituída pelo desbloqueio por compras na cena local (acima).
 - **A venda terá um intermediário de pagamento** (Mercado Pago, Stripe ou similar). *Motivo:* só um intermediário confirma o pagamento e libera o projeto ou o download. O Pix direto para a chave do artista continua como forma de apoio.
 - **A nota com estrelas sai do cartão do pino no mapa** e fica só na página do lançamento. *Motivo:* no mapa ela funcionava como um ranking disfarçado (princípio 1).
 - **Rádio TN1 (a construir):** toca músicas aleatórias do mapa para a pessoa descobrir artistas. Cada artista tem a mesma chance de tocar. *Motivo:* descoberta sem algoritmo de popularidade (princípios 1 e 5).
-
-### Em aberto
-
-- Como o app sabe qual é a "sua região" para a regra da assinatura: pela localização do aparelho, pela cidade escolhida no perfil, ou pelas duas?
-- O que o comprador recebe num projeto vendido: download dos arquivos, acesso para sempre no app, ou os dois?
-- Preço mínimo, "pague quanto quiser" ou preço fixo: o artista escolhe entre essas opções?
-- Valor da assinatura e se haverá período grátis.
 
 ## 10/11/2026: mapa e navegação
 
