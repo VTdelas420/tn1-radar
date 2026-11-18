@@ -1,26 +1,36 @@
 # Próximos passos
 
-Em ordem de prioridade. Cada item diz que princípio ou decisão ele serve.
+Em ordem de prioridade. Desde 18/11/2026 o foco é o CD: o primeiro app serve só para escanear o disco e ouvir o álbum (ver `decisoes.md`). O mapa vem depois.
 
-## Para o piloto no DF (antes do lançamento)
+## 1. O CD e o código do encarte
 
-1. **Ligar o banco real.** Login com Google e e-mail no Firebase, regras publicadas, você como administrador. Sem isso, nada do que se publica fica salvo para os outros.
-2. **Guardar arquivos.** Decidir entre o plano pago do Firebase (com cota grátis) e o Cloudinary (grátis) para capas, áudios e flyers.
-3. **Links diretos para compartilhar.** Um endereço próprio para cada artista, lançamento e evento, que abre o mapa já no pino. Base do compartilhamento e dos QR codes.
-4. **QR code por evento ou parceria**, com a origem da visita no link.
-5. **Medição simples e privada** para os indicadores do piloto (primeira escuta, retorno, origem), sem dados pessoais e sem aparecer no mapa.
-6. **Rádio TN1.** Toca músicas aleatórias do mapa, com a mesma chance para cada artista; o mapa acompanha o pino que está tocando.
-7. **"Novos esta semana"**, para combinar com a chamada semanal no Instagram.
-8. **Tirar os conteúdos [DEMO]** e juntar a branch na `main`.
+1. **Decidir o código.** Proposta: um código único por cópia, impresso como QR code e também em letras para digitar. Cada código vale uma vez. *Motivo:* se o código for o mesmo para todos os CDs, uma foto do encarte libera o álbum para qualquer pessoa.
+2. **Gerar os códigos de cada tiragem** e entregar a lista para a gráfica imprimir no encarte.
+3. **Combinar com a gráfica** onde o código vai (encarte, adesivo ou cartão dentro da caixa) e se ele fica escondido até a compra, por exemplo sob um lacre ou dentro do encarte.
 
-## Venda de projetos
+## 2. O app de escanear (o primeiro app)
 
-9. **Escolher o intermediário de pagamento** (Mercado Pago, Stripe ou similar).
-10. **Projeto livre ou trancado, à escolha do artista**, com preço fixo, preço mínimo ou "pague quanto quiser". O TN1 não fica com parte da venda.
-11. **Quem compra recebe acesso para sempre no app e download dos arquivos.**
+4. **Ligar o banco real.** Login com Google e e-mail no Firebase, regras publicadas, você como administrador. Já existe no app atual e pode ser reaproveitado.
+5. **Guardar arquivos.** Decidir entre o plano pago do Firebase (com cota grátis) e o Cloudinary (grátis) para capas, áudios e encartes.
+6. **Escanear o código.** A câmera lê o QR code; digitar o código fica como alternativa.
+7. **Resgatar o álbum.** O código é conferido, marcado como usado e o álbum entra na conta da pessoa para sempre.
+8. **A estante.** Os discos que a pessoa tem, com a capa de cada um. Sem contagem de plays e sem ranking.
+9. **A página do álbum.** As faixas na ordem do artista, o encarte, as letras, os créditos e a história de como o disco foi feito.
+10. **Ouvir e baixar.** O álbum toca na ordem; quem tem o CD também pode baixar os arquivos.
+11. **Cadastro do álbum (administração).** Uma tela para você subir o álbum, os arquivos e o encarte e gerar os códigos da tiragem.
 
-## Brasil todo
+## 3. Venda dos CDs
 
-12. **Novas regiões**, uma de cada vez, quando houver artistas e público suficientes.
-13. **Desbloquear o Brasil comprando da sua cena:** a pessoa ouve sempre a própria região; a cada R$ 20 em projetos de artistas da região, abre um estado novo. Antes, decidir como o TN1 se sustenta e as regras contra trapaça (ver decisoes.md).
-14. **Recursos de uso diário** para competir com o streaming: listas próprias, ouvir sem internet.
+12. **Onde o CD é vendido:** nos shows e batalhas, de mão em mão, pelo próprio artista.
+13. **Quem paga a tiragem:** patrocínio cultural, editais (por exemplo, o Fundo de Apoio à Cultura do DF) e parcerias com eventos.
+14. **Venda pela internet, mais tarde:** escolher um intermediário de pagamento (Mercado Pago, Stripe ou similar) e enviar o CD pelo correio. O TN1 não fica com parte da venda.
+
+## Depois: o mapa e o jogo
+
+Ficam para quando o CD e o app de escanear estiverem dando certo. Tudo o que já foi decidido sobre eles continua em `decisoes.md` e `jogo.md`.
+
+- O mapa da cena do DF e Entorno, com artistas e eventos (já existe em demonstração).
+- Links diretos e QR codes para artistas, lançamentos e eventos.
+- Rádio TN1 e "Novos esta semana".
+- Novas regiões e o desbloqueio de estados vizinhos comprando da cena local.
+- O sistema de sinal e a competição entre vizinhos, revistos com a pergunta do manifesto: isso faz a pessoa ouvir com mais calma ou com mais pressa?

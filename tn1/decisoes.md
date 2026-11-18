@@ -2,6 +2,13 @@
 
 Registro das decisões tomadas, com o motivo. A mais recente fica em cima.
 
+## 18/11/2026: o foco passa a ser o ritmo, e a porta de entrada é o CD
+
+- **O problema principal é o ritmo do consumo de arte**, e não mais a distribuição. A arte virou conteúdo rápido, e quem cria não tem tempo de fazer algo que demora. A distribuição continua importante, mas vem depois. *Motivo:* o app nasceu da ideia da mídia física, e é ela que responde a esse problema.
+- **Só entra no app quem comprou um CD.** O encarte traz um código; ao escanear, a pessoa passa a ter o álbum no digital. *Motivo:* o físico é a porta de entrada, e o app serve o disco (manifesto, princípio 1). Substitui "ouvir não exige conta" e projetos livres para qualquer pessoa, decididos antes.
+- **O primeiro app é só o de escanear o CD e ouvir o álbum.** É mais simples de fazer e acompanha os CDs que já estão sendo planejados.
+- **O mapa, o desbloqueio de estados e o jogo ficam para depois**, quando o CD estiver dando certo. As decisões abaixo sobre eles continuam valendo como plano, mas não são prioridade.
+
 ## 15/11/2026: sustentação e o mapa como jogo
 
 - **O TN1 se sustenta com quatro fontes juntas:** patrocínio cultural e editais; parcerias com eventos; uma taxa pequena e às claras, só para cobrir o custo do pagamento; apoio voluntário ao TN1.
