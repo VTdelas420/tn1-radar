@@ -107,10 +107,10 @@ export const ArtistPageView: React.FC<ArtistPageViewProps> = ({
     const text = `${name} no TN1 Radar`;
     try {
       if (navigator.share) {
-        await navigator.share({ title: text, text, url: window.location.origin });
+        await navigator.share({ title: text, text, url: `${window.location.origin}/mapa` });
         return;
       }
-      await navigator.clipboard.writeText(`${text}: ${window.location.origin}`);
+      await navigator.clipboard.writeText(`${text}: ${window.location.origin}/mapa`);
       setCopied(true);
       setTimeout(() => setCopied(false), 2000);
     } catch {

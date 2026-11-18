@@ -280,3 +280,17 @@ input[type="range"] {
   35% { transform: scale(0.98); }
   100% { transform: scale(1); }
 }
+
+/* CD app: printing the codes of a pressing (white paper, no app chrome) */
+@media print {
+  @page {
+    margin: 12mm;
+  }
+  body {
+    background: #ffffff !important;
+    color: #000000;
+  }
+  .print-sheet img {
+    image-rendering: pixelated;
+  }
+}
