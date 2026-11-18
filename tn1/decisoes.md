@@ -7,17 +7,20 @@ Registro das decisões tomadas, com o motivo. A mais recente fica em cima.
 - **O problema principal é o ritmo do consumo de arte**, e não mais a distribuição. A arte virou conteúdo rápido, e quem cria não tem tempo de fazer algo que demora. A distribuição continua importante, mas vem depois. *Motivo:* o app nasceu da ideia da mídia física, e é ela que responde a esse problema.
 - **Só entra no app quem comprou um CD.** O encarte traz um código; ao escanear, a pessoa passa a ter o álbum no digital. *Motivo:* o físico é a porta de entrada, e o app serve o disco (manifesto, princípio 1). Substitui "ouvir não exige conta" e projetos livres para qualquer pessoa, decididos antes.
 - **O primeiro app é só o de escanear o CD e ouvir o álbum.** É mais simples de fazer e acompanha os CDs que já estão sendo planejados.
-- **O mapa, o desbloqueio de estados e o jogo ficam para depois**, quando o CD estiver dando certo. As decisões abaixo sobre eles continuam valendo como plano, mas não são prioridade.
+- **Um código por cópia, que vale uma vez.** Cada CD tem o seu código; quando alguém resgata, o código fica marcado como usado e o álbum vai só para a conta dessa pessoa. *Motivo:* com um código igual para todos, uma foto do encarte liberaria o álbum para qualquer um.
+- **O jogo sai do TN1.** Não haverá competição entre regiões, temporadas, metas nem sistema de pontos ("sinal"). *Motivo:* recompensar quantidade e disputa não combina com o foco no ritmo (manifesto, princípio 3). Substitui "o app vai ser reformulado para funcionar como um jogo" (15/11).
+- **Do mapa, fica uma regra para quando ele chegar:** para desbloquear uma região diferente da sua (por exemplo, alguém do DF abrir Goiás), a pessoa precisa investir um certo valor em projetos da própria cena. Continuam valendo as decisões de 15/11: só estados vizinhos, a pessoa escolhe qual, e R$ 20 por estado como ponto de partida para testar.
+- **O mapa fica para depois**, quando o CD estiver dando certo.
 
-## 15/11/2026: sustentação e o mapa como jogo
+## 15/11/2026: sustentação e o desbloqueio de estados vizinhos
 
 - **O TN1 se sustenta com quatro fontes juntas:** patrocínio cultural e editais; parcerias com eventos; uma taxa pequena e às claras, só para cobrir o custo do pagamento; apoio voluntário ao TN1.
-- **Só dá para desbloquear um estado que faz fronteira com uma região já aberta, e a pessoa escolhe qual.** O mapa vai se abrindo a partir de casa, como num jogo de exploração.
-- **O app vai ser reformulado para funcionar como um jogo**, em que o progresso vem de descobrir e apoiar a cena local. Os detalhes ainda serão definidos (ver a proposta em discussão).
+- **Só dá para desbloquear um estado que faz fronteira com uma região já aberta, e a pessoa escolhe qual.** O mapa vai se abrindo a partir de casa.
+- ~~**O app vai ser reformulado para funcionar como um jogo.**~~ Substituída em 18/11/2026: o jogo sai do TN1.
 
 ## 15/11/2026: desbloquear o Brasil comprando da sua cena
 
-- **Não há assinatura em dinheiro para o TN1.** A pessoa desbloqueia outras regiões do mapa **comprando projetos de artistas da própria região**, como num jogo: quanto mais ela investe na cena local, mais estados ela abre. Ponto de partida para testar: **a cada R$ 20 em projetos da sua região, um estado novo**. *Motivo:* a vontade de conhecer o Brasil vira dinheiro para a cena local (princípios 3 e 4). Substitui a "assinatura nacional" decidida mais cedo no mesmo dia.
+- **Não há assinatura em dinheiro para o TN1.** A pessoa desbloqueia outras regiões do mapa **comprando projetos de artistas da própria região**: quanto mais ela investe na cena local, mais estados ela abre. Ponto de partida para testar: **a cada R$ 20 em projetos da sua região, um estado novo**. *Motivo:* a vontade de conhecer o Brasil vira dinheiro para a cena local (princípios 3 e 4). Substitui a "assinatura nacional" decidida mais cedo no mesmo dia.
 - **A sua região é definida pelas duas coisas:** a cidade escolhida no perfil, confirmada pela localização do aparelho (como já acontece para publicar música).
 - **Quem compra um projeto recebe as duas coisas:** acesso para sempre no app e download dos arquivos.
 - **O artista escolhe o tipo de preço** entre três opções: preço fixo, preço mínimo (a pessoa pode pagar mais) ou "pague quanto quiser" (inclusive zero, em projeto livre).

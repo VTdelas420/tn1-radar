@@ -17,6 +17,5 @@ Demonstração do mapa: https://tn1-app.web.app
 | [proximos-passos.md](proximos-passos.md) | O que falta, em ordem: o CD, o app de escanear, a venda e, depois, o mapa |
 | [estado-atual.md](estado-atual.md) | O que já existe hoje (o mapa em demonstração) |
 | [estrategia.md](estrategia.md) | Como competir com o streaming e criar o hábito de uso (escrito para o mapa) |
-| [jogo.md](jogo.md) | O mapa como jogo: competição entre vizinhos, CD físico e sistema de pontos (para depois) |
 
 Quando uma decisão nova for tomada, ela entra em `decisoes.md`. Quando um princípio mudar, muda primeiro no `manifesto.md`, e o app segue.

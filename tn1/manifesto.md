@@ -51,6 +51,8 @@ Em uma frase: **a música que você pode segurar.**
 
 O mapa da cena (artistas e eventos de cada cidade) continua sendo uma ideia do TN1, mas entra depois, quando o CD e o app de escanear estiverem dando certo. É a parte mais complexa e resolve o problema da distribuição.
 
+Quando o mapa crescer para outras regiões, conhecer a cena de outro lugar vai pedir que a pessoa invista antes na cena da própria região. Não vai haver competição entre lugares nem pontos: o mapa não é um jogo.
+
 ## Como usar estes princípios
 
 Toda funcionalidade nova passa por duas perguntas:

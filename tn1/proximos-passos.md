@@ -4,7 +4,7 @@ Em ordem de prioridade. Desde 18/11/2026 o foco é o CD: o primeiro app serve s�
 
 ## 1. O CD e o código do encarte
 
-1. **Decidir o código.** Proposta: um código único por cópia, impresso como QR code e também em letras para digitar. Cada código vale uma vez. *Motivo:* se o código for o mesmo para todos os CDs, uma foto do encarte libera o álbum para qualquer pessoa.
+1. ~~**Decidir o código.**~~ Decidido: um código único por cópia, impresso como QR code e também em letras para digitar, que vale uma vez.
 2. **Gerar os códigos de cada tiragem** e entregar a lista para a gráfica imprimir no encarte.
 3. **Combinar com a gráfica** onde o código vai (encarte, adesivo ou cartão dentro da caixa) e se ele fica escondido até a compra, por exemplo sob um lacre ou dentro do encarte.
 
@@ -25,12 +25,11 @@ Em ordem de prioridade. Desde 18/11/2026 o foco é o CD: o primeiro app serve s�
 13. **Quem paga a tiragem:** patrocínio cultural, editais (por exemplo, o Fundo de Apoio à Cultura do DF) e parcerias com eventos.
 14. **Venda pela internet, mais tarde:** escolher um intermediário de pagamento (Mercado Pago, Stripe ou similar) e enviar o CD pelo correio. O TN1 não fica com parte da venda.
 
-## Depois: o mapa e o jogo
+## Depois: o mapa
 
-Ficam para quando o CD e o app de escanear estiverem dando certo. Tudo o que já foi decidido sobre eles continua em `decisoes.md` e `jogo.md`.
+Fica para quando o CD e o app de escanear estiverem dando certo. O que já foi decidido sobre ele está em `decisoes.md`.
 
-- O mapa da cena do DF e Entorno, com artistas e eventos (já existe em demonstração).
+- O mapa da cena do DF e Entorno, com artistas e eventos (já existe em demonstração, em `/mapa`).
 - Links diretos e QR codes para artistas, lançamentos e eventos.
 - Rádio TN1 e "Novos esta semana".
-- Novas regiões e o desbloqueio de estados vizinhos comprando da cena local.
-- O sistema de sinal e a competição entre vizinhos, revistos com a pergunta do manifesto: isso faz a pessoa ouvir com mais calma ou com mais pressa?
+- Novas regiões. Para abrir uma região diferente da sua, a pessoa investe um certo valor em projetos da própria cena (ponto de partida: R$ 20 por estado vizinho).
