@@ -8,13 +8,14 @@ Detalhes em `piloto-df.md`.
 
 - **Nos 3 primeiros meses, o mapa fica só no DF e Entorno.** Se der certo, abre para o Brasil todo. *Motivo:* focar na cena daqui antes de crescer.
 - **Depois que o mapa abrir, quem é de fora do DF e Entorno também concorre.** Das 3 vagas do mês, 2 são para o DF e Entorno e 1 é para fora. *Motivo:* o TN1 não pode ser só para a gente daqui, mas a edição continua com o pé na cena do DF.
-- **Obra que só dá para ouvir com o CD pode concorrer, mas não entra no voto do público**, porque o público não consegue ouvir. Ela concorre só nas vagas sem voto. *Motivo:* o artista pode trancar a obra, sabendo que diminui as próprias chances.
+- **Obra que só dá para ouvir com o CD pode concorrer, mas não entra no voto do público**, porque o público não consegue ouvir. Ela concorre no sorteio e na comissão. *Motivo:* o artista pode trancar a obra, sabendo que diminui as próprias chances.
+- **As 3 vagas: voto do público, sorteio e comissão, nessa ordem.** O voto e o sorteio valem para obras do DF e de fora. Depois que o mapa abrir, sempre tem uma obra de fora: se ela não vier pelo voto nem pelo sorteio, a comissão escolhe uma de fora. Para manter 2 do DF e 1 de fora, se o voto já trouxer uma de fora, o sorteio é só entre as do DF. *Motivo:* cada porta protege contra a falha da outra: o voto aproxima o público, o sorteio dá chance a quem não tem seguidores nem contatos, e a comissão garante o equilíbrio.
 
 ### Em aberto (19/11, mais tarde)
 
-- **As duas vagas sem voto:** as duas pela comissão, ou uma por sorteio e uma pela comissão.
-- **A vaga de fora sem voto.** Proposta, para que a obra de fora só com CD também tenha chance. A vaga do voto fica com o DF e Entorno.
-- **A vaga de fora rodando pelas regiões do Brasil**, uma por mês, com um convidado da região da vez se a escolha for pela comissão (proposta).
+- ~~**As duas vagas sem voto.**~~ Decidido: uma por sorteio e uma pela comissão.
+- ~~**A vaga de fora sem voto.**~~ Substituída: a obra de fora pode vir pelo voto, pelo sorteio ou pela comissão.
+- **Quando a comissão precisar escolher a de fora:** olhar a região da vez, num rodízio pelas regiões do Brasil, com um convidado de lá (proposta).
 - **A viagem do artista de fora.** Proposta: se tiver dinheiro, o projeto paga a passagem; se não, o artista manda um vídeo, e os CDs dele são vendidos na audição e enviados para ele.
 - **O voto vale só para quem está no DF e Entorno?**
 

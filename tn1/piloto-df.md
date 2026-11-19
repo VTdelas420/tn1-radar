@@ -46,41 +46,41 @@ Por que o mapa é aberto:
   - Proposta de prazo: exclusiva enquanto concorre e por 1 ano depois do prêmio. Depois, o artista decide, porque a obra é dele.
 - **EP ou álbum**, por exemplo a partir de 4 faixas, para dar para tocar o disco inteiro na audição.
 - **O artista marca "quero concorrer"** e topa as condições: exclusividade, CD e audição.
-- **Obra só com CD também concorre**, mas não entra no voto do público, porque o público não consegue ouvir. Ela concorre só nas vagas sem voto, e quem escolhe recebe acesso para ouvir a obra inteira. O artista escolhe trancar a obra sabendo que tem menos chances.
+- **Obra só com CD também concorre**, mas não entra no voto do público, porque o público não consegue ouvir. Ela concorre no sorteio e na comissão, e a comissão recebe acesso para ouvir a obra inteira. O artista escolhe trancar a obra sabendo que tem menos chances.
 - **Requisitos:** som mixado e masterizado, letras e créditos.
 - **Quem ganhou espera 12 meses** para concorrer de novo, com outra obra.
 
 ## Como as 3 são escolhidas
 
-Das 3 vagas do mês, uma é por voto do público e duas são sem voto.
+Três portas, uma vaga em cada, nessa ordem. Cada uma protege contra a falha da outra: o voto aproxima o público, o sorteio dá chance a quem não tem seguidores nem contatos, e a comissão garante o equilíbrio.
 
-| Vaga | Nos 3 primeiros meses | Depois que o mapa abrir | Obra só com CD concorre? |
-|---|---|---|---|
-| Voto do público | DF e Entorno | DF e Entorno | Não |
-| Sem voto | DF e Entorno | DF e Entorno | Sim |
-| Sem voto | DF e Entorno | Fora do DF e Entorno | Sim |
-
-A vaga de fora ser sem voto é proposta: assim, a obra de fora só com CD também tem chance.
-
-Na prática, uma obra só com CD concorre a 2 vagas nos 3 primeiros meses. Depois que o mapa abrir, a 1: a do DF e Entorno, se o artista for daqui, ou a de fora, se for de fora.
-
-**O voto do público, no app:**
+**1. Voto do público, no app.** Vale para todas as obras abertas, do DF e de fora.
 
 - Só vota quem ouviu a obra inteira no app. Quem tem muitos seguidores até pode chamar o público, mas esse público vai ter que ouvir o disco inteiro, que é justamente o que a gente quer.
 - Uma conta por pessoa, confirmada pelo celular.
 - Cada pessoa vota em até 3 obras por mês.
 - Sem parcial: o resultado só sai no fim do mês, para ninguém correr atrás de quem está na frente. A apuração fica registrada para conferência.
 
-**As vagas sem voto (em aberto):** as duas pela comissão, ou uma por sorteio e uma pela comissão.
+**2. Sorteio, ao vivo na audição.** Entre todas as obras aptas, inclusive as só com CD.
 
-- **Comissão:** três artistas da cena, de gêneros diferentes, que mudam a cada trimestre. Ninguém avalia gente do próprio coletivo. Critérios públicos: a obra faz sentido ouvida inteira? Tem proposta e verdade? Tem ligação com o território? A comissão escolhe por último, para equilibrar a edição: se as outras obras forem do mesmo gênero, ela traz outro.
-- **Sorteio:** entre todas as obras aptas, ao vivo na audição. Garante chance real para quem não tem seguidores nem conhece ninguém.
+**3. Comissão, por último.** Três artistas da cena, de gêneros diferentes, que mudam a cada trimestre. Ninguém avalia gente do próprio coletivo. Critérios públicos: a obra faz sentido ouvida inteira? Tem proposta e verdade? Tem ligação com o território?
 
-**A vaga de fora (proposta):**
+- Chega na audição com duas listas prontas, uma do DF e uma de fora, e escolhe na hora, depois do voto e do sorteio.
+- Também equilibra a edição: se as outras obras forem do mesmo gênero, ela traz outro.
 
-- Roda pelas regiões do Brasil, uma por mês: Norte, Nordeste, Centro-Oeste (fora do DF e Entorno), Sudeste e Sul. Cada região tem a sua vez, e quem escolhe não precisa ouvir o Brasil inteiro todo mês.
-- Se a escolha for pela comissão, ela ganha um convidado da região da vez. Isso também aproxima os coletivos de lá, que podem tocar a edição deles no futuro.
-- O prêmio é o mesmo. Se tiver dinheiro, o projeto paga a passagem para a audição; se não, o artista manda um vídeo apresentando a obra, e os CDs dele são vendidos na audição e enviados para ele.
+**Sempre 2 do DF e Entorno e 1 de fora**, depois que o mapa abrir. A obra de fora pode vir pelo voto, pelo sorteio ou pela comissão:
+
+| Se o voto trouxe | O sorteio é entre | Se o sorteio trouxe | A comissão escolhe |
+|---|---|---|---|
+| obra do DF | todas as obras | obra do DF | uma de fora |
+| obra do DF | todas as obras | obra de fora | uma do DF |
+| obra de fora | só as do DF | obra do DF | uma do DF |
+
+- Nos 3 primeiros meses, as três portas são só entre obras do DF e Entorno.
+- Se não tiver nenhuma obra de fora concorrendo, a vaga fica com o DF.
+- Obra só com CD não entra no voto, mas concorre no sorteio e na comissão.
+- **Quando a comissão precisar escolher a de fora (proposta):** ela olha a região da vez, num rodízio por Norte, Nordeste, Centro-Oeste (fora do DF e Entorno), Sudeste e Sul, e ganha um convidado de lá. Assim ninguém precisa ouvir o Brasil inteiro todo mês, e os coletivos de lá se aproximam para fazer a edição deles no futuro.
+- **A viagem do artista de fora (proposta):** o prêmio é o mesmo. Se tiver dinheiro, o projeto paga a passagem para a audição; se não, o artista manda um vídeo apresentando a obra, e os CDs dele são vendidos na audição e enviados para ele.
 
 Para todas as vagas:
 
@@ -246,8 +246,7 @@ Uma associação sem fins lucrativos ou cooperativa, de divulgação e fomento d
 ## Em aberto
 
 - **O prazo da exclusividade**, e se trechos nas redes podem (proposta acima).
-- **As duas vagas sem voto:** as duas pela comissão, ou uma por sorteio e uma pela comissão.
-- **A vaga de fora:** sem voto, rodando pelas regiões, com um convidado da região da vez (proposta acima).
+- **Quando a comissão escolhe a de fora:** o rodízio por região e o convidado da região da vez (proposta acima).
 - **A viagem do artista de fora:** passagem paga quando tiver dinheiro, vídeo quando não tiver (proposta).
 - **O valor do prêmio:** meta de 3 salários mínimos e piso de 2 (proposta).
 - **O voto vale só para quem está no DF e Entorno?**
