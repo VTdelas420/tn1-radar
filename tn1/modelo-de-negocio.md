@@ -1,6 +1,6 @@
 # Modelo de negócio: proposta em discussão (18/11/2026)
 
-> **Ainda não é decisão.** É uma proposta para o coletivo discutir. As decisões já tomadas continuam em `decisoes.md` até a gente bater o martelo.
+> **Proposta superada.** Esta foi a primeira proposta: uma assinatura dividida entre os artistas que a pessoa escuta. No mesmo dia o coletivo escolheu outra linha: ouvir de graça e pagar por obra, numa edição mensal com audição (ver `piloto-df.md` e `decisoes.md`). O documento fica aqui pela análise do Spotify, que continua valendo.
 
 A pergunta: fazer algo só para o nosso bonde (o CD, a mídia física) ou uma plataforma 100% nacional para tirar o Spotify do jogo no Brasil? E dá para resolver os dois problemas que identificamos, a **visibilidade/globalização** e o **ritmo do consumo**, num app só?
 

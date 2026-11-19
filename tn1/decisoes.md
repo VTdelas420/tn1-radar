@@ -2,15 +2,38 @@
 
 Registro das decisões tomadas, com o motivo. A mais recente fica em cima.
 
+## 18/11/2026 (mais tarde): pagar por obra, numa edição mensal com audição
+
+Detalhes, números e orçamento do piloto em `piloto-df.md`.
+
+- **Os dois problemas são resolvidos juntos:** o ritmo acelerado e a visibilidade (globalização, grandes gravadoras, quem paga mais aparece mais). A raiz é a mesma: uma vitrine infinita disputando atenção. A resposta é uma vitrine que acaba, que gira e que é igual para todos.
+- **O artista recebe por obra, não por play.** Cada obra lançada na edição recebe o mesmo cachê, pago por um fundo (editais, leis de incentivo, patrocínio). Meta: pelo menos um salário mínimo por obra. *Motivo:* pagar por play concentra o dinheiro em quem já é grande e estimula fraude com robôs; o cachê igual é justo, previsível e é o tipo de coisa que os editais financiam.
+- **Um lançamento por mês, numa audição presencial.** Poucas obras (EP ou álbum) são lançadas juntas, tocadas inteiras na audição, e ficam o mês todo na capa do app. *Motivo:* o ritmo lento dá tempo para fazer a obra e para o público digerir, e quanto menos obras, mais cada uma recebe do mesmo fundo (manifesto, princípio 3).
+- **Ouvir é de graça; ter é de quem tem o CD.** Qualquer pessoa ouve as obras no app, sem anúncio e sem assinatura. Toda obra da edição tem CD, vendido na audição, e o dinheiro da venda fica com o artista. Só quem tem o CD coloca o disco na estante. *Motivo:* a arte precisa chegar ao máximo de pessoas; o CD dá peso à obra e é uma forma de apoiar o artista. Substitui "só entra no app quem comprou um CD" (decidido mais cedo no mesmo dia).
+- **Depois do mês, a obra vai para o mapa e o arquivo, para sempre.** O mapa vira o arquivo da cena. Substitui "o mapa fica para depois".
+- **A seleção tem critério, mas não é barreira:** requisitos simples para entrar e uma escolha justa entre quem cumpre. A proposta (comissão rotativa e sorteio) está em `piloto-df.md`.
+- **O TN1 vai ser uma organização sem fins lucrativos** (associação ou cooperativa) de divulgação e fomento da música. *Motivo:* a plataforma fica sendo dos artistas, ninguém pode vendê-la para quem mude as regras, e ela pode concorrer a editais.
+- **O piloto é no DF e Entorno.** Depois, cada região entra com o próprio fundo, de preferência tocada pelos coletivos de lá.
+- **Substitui a primeira proposta de modelo de negócio** (assinatura dividida entre os artistas que a pessoa escuta, em `modelo-de-negocio.md`).
+
+### Em aberto (piloto)
+
+- **Quantas obras por mês:** 3 (cada disco tocado inteiro na audição) ou 5.
+- **O valor do cachê.** Com R$ 130 mil por ano: R$ 3.611 por obra com 3 por mês, R$ 2.166 com 5.
+- **O que mais o CD dá no app.** Proposta: baixar e ouvir sem internet, extras do artista (faixa comentada, instrumentais), cópia numerada.
+- **Lançar só com CD, fora da edição** (o modo que o app tem hoje), para quem quiser, como o TN1 nos próprios projetos.
+- **Se a obra da edição pode estar também em outras plataformas**, e a partir de quando.
+- **O desbloqueio de outras regiões investindo na própria cena:** continua? A proposta do piloto é não travar a escuta de nenhuma região.
+
 ## 18/11/2026: o foco passa a ser o ritmo, e a porta de entrada é o CD
 
-- **O problema principal é o ritmo do consumo de arte**, e não mais a distribuição. A arte virou conteúdo rápido, e quem cria não tem tempo de fazer algo que demora. A distribuição continua importante, mas vem depois. *Motivo:* o app nasceu da ideia da mídia física, e é ela que responde a esse problema.
-- **Só entra no app quem comprou um CD.** O encarte traz um código; ao escanear, a pessoa passa a ter o álbum no digital. *Motivo:* o físico é a porta de entrada, e o app serve o disco (manifesto, princípio 1). Substitui "ouvir não exige conta" e projetos livres para qualquer pessoa, decididos antes.
-- **O primeiro app é só o de escanear o CD e ouvir o álbum.** É mais simples de fazer e acompanha os CDs que já estão sendo planejados.
+- **O problema principal é o ritmo do consumo de arte**, e não mais a distribuição. A arte virou conteúdo rápido, e quem cria não tem tempo de fazer algo que demora. A distribuição continua importante, mas vem depois. *Motivo:* o app nasceu da ideia da mídia física, e é ela que responde a esse problema. *Atualizada no mesmo dia: o ritmo e a visibilidade passam a ser resolvidos juntos (ver acima).*
+- ~~**Só entra no app quem comprou um CD.**~~ Substituída no mesmo dia: ouvir é de graça, e ter é de quem tem o CD.
+- ~~**O primeiro app é só o de escanear o CD e ouvir o álbum.**~~ Substituída no mesmo dia: o app do piloto tem a edição do mês, aberta a todos, e a estante de quem tem o CD.
 - **Um código por cópia, que vale uma vez.** Cada CD tem o seu código; quando alguém resgata, o código fica marcado como usado e o álbum vai só para a conta dessa pessoa. *Motivo:* com um código igual para todos, uma foto do encarte liberaria o álbum para qualquer um.
 - **O jogo sai do TN1.** Não haverá competição entre regiões, temporadas, metas nem sistema de pontos ("sinal"). *Motivo:* recompensar quantidade e disputa não combina com o foco no ritmo (manifesto, princípio 3). Substitui "o app vai ser reformulado para funcionar como um jogo" (15/11).
-- **Do mapa, fica uma regra para quando ele chegar:** para desbloquear uma região diferente da sua (por exemplo, alguém do DF abrir Goiás), a pessoa precisa investir um certo valor em projetos da própria cena. Continuam valendo as decisões de 15/11: só estados vizinhos, a pessoa escolhe qual, e R$ 20 por estado como ponto de partida para testar.
-- **O mapa fica para depois**, quando o CD estiver dando certo.
+- **Do mapa, fica uma regra para quando ele chegar:** para desbloquear uma região diferente da sua (por exemplo, alguém do DF abrir Goiás), a pessoa precisa investir um certo valor em projetos da própria cena. Continuam valendo as decisões de 15/11: só estados vizinhos, a pessoa escolhe qual, e R$ 20 por estado como ponto de partida para testar. *Voltou a ficar em aberto no mesmo dia (ver acima).*
+- ~~**O mapa fica para depois.**~~ Substituída no mesmo dia: o mapa vira o arquivo da cena, onde as obras ficam depois do mês de lançamento.
 
 ## 15/11/2026: sustentação e o desbloqueio de estados vizinhos
 
