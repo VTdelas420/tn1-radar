@@ -61,11 +61,11 @@ Três portas, uma vaga em cada, nessa ordem. Cada uma protege contra a falha da 
 - Cada pessoa vota em até 3 obras por mês.
 - Sem parcial: o resultado só sai no fim do mês, para ninguém correr atrás de quem está na frente. A apuração fica registrada para conferência.
 
-**2. Sorteio, ao vivo na audição.** Entre todas as obras aptas, inclusive as só com CD.
+**2. Sorteio.** Entre todas as obras aptas, inclusive as só com CD. Para ninguém controlar o resultado (proposta): cada obra recebe um número, e a sorteada sai do resultado da Loteria Federal de uma data marcada.
 
 **3. Comissão, por último.** Três artistas da cena, de gêneros diferentes, que mudam a cada trimestre. Ninguém avalia gente do próprio coletivo. Critérios públicos: a obra faz sentido ouvida inteira? Tem proposta e verdade? Tem ligação com o território?
 
-- Chega na audição com duas listas prontas, uma do DF e uma de fora, e escolhe na hora, depois do voto e do sorteio.
+- Escolhe logo depois do voto e do sorteio, a partir de duas listas já prontas, uma do DF e uma de fora.
 - Também equilibra a edição: se as outras obras forem do mesmo gênero, ela traz outro.
 
 **Sempre 2 do DF e Entorno e 1 de fora**, depois que o mapa abrir. A obra de fora pode vir pelo voto, pelo sorteio ou pela comissão:
@@ -79,19 +79,33 @@ Três portas, uma vaga em cada, nessa ordem. Cada uma protege contra a falha da 
 - Nos 3 primeiros meses, as três portas são só entre obras do DF e Entorno.
 - Se não tiver nenhuma obra de fora concorrendo, a vaga fica com o DF.
 - Obra só com CD não entra no voto, mas concorre no sorteio e na comissão.
-- **Quando a comissão precisar escolher a de fora (proposta):** ela olha a região da vez, num rodízio por Norte, Nordeste, Centro-Oeste (fora do DF e Entorno), Sudeste e Sul, e ganha um convidado de lá. Assim ninguém precisa ouvir o Brasil inteiro todo mês, e os coletivos de lá se aproximam para fazer a edição deles no futuro.
+- **Quando a comissão precisar escolher a de fora:** ela olha a região da vez, num rodízio por Norte, Nordeste, Centro-Oeste (fora do DF e Entorno), Sudeste e Sul, e ganha um convidado de lá. Assim ninguém precisa ouvir o Brasil inteiro todo mês, e os coletivos de lá se aproximam para fazer a edição deles no futuro. Se a região da vez não tiver obra concorrendo, passa para a próxima. A avaliar: quantas obras de fora vão concorrer. Com poucas, a comissão pode olhar todas juntas até ter volume para o rodízio.
 - **A viagem do artista de fora (proposta):** o prêmio é o mesmo. Se tiver dinheiro, o projeto paga a passagem para a audição; se não, o artista manda um vídeo apresentando a obra, e os CDs dele são vendidos na audição e enviados para ele.
 
 Para todas as vagas:
 
 - A mesma obra não ocupa duas vagas.
-- As obras são escolhidas com dois meses de antecedência, para dar tempo de prensar os CDs.
 - Quem não foi escolhido continua concorrendo nos meses seguintes, sem precisar fazer nada.
+
+## Quando se escolhe
+
+**Nada é escolhido na audição.** As 3 obras de cada edição são escolhidas uns dois meses antes, para o CD e a audição estarem prontos. Exemplo:
+
+| Quando | O que acontece |
+|---|---|
+| Janeiro | O público ouve e vota no app |
+| Começo de fevereiro | Sai o resultado: o voto, o sorteio e a escolha da comissão. As 3 obras são anunciadas |
+| Fevereiro e março | Arte e prensagem dos CDs, preparação da audição |
+| Abril | A audição, com os CDs prontos, e um mês na capa do app |
+
+- Isso roda todo mês. Sempre tem uma votação, um resultado e uma audição acontecendo ao mesmo tempo, cada um de uma edição diferente.
+- Proposta: o prêmio é pago no anúncio, para o respiro chegar logo. Pela regra do dinheiro na conta, ele já está garantido nessa hora.
+- Por isso o mapa abre uns 3 meses antes da primeira audição. As 3 primeiras edições saem dos 3 meses em que o mapa está só no DF e Entorno, então são todas daqui. A abertura para o Brasil coincide com a primeira audição, e as obras de fora aparecem a partir da quarta edição.
 
 ## Como funciona um mês
 
 1. **Durante o mês**, o público ouve e vota no app, e as obras do mapa seguem concorrendo.
-2. **Na audição**, as 3 obras do mês são tocadas inteiras no sound system do TN1, cada artista apresenta a sua (o de fora, ao vivo ou por vídeo), e os CDs ficam à venda. No fim, saem as escolhidas para daqui a dois meses.
+2. **Na audição**, as 3 obras da edição são tocadas inteiras no sound system do TN1, cada artista apresenta a sua (o de fora, ao vivo ou por vídeo), e os CDs já estão à venda.
 3. **O mês todo**, as 3 obras ficam na capa do app. Quando a pessoa ouve tudo, o app mostra "fim da edição deste mês".
 4. **Depois**, continuam no mapa com o selo da edição até o artista trocar de obra. Aí vão para o arquivo da página dele, para sempre.
 
@@ -161,7 +175,7 @@ Como a obra já está lançada quando é escolhida, o prêmio se encaixa na moda
 
 ## O orçamento do piloto
 
-6 meses, 3 obras por mês, prêmio na meta (R$ 4.863). O mapa abre para o Brasil no quarto mês:
+6 audições, 3 obras por mês, prêmio na meta (R$ 4.863), mais os 3 meses de preparação antes da primeira audição. As obras de fora entram a partir da quarta edição:
 
 | Item | Valor |
 |---|---|
@@ -171,14 +185,15 @@ Como a obra já está lançada quando é escolhida, o prêmio se encaixa na moda
 | Equipe: coordenação, produção, comunicação e app (R$ 4.000 por mês) | R$ 24.000 |
 | Comissão (3 pessoas × R$ 300 por mês) | R$ 5.400 |
 | Servidor e arquivos do app | R$ 1.800 |
-| Viagem do artista de fora (meses 4 a 6, chute de R$ 2.000 por mês) | R$ 6.000 |
-| Contador, taxas e imprevistos (10%) | R$ 15.713 |
-| **Total** | **R$ 172.847** |
+| Viagem do artista de fora (edições 4 a 6, chute de R$ 2.000 por edição) | R$ 6.000 |
+| Preparação: 3 meses antes da primeira audição (equipe, app e comissão) | R$ 15.600 |
+| Contador, taxas e imprevistos (10%) | R$ 17.273 |
+| **Total** | **R$ 190.007** |
 
 - **Os valores de prensagem, som, viagem e equipe são estimativas** para dar uma ordem de grandeza. Não há preço público de prensagem de CD: é preciso pedir orçamento às fábricas.
 - **Com o sound system próprio**, cada audição sai por uns R$ 1.500, e o total cai uns R$ 10 mil.
-- **Cabe no FAC:** no FAC I de 2026, pessoa física podia pedir até R$ 200 mil, e empresa ou associação até R$ 1,5 milhão.
-- **Um ano inteiro sai por uns R$ 352 mil.** Aí precisa entrar como associação ou juntar fontes.
+- **Ainda cabe no FAC, mas apertado:** no FAC I de 2026, pessoa física podia pedir até R$ 200 mil, e empresa ou associação até R$ 1,5 milhão.
+- **Um ano inteiro (12 audições, com a preparação) sai por uns R$ 369 mil.** Aí precisa entrar como associação ou juntar fontes.
 
 ## Para se manter sem depender do FAC
 
@@ -242,11 +257,14 @@ Uma associação sem fins lucrativos ou cooperativa, de divulgação e fomento d
 4. Inscrever o sound system num projeto próprio no FAC.
 5. Montar o projeto da edição para o próximo FAC e para os editais da Aldir Blanc no DF.
 6. Adaptar o app: o mapa aberto com uma obra ativa por artista, o "quero concorrer", a votação, os códigos de CD para os artistas do mapa e a capa da edição do mês.
+7. Abrir o mapa no DF e Entorno uns 3 meses antes da primeira audição.
 
 ## Em aberto
 
 - **O prazo da exclusividade**, e se trechos nas redes podem (proposta acima).
-- **Quando a comissão escolhe a de fora:** o rodízio por região e o convidado da região da vez (proposta acima).
+- **A partir de quantas obras de fora vale o rodízio** (a avaliar).
+- **Como fazer o sorteio sem ninguém controlar:** pela Loteria Federal de uma data marcada (proposta).
+- **Quando o prêmio é pago:** no anúncio (proposta).
 - **A viagem do artista de fora:** passagem paga quando tiver dinheiro, vídeo quando não tiver (proposta).
 - **O valor do prêmio:** meta de 3 salários mínimos e piso de 2 (proposta).
 - **O voto vale só para quem está no DF e Entorno?**

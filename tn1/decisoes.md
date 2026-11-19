@@ -10,12 +10,16 @@ Detalhes em `piloto-df.md`.
 - **Depois que o mapa abrir, quem é de fora do DF e Entorno também concorre.** Das 3 vagas do mês, 2 são para o DF e Entorno e 1 é para fora. *Motivo:* o TN1 não pode ser só para a gente daqui, mas a edição continua com o pé na cena do DF.
 - **Obra que só dá para ouvir com o CD pode concorrer, mas não entra no voto do público**, porque o público não consegue ouvir. Ela concorre no sorteio e na comissão. *Motivo:* o artista pode trancar a obra, sabendo que diminui as próprias chances.
 - **As 3 vagas: voto do público, sorteio e comissão, nessa ordem.** O voto e o sorteio valem para obras do DF e de fora. Depois que o mapa abrir, sempre tem uma obra de fora: se ela não vier pelo voto nem pelo sorteio, a comissão escolhe uma de fora. Para manter 2 do DF e 1 de fora, se o voto já trouxer uma de fora, o sorteio é só entre as do DF. *Motivo:* cada porta protege contra a falha da outra: o voto aproxima o público, o sorteio dá chance a quem não tem seguidores nem contatos, e a comissão garante o equilíbrio.
+- **Nada é escolhido na audição.** As 3 obras de cada edição são escolhidas uns dois meses antes, para o CD e a audição estarem prontos. Por isso o mapa abre uns 3 meses antes da primeira audição. *Motivo:* na audição, tudo já tem que estar certo.
+- **Quando a comissão precisar escolher a obra de fora, vale o rodízio pelas regiões do Brasil**, com um convidado da região da vez. A avaliar: quantas obras de fora vão concorrer; com poucas, a comissão pode olhar todas juntas até ter volume.
 
 ### Em aberto (19/11, mais tarde)
 
 - ~~**As duas vagas sem voto.**~~ Decidido: uma por sorteio e uma pela comissão.
 - ~~**A vaga de fora sem voto.**~~ Substituída: a obra de fora pode vir pelo voto, pelo sorteio ou pela comissão.
-- **Quando a comissão precisar escolher a de fora:** olhar a região da vez, num rodízio pelas regiões do Brasil, com um convidado de lá (proposta).
+- ~~**O rodízio pelas regiões do Brasil.**~~ Decidido: vale o rodízio (ver acima).
+- **Como fazer o sorteio sem ninguém controlar.** Proposta: pela Loteria Federal de uma data marcada.
+- **Quando o prêmio é pago.** Proposta: no anúncio da obra.
 - **A viagem do artista de fora.** Proposta: se tiver dinheiro, o projeto paga a passagem; se não, o artista manda um vídeo, e os CDs dele são vendidos na audição e enviados para ele.
 - **O voto vale só para quem está no DF e Entorno?**
 
