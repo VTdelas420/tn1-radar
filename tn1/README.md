@@ -16,7 +16,7 @@ Demonstração do mapa: https://tn1-app.web.app
 | [decisoes.md](decisoes.md) | As decisões de produto já tomadas, com data e motivo |
 | [proximos-passos.md](proximos-passos.md) | O que falta, em ordem: o CD, o app de escanear, a venda e, depois, o mapa |
 | [estado-atual.md](estado-atual.md) | O que já existe hoje (o mapa em demonstração) |
-| [piloto-df.md](piloto-df.md) | A linha escolhida: edição mensal com audição, pagamento por obra, seleção, o CD e o orçamento do piloto no DF |
+| [piloto-df.md](piloto-df.md) | A linha escolhida: o mapa aberto, a edição do mês com prêmio por obra, a seleção, o CD, o sound system e o orçamento do piloto no DF |
 | [modelo-de-negocio.md](modelo-de-negocio.md) | Primeira proposta (superada): o modelo do Spotify destrinchado e a assinatura dividida entre quem você escuta |
 | [estrategia.md](estrategia.md) | Como competir com o streaming e criar o hábito de uso (escrito para o mapa) |
 

@@ -2,27 +2,49 @@
 
 Registro das decisões tomadas, com o motivo. A mais recente fica em cima.
 
+## 19/11/2026: o mapa aberto e o prêmio para a obra ativa
+
+Detalhes em `piloto-df.md`.
+
+- **O mapa é aberto a qualquer artista.** Cada um publica uma obra por vez, de graça, com apoio pelo Pix e venda de CD. *Motivo:* sem isso o TN1 vira um clubinho fechado e não muda nada; quem não é escolhido continua tendo espaço.
+- **As 3 obras do mês são escolhidas entre as obras do mapa.** A obra já está lançada quando é escolhida, e a audição vira o lançamento do CD e a festa da obra. *Motivo:* ninguém fica esperando para lançar, e a obra ganha vida longa.
+- **Só concorre a obra que está ativa no mapa, sem prazo enquanto ela estiver ativa.** *Motivo:* não adianta fazer muitas obras para tentar ganhar; o incentivo é fazer uma obra boa e atemporal e pensar duas vezes antes de trocar.
+- **Para concorrer, a obra tem que ser exclusiva do TN1**, fora do Spotify e de qualquer outra plataforma. *Motivo:* trazer os lançamentos para a plataforma.
+- **3 obras por mês.**
+- **O prêmio tem que dar um respiro ao artista**, não só pagar a obra: pagar as contas e o aluguel por um tempo, somando depois o CD e o Pix.
+- **Uma das 3 vagas é por voto do público, no app.** As outras duas são escolhidas de outro jeito, com mais análise. *Motivo:* o voto aproxima o público, mas sozinho favorece quem já tem mais seguidores.
+- **Quem está só no mapa faz CD por demanda.**
+- **As audições vão ser tocadas no sound system do TN1**, montado com um projeto próprio no FAC, em espaços parceiros e espaços culturais públicos.
+
+### Em aberto (19/11)
+
+- **O prazo da exclusividade.** Proposta: enquanto concorre e por 1 ano depois do prêmio; trechos nas redes, com o link do app, podem.
+- **As outras duas vagas.** Proposta: uma por sorteio e uma pela comissão, que escolhe por último para equilibrar gênero e lugar.
+- **As regras do voto.** Proposta: só vota quem ouviu a obra inteira, uma conta por celular, até 3 votos por mês, sem parcial.
+- **O valor do prêmio.** Proposta: meta de 3 salários mínimos por obra (R$ 4.863), piso de 2.
+- **O mapa abre já para o Brasil todo**, ou começa no DF e Entorno.
+
 ## 18/11/2026 (mais tarde): pagar por obra, numa edição mensal com audição
 
 Detalhes, números e orçamento do piloto em `piloto-df.md`.
 
 - **Os dois problemas são resolvidos juntos:** o ritmo acelerado e a visibilidade (globalização, grandes gravadoras, quem paga mais aparece mais). A raiz é a mesma: uma vitrine infinita disputando atenção. A resposta é uma vitrine que acaba, que gira e que é igual para todos.
-- **O artista recebe por obra, não por play.** Cada obra lançada na edição recebe o mesmo cachê, pago por um fundo (editais, leis de incentivo, patrocínio). Meta: pelo menos um salário mínimo por obra. *Motivo:* pagar por play concentra o dinheiro em quem já é grande e estimula fraude com robôs; o cachê igual é justo, previsível e é o tipo de coisa que os editais financiam.
-- **Um lançamento por mês, numa audição presencial.** Poucas obras (EP ou álbum) são lançadas juntas, tocadas inteiras na audição, e ficam o mês todo na capa do app. *Motivo:* o ritmo lento dá tempo para fazer a obra e para o público digerir, e quanto menos obras, mais cada uma recebe do mesmo fundo (manifesto, princípio 3).
+- **O artista recebe por obra, não por play.** Cada obra lançada na edição recebe o mesmo cachê, pago por um fundo (editais, leis de incentivo, patrocínio). Meta: pelo menos um salário mínimo por obra. *Motivo:* pagar por play concentra o dinheiro em quem já é grande e estimula fraude com robôs; o cachê igual é justo, previsível e é o tipo de coisa que os editais financiam. *Atualizada em 19/11: o prêmio tem que dar um respiro ao artista, não só pagar a obra.*
+- **Um lançamento por mês, numa audição presencial.** Poucas obras (EP ou álbum) são lançadas juntas, tocadas inteiras na audição, e ficam o mês todo na capa do app. *Motivo:* o ritmo lento dá tempo para fazer a obra e para o público digerir, e quanto menos obras, mais cada uma recebe do mesmo fundo (manifesto, princípio 3). *Atualizada em 19/11: as obras são escolhidas entre as que já estão no mapa, e a audição vira o lançamento do CD.*
 - **Ouvir é de graça; ter é de quem tem o CD.** Qualquer pessoa ouve as obras no app, sem anúncio e sem assinatura. Toda obra da edição tem CD, vendido na audição, e o dinheiro da venda fica com o artista. Só quem tem o CD coloca o disco na estante. *Motivo:* a arte precisa chegar ao máximo de pessoas; o CD dá peso à obra e é uma forma de apoiar o artista. Substitui "só entra no app quem comprou um CD" (decidido mais cedo no mesmo dia).
-- **Depois do mês, a obra vai para o mapa e o arquivo, para sempre.** O mapa vira o arquivo da cena. Substitui "o mapa fica para depois".
-- **A seleção tem critério, mas não é barreira:** requisitos simples para entrar e uma escolha justa entre quem cumpre. A proposta (comissão rotativa e sorteio) está em `piloto-df.md`.
+- ~~**Depois do mês, a obra vai para o mapa e o arquivo, para sempre.**~~ Substituída em 19/11: o mapa é aberto a todos, e a obra já está nele antes de ser escolhida.
+- **A seleção tem critério, mas não é barreira:** requisitos simples para entrar e uma escolha justa entre quem cumpre. A proposta (comissão rotativa e sorteio) está em `piloto-df.md`. *Atualizada em 19/11: uma das 3 vagas é por voto do público.*
 - **O TN1 vai ser uma organização sem fins lucrativos** (associação ou cooperativa) de divulgação e fomento da música. *Motivo:* a plataforma fica sendo dos artistas, ninguém pode vendê-la para quem mude as regras, e ela pode concorrer a editais.
 - **O piloto é no DF e Entorno.** Depois, cada região entra com o próprio fundo, de preferência tocada pelos coletivos de lá.
 - **Substitui a primeira proposta de modelo de negócio** (assinatura dividida entre os artistas que a pessoa escuta, em `modelo-de-negocio.md`).
 
 ### Em aberto (piloto)
 
-- **Quantas obras por mês:** 3 (cada disco tocado inteiro na audição) ou 5.
-- **O valor do cachê.** Com R$ 130 mil por ano: R$ 3.611 por obra com 3 por mês, R$ 2.166 com 5.
+- ~~**Quantas obras por mês.**~~ Decidido em 19/11: 3.
+- ~~**O valor do cachê.**~~ Passou para o em aberto de 19/11.
 - **O que mais o CD dá no app.** Proposta: baixar e ouvir sem internet, extras do artista (faixa comentada, instrumentais), cópia numerada.
 - **Lançar só com CD, fora da edição** (o modo que o app tem hoje), para quem quiser, como o TN1 nos próprios projetos.
-- **Se a obra da edição pode estar também em outras plataformas**, e a partir de quando.
+- ~~**Se a obra da edição pode estar também em outras plataformas.**~~ Decidido em 19/11: para concorrer, a obra é exclusiva do TN1.
 - **O desbloqueio de outras regiões investindo na própria cena:** continua? A proposta do piloto é não travar a escuta de nenhuma região.
 
 ## 18/11/2026: o foco passa a ser o ritmo, e a porta de entrada é o CD
