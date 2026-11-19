@@ -16,6 +16,7 @@ Demonstração do mapa: https://tn1-app.web.app
 | [decisoes.md](decisoes.md) | As decisões de produto já tomadas, com data e motivo |
 | [proximos-passos.md](proximos-passos.md) | O que falta, em ordem: o CD, o app de escanear, a venda e, depois, o mapa |
 | [estado-atual.md](estado-atual.md) | O que já existe hoje (o mapa em demonstração) |
+| [modelo-de-negocio.md](modelo-de-negocio.md) | Proposta em discussão: o modelo do Spotify destrinchado e uma plataforma nacional que paga quem você escuta |
 | [estrategia.md](estrategia.md) | Como competir com o streaming e criar o hábito de uso (escrito para o mapa) |
 
 Quando uma decisão nova for tomada, ela entra em `decisoes.md`. Quando um princípio mudar, muda primeiro no `manifesto.md`, e o app segue.
