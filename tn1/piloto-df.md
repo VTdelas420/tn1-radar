@@ -4,8 +4,8 @@ Linha escolhida em 18/11/2026 e atualizada em 19/11/2026 (ver `decisoes.md`). Os
 
 ## A ideia
 
-- **O mapa é aberto.** Qualquer artista publica a sua obra, uma por vez, de graça. Recebe apoio pelo Pix e pode vender o CD.
-- **Todo mês, 3 obras do mapa entram na edição.** Elas ganham o prêmio, o CD, a audição no sound system do TN1 e um mês na capa do app.
+- **O mapa é aberto.** Qualquer artista publica a sua obra, uma por vez, de graça. Recebe apoio pelo Pix e pode vender o CD. Nos 3 primeiros meses, o mapa fica só no DF e Entorno; depois, se der certo, abre para o Brasil todo.
+- **Todo mês, 3 obras do mapa entram na edição.** Elas ganham o prêmio, o CD, a audição no sound system do TN1 e um mês na capa do app. Depois que o mapa abrir, 2 vagas são do DF e Entorno e 1 é de fora.
 - **Ouvir é de graça**, sem anúncio e sem assinatura. Quem tem o CD tem o disco.
 
 ## Por que assim
@@ -21,6 +21,7 @@ A resposta é uma vitrine que acaba, que gira e que é igual para todos, organiz
 
 **O mapa (aberto a todos):**
 
+- nos 3 primeiros meses, só publica quem está no DF e Entorno (o app confere pela localização); depois, se der certo, o mapa abre para o Brasil todo, e cada artista publica na própria cidade;
 - um lançamento ativo por artista; quando o artista publica outro, o anterior vai para o arquivo da página dele;
 - sem curtidas, sem números públicos, e ninguém paga para aparecer;
 - checagem leve, que não é curadoria: artista real, direitos dele, obra completa com capa e créditos, sem música de IA se passando por artista. O resto se resolve com denúncia.
@@ -45,23 +46,43 @@ Por que o mapa é aberto:
   - Proposta de prazo: exclusiva enquanto concorre e por 1 ano depois do prêmio. Depois, o artista decide, porque a obra é dele.
 - **EP ou álbum**, por exemplo a partir de 4 faixas, para dar para tocar o disco inteiro na audição.
 - **O artista marca "quero concorrer"** e topa as condições: exclusividade, CD e audição.
-- **Requisitos para a edição do DF:** artista do DF ou Entorno, som mixado e masterizado, letras e créditos.
+- **Obra só com CD também concorre**, mas não entra no voto do público, porque o público não consegue ouvir. Ela concorre só nas vagas sem voto, e quem escolhe recebe acesso para ouvir a obra inteira. O artista escolhe trancar a obra sabendo que tem menos chances.
+- **Requisitos:** som mixado e masterizado, letras e créditos.
 - **Quem ganhou espera 12 meses** para concorrer de novo, com outra obra.
 
-## Como as 3 são escolhidas: três portas
+## Como as 3 são escolhidas
 
-Cada vaga tem um jeito diferente de escolher, e cada jeito protege contra a falha do outro.
+Das 3 vagas do mês, uma é por voto do público e duas são sem voto.
 
-**1. Voto do público, no app.**
+| Vaga | Nos 3 primeiros meses | Depois que o mapa abrir | Obra só com CD concorre? |
+|---|---|---|---|
+| Voto do público | DF e Entorno | DF e Entorno | Não |
+| Sem voto | DF e Entorno | DF e Entorno | Sim |
+| Sem voto | DF e Entorno | Fora do DF e Entorno | Sim |
+
+A vaga de fora ser sem voto é proposta: assim, a obra de fora só com CD também tem chance.
+
+Na prática, uma obra só com CD concorre a 2 vagas nos 3 primeiros meses. Depois que o mapa abrir, a 1: a do DF e Entorno, se o artista for daqui, ou a de fora, se for de fora.
+
+**O voto do público, no app:**
 
 - Só vota quem ouviu a obra inteira no app. Quem tem muitos seguidores até pode chamar o público, mas esse público vai ter que ouvir o disco inteiro, que é justamente o que a gente quer.
 - Uma conta por pessoa, confirmada pelo celular.
 - Cada pessoa vota em até 3 obras por mês.
 - Sem parcial: o resultado só sai no fim do mês, para ninguém correr atrás de quem está na frente. A apuração fica registrada para conferência.
 
-**2. Sorteio (proposta).** Entre todas as obras aptas, ao vivo na audição. Garante chance real para quem não tem seguidores nem conhece ninguém.
+**As vagas sem voto (em aberto):** as duas pela comissão, ou uma por sorteio e uma pela comissão.
 
-**3. Comissão (proposta).** Três artistas da cena, de gêneros diferentes, que mudam a cada trimestre. Ninguém avalia gente do próprio coletivo. Critérios públicos: a obra faz sentido ouvida inteira? Tem proposta e verdade? Tem ligação com o território? A comissão escolhe por último, para equilibrar a edição: se as outras duas obras forem do mesmo gênero ou do mesmo lugar, ela traz outro.
+- **Comissão:** três artistas da cena, de gêneros diferentes, que mudam a cada trimestre. Ninguém avalia gente do próprio coletivo. Critérios públicos: a obra faz sentido ouvida inteira? Tem proposta e verdade? Tem ligação com o território? A comissão escolhe por último, para equilibrar a edição: se as outras obras forem do mesmo gênero, ela traz outro.
+- **Sorteio:** entre todas as obras aptas, ao vivo na audição. Garante chance real para quem não tem seguidores nem conhece ninguém.
+
+**A vaga de fora (proposta):**
+
+- Roda pelas regiões do Brasil, uma por mês: Norte, Nordeste, Centro-Oeste (fora do DF e Entorno), Sudeste e Sul. Cada região tem a sua vez, e quem escolhe não precisa ouvir o Brasil inteiro todo mês.
+- Se a escolha for pela comissão, ela ganha um convidado da região da vez. Isso também aproxima os coletivos de lá, que podem tocar a edição deles no futuro.
+- O prêmio é o mesmo. Se tiver dinheiro, o projeto paga a passagem para a audição; se não, o artista manda um vídeo apresentando a obra, e os CDs dele são vendidos na audição e enviados para ele.
+
+Para todas as vagas:
 
 - A mesma obra não ocupa duas vagas.
 - As obras são escolhidas com dois meses de antecedência, para dar tempo de prensar os CDs.
@@ -70,7 +91,7 @@ Cada vaga tem um jeito diferente de escolher, e cada jeito protege contra a falh
 ## Como funciona um mês
 
 1. **Durante o mês**, o público ouve e vota no app, e as obras do mapa seguem concorrendo.
-2. **Na audição**, as 3 obras do mês são tocadas inteiras no sound system do TN1, cada artista apresenta a sua, e os CDs ficam à venda. No fim, saem as escolhidas para daqui a dois meses: o resultado do voto, o sorteio ao vivo e a escolha da comissão.
+2. **Na audição**, as 3 obras do mês são tocadas inteiras no sound system do TN1, cada artista apresenta a sua (o de fora, ao vivo ou por vídeo), e os CDs ficam à venda. No fim, saem as escolhidas para daqui a dois meses.
 3. **O mês todo**, as 3 obras ficam na capa do app. Quando a pessoa ouve tudo, o app mostra "fim da edição deste mês".
 4. **Depois**, continuam no mapa com o selo da edição até o artista trocar de obra. Aí vão para o arquivo da página dele, para sempre.
 
@@ -113,7 +134,7 @@ Como a obra já está lançada quando é escolhida, o prêmio se encaixa na moda
 
 | | Sem CD | Com CD |
 |---|---|---|
-| Ouvir o disco inteiro, quando quiser | ✓ | ✓ |
+| Ouvir o disco inteiro, quando quiser (se a obra não for só com CD) | ✓ | ✓ |
 | Achar na edição, no mapa ou por link | ✓ | ✓ |
 | Seguir o artista e apoiar com Pix | ✓ | ✓ |
 | O disco na sua estante | | ✓ |
@@ -140,7 +161,7 @@ Como a obra já está lançada quando é escolhida, o prêmio se encaixa na moda
 
 ## O orçamento do piloto
 
-6 meses, 3 obras por mês, prêmio na meta (R$ 4.863):
+6 meses, 3 obras por mês, prêmio na meta (R$ 4.863). O mapa abre para o Brasil no quarto mês:
 
 | Item | Valor |
 |---|---|
@@ -150,17 +171,18 @@ Como a obra já está lançada quando é escolhida, o prêmio se encaixa na moda
 | Equipe: coordenação, produção, comunicação e app (R$ 4.000 por mês) | R$ 24.000 |
 | Comissão (3 pessoas × R$ 300 por mês) | R$ 5.400 |
 | Servidor e arquivos do app | R$ 1.800 |
-| Contador, taxas e imprevistos (10%) | R$ 15.113 |
-| **Total** | **R$ 166.247** |
+| Viagem do artista de fora (meses 4 a 6, chute de R$ 2.000 por mês) | R$ 6.000 |
+| Contador, taxas e imprevistos (10%) | R$ 15.713 |
+| **Total** | **R$ 172.847** |
 
-- **Os valores de prensagem, som e equipe são estimativas** para dar uma ordem de grandeza. Não há preço público de prensagem de CD: é preciso pedir orçamento às fábricas.
+- **Os valores de prensagem, som, viagem e equipe são estimativas** para dar uma ordem de grandeza. Não há preço público de prensagem de CD: é preciso pedir orçamento às fábricas.
 - **Com o sound system próprio**, cada audição sai por uns R$ 1.500, e o total cai uns R$ 10 mil.
 - **Cabe no FAC:** no FAC I de 2026, pessoa física podia pedir até R$ 200 mil, e empresa ou associação até R$ 1,5 milhão.
-- **Um ano inteiro sai por uns R$ 332 mil.** Aí precisa entrar como associação ou juntar fontes.
+- **Um ano inteiro sai por uns R$ 352 mil.** Aí precisa entrar como associação ou juntar fontes.
 
 ## Para se manter sem depender do FAC
 
-**A regra:** o dinheiro público paga o começo e o crescimento; a sobrevivência vem de receita própria e privada. Os custos fixos são pagos com receita própria. Os prêmios saem do fundo, e o número de obras do mês acompanha o dinheiro que está na conta.
+**A regra:** o dinheiro público paga o começo e o crescimento; a sobrevivência vem de receita própria e privada. Os custos fixos são pagos com receita própria. Os prêmios saem do fundo, e o número de obras do mês acompanha o dinheiro que está na conta. A passagem do artista de fora entra junto com os prêmios: quando faltar dinheiro, vale o vídeo.
 
 Custos fixos por mês, com o sound system próprio:
 
@@ -205,7 +227,8 @@ Uma associação sem fins lucrativos ou cooperativa, de divulgação e fomento d
 ## Riscos
 
 - **Depender só do FAC.** Em 2026 o FAC tinha R$ 91,9 milhões no orçamento, mas em agosto R$ 79,5 milhões estavam indisponíveis, e o edital FAC I chegou a ser suspenso antes de retomar a análise de 1.950 projetos. Daí a regra dos custos fixos pagos com receita própria.
-- **Furar a exclusividade.** Não dá para conferir tudo. O artista assina um termo ao marcar "quero concorrer", e a comissão confere antes de anunciar. Se a obra aparecer em outro lugar, sai da concorrência.
+- **Abrir para o Brasil.** Mais artistas publicando significa mais moderação e mais custo de servidor. Por isso o mapa só abre depois dos 3 primeiros meses, com o funcionamento já testado aqui.
+- **Furar a exclusividade.** Não dá para conferir tudo. O artista assina um termo ao marcar "quero concorrer", e quem escolhe confere antes de anunciar. Se a obra aparecer em outro lugar, sai da concorrência.
 - **Fraude no voto.** Contas falsas para votar. Por isso: uma conta por celular, voto só de quem ouviu a obra inteira, e a apuração registrada.
 - **O preço da prensagem.** Pode mudar bastante a conta; orçar antes de fechar o projeto.
 - **Conflito de interesse.** O TN1 organiza e também é um coletivo de artistas. Por isso concorre pelas mesmas regras, e ninguém avalia gente do próprio grupo.
@@ -223,11 +246,11 @@ Uma associação sem fins lucrativos ou cooperativa, de divulgação e fomento d
 ## Em aberto
 
 - **O prazo da exclusividade**, e se trechos nas redes podem (proposta acima).
-- **As outras duas vagas:** sorteio e comissão (proposta acima).
+- **As duas vagas sem voto:** as duas pela comissão, ou uma por sorteio e uma pela comissão.
+- **A vaga de fora:** sem voto, rodando pelas regiões, com um convidado da região da vez (proposta acima).
+- **A viagem do artista de fora:** passagem paga quando tiver dinheiro, vídeo quando não tiver (proposta).
 - **O valor do prêmio:** meta de 3 salários mínimos e piso de 2 (proposta).
-- **O mapa abre já para o Brasil todo**, ou começa no DF e Entorno?
 - **O voto vale só para quem está no DF e Entorno?**
-- **Obra só com CD pode concorrer?** O público precisa ouvir a obra inteira para votar.
 - **O que mais o CD dá no app** (proposta acima).
 - **O desbloqueio de outras regiões investindo na própria cena:** continua?
 

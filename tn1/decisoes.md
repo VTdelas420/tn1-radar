@@ -2,6 +2,22 @@
 
 Registro das decisões tomadas, com o motivo. A mais recente fica em cima.
 
+## 19/11/2026 (mais tarde): o mapa começa no DF, e uma vaga vai para fora
+
+Detalhes em `piloto-df.md`.
+
+- **Nos 3 primeiros meses, o mapa fica só no DF e Entorno.** Se der certo, abre para o Brasil todo. *Motivo:* focar na cena daqui antes de crescer.
+- **Depois que o mapa abrir, quem é de fora do DF e Entorno também concorre.** Das 3 vagas do mês, 2 são para o DF e Entorno e 1 é para fora. *Motivo:* o TN1 não pode ser só para a gente daqui, mas a edição continua com o pé na cena do DF.
+- **Obra que só dá para ouvir com o CD pode concorrer, mas não entra no voto do público**, porque o público não consegue ouvir. Ela concorre só nas vagas sem voto. *Motivo:* o artista pode trancar a obra, sabendo que diminui as próprias chances.
+
+### Em aberto (19/11, mais tarde)
+
+- **As duas vagas sem voto:** as duas pela comissão, ou uma por sorteio e uma pela comissão.
+- **A vaga de fora sem voto.** Proposta, para que a obra de fora só com CD também tenha chance. A vaga do voto fica com o DF e Entorno.
+- **A vaga de fora rodando pelas regiões do Brasil**, uma por mês, com um convidado da região da vez se a escolha for pela comissão (proposta).
+- **A viagem do artista de fora.** Proposta: se tiver dinheiro, o projeto paga a passagem; se não, o artista manda um vídeo, e os CDs dele são vendidos na audição e enviados para ele.
+- **O voto vale só para quem está no DF e Entorno?**
+
 ## 19/11/2026: o mapa aberto e o prêmio para a obra ativa
 
 Detalhes em `piloto-df.md`.
@@ -19,10 +35,10 @@ Detalhes em `piloto-df.md`.
 ### Em aberto (19/11)
 
 - **O prazo da exclusividade.** Proposta: enquanto concorre e por 1 ano depois do prêmio; trechos nas redes, com o link do app, podem.
-- **As outras duas vagas.** Proposta: uma por sorteio e uma pela comissão, que escolhe por último para equilibrar gênero e lugar.
+- ~~**As outras duas vagas.**~~ Passou para o em aberto de 19/11 (mais tarde).
 - **As regras do voto.** Proposta: só vota quem ouviu a obra inteira, uma conta por celular, até 3 votos por mês, sem parcial.
 - **O valor do prêmio.** Proposta: meta de 3 salários mínimos por obra (R$ 4.863), piso de 2.
-- **O mapa abre já para o Brasil todo**, ou começa no DF e Entorno.
+- ~~**O mapa abre já para o Brasil todo, ou começa no DF e Entorno.**~~ Decidido mais tarde no mesmo dia: começa no DF e Entorno por 3 meses.
 
 ## 18/11/2026 (mais tarde): pagar por obra, numa edição mensal com audição
 
@@ -43,7 +59,7 @@ Detalhes, números e orçamento do piloto em `piloto-df.md`.
 - ~~**Quantas obras por mês.**~~ Decidido em 19/11: 3.
 - ~~**O valor do cachê.**~~ Passou para o em aberto de 19/11.
 - **O que mais o CD dá no app.** Proposta: baixar e ouvir sem internet, extras do artista (faixa comentada, instrumentais), cópia numerada.
-- **Lançar só com CD, fora da edição** (o modo que o app tem hoje), para quem quiser, como o TN1 nos próprios projetos.
+- ~~**Lançar só com CD.**~~ Decidido em 19/11: pode, e a obra concorre só nas vagas sem voto.
 - ~~**Se a obra da edição pode estar também em outras plataformas.**~~ Decidido em 19/11: para concorrer, a obra é exclusiva do TN1.
 - **O desbloqueio de outras regiões investindo na própria cena:** continua? A proposta do piloto é não travar a escuta de nenhuma região.
 
