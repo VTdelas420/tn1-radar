@@ -99,9 +99,16 @@ export const AudioPlayerBottomBar: React.FC<AudioPlayerBottomBarProps> = ({
             >
               {currentTrack?.title || currentProject.title}
             </button>
+            {/* Like the panel inside the bus: where the disc goes next */}
             <div className="flex items-center gap-1.5 text-xs text-zinc-400 truncate mt-0.5">
-              <span className="truncate">{currentProject.artistName}</span>
-              <span className="text-zinc-500 truncate">{currentProject.city}</span>
+              <span className="truncate shrink-0 max-w-[45%]">{currentProject.artistName}</span>
+              <span className="text-zinc-500 truncate">
+                {currentProject.tracks[currentTrackIndex + 1]
+                  ? `Próxima parada: ${currentProject.tracks[currentTrackIndex + 1].title}`
+                  : currentProject.tracks.length > 1
+                    ? 'Última parada'
+                    : currentProject.city}
+              </span>
             </div>
           </div>
         </div>

@@ -393,87 +393,103 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
           ) : null}
 
 
-          {/* Tracklist right in the first viewport (Zero unnecessary scrolling) */}
+          {/* The release as a line (like the Brasília metro map): its catalog number is the
+              line, each track a stop, in order. While it plays, the lit stop moves along. */}
           <div className="bg-zinc-950 border border-zinc-800 rounded-2xl p-5 space-y-3">
-            <div className="flex items-center justify-between pb-2 border-b border-zinc-800">
-              <h2 className="text-sm font-bold text-white">
-                Faixas ({project.tracks.length})
-              </h2>
-              <span className="text-xs text-zinc-500">{project.audioQuality}</span>
+            <div className="flex items-center gap-3 pb-3 border-b border-zinc-800">
+              <span className="px-2.5 py-1 rounded-lg bg-athos-600 text-white text-sm font-extrabold tabular-nums tracking-wide flex items-center gap-1.5 shrink-0">
+                <Disc3 className="w-4 h-4" />
+                {project.catalogNumber}
+              </span>
+              <div className="min-w-0 flex-1">
+                <h2 className="text-sm font-bold text-white">Rota do disco</h2>
+                <p className="text-xs text-zinc-400">
+                  {project.tracks.length} {project.tracks.length === 1 ? 'parada' : 'paradas'} ·{' '}
+                  {Math.max(1, Math.round(project.tracks.reduce((s, t) => s + t.durationSec, 0) / 60))} min de viagem
+                </p>
+              </div>
+              <span className="hidden sm:block text-[11px] text-zinc-500 text-right">{project.audioQuality}</span>
             </div>
 
-            <div className="divide-y divide-zinc-900">
+            <ol aria-label="Faixas, na ordem do disco">
               {project.tracks.map((track, idx) => {
-                const isPlayingThisTrack = isCurrentActive && isPlaying && currentTrackIndex === idx;
+                const isFirst = idx === 0;
+                const isLast = idx === project.tracks.length - 1;
+                const isCurrent = isCurrentActive && currentTrackIndex === idx;
+                const isPlayingThisTrack = isCurrent && isPlaying;
+                const passed = isCurrentActive && idx < currentTrackIndex;
+                const isNext = isCurrentActive && idx === currentTrackIndex + 1;
+                const tag = isCurrent
+                  ? isPlaying
+                    ? 'Tocando agora'
+                    : 'Parado aqui'
+                  : isNext
+                    ? 'Próxima parada'
+                    : isFirst
+                      ? 'Partida'
+                      : isLast
+                        ? 'Destino'
+                        : null;
+                const toggle = () => (isCurrent ? onTogglePlay() : onPlayTrack(idx));
 
                 return (
-                  <div
-                    key={track.id}
-                    onClick={() => {
-                      if (isCurrentActive && currentTrackIndex === idx) {
-                        onTogglePlay();
-                      } else {
-                        onPlayTrack(idx);
-                      }
-                    }}
-                    className={`min-h-[56px] py-2.5 px-3 rounded-xl flex items-center gap-3.5 cursor-pointer transition-colors ${
-                      isPlayingThisTrack ? 'bg-zinc-900' : 'hover:bg-zinc-900/50'
-                    }`}
-                  >
+                  <li key={track.id}>
                     <button
                       type="button"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        if (isCurrentActive && currentTrackIndex === idx) {
-                          onTogglePlay();
-                        } else {
-                          onPlayTrack(idx);
-                        }
-                      }}
-                      className={`min-w-[40px] min-h-[40px] rounded-full flex items-center justify-center shrink-0 transition-transform ${
-                        isPlayingThisTrack
-                          ? 'bg-athos-600 text-white scale-105'
-                          : 'bg-zinc-800 text-zinc-200 hover:bg-zinc-700'
-                      }`}
+                      onClick={toggle}
                       aria-label={isPlayingThisTrack ? `Pausar ${track.title}` : `Tocar ${track.title}`}
+                      className="group w-full min-h-[60px] flex items-stretch gap-3 text-left"
                     >
-                      {isPlayingThisTrack ? (
-                        <Pause className="w-4 h-4 fill-current" />
-                      ) : (
-                        <Play className="w-4 h-4 fill-current translate-x-0.5" />
-                      )}
-                    </button>
-
-                    <div className="flex-1 min-w-0">
-                      <div className="text-sm font-semibold text-white truncate">
-                        {track.trackNumber}. {track.title}
-                      </div>
-                      <div className="text-xs text-zinc-500">
-                        {track.bpm} BPM, {track.keySignature}
-                        {track.audioFileName ? `, ${track.audioFileName}` : ''}
-                      </div>
-                    </div>
-
-                    <div className="hidden sm:flex items-center gap-1 h-7 w-32 px-2 overflow-hidden">
-                      {track.waveform.slice(0, 20).map((bar, barIdx) => (
-                        <div
-                          key={barIdx}
-                          style={{ height: `${bar}%` }}
-                          className={`flex-1 min-w-[2px] rounded-full ${
-                            isPlayingThisTrack ? 'bg-athos-400' : 'bg-zinc-700'
+                      {/* The line and the stop */}
+                      <span className="relative w-8 shrink-0 flex justify-center" aria-hidden="true">
+                        {!isFirst && (
+                          <span className={`absolute top-0 h-1/2 w-1.5 ${passed || isCurrent ? 'bg-athos-400' : 'bg-athos-800'}`} />
+                        )}
+                        {!isLast && <span className={`absolute bottom-0 h-1/2 w-1.5 ${passed ? 'bg-athos-400' : 'bg-athos-800'}`} />}
+                        <span
+                          className={`relative z-10 self-center rounded-full border-[3px] transition-all ${
+                            isCurrent
+                              ? 'w-6 h-6 bg-white border-athos-400 shadow-[0_0_0_5px_rgba(62,106,230,0.3)]'
+                              : passed
+                                ? 'w-4 h-4 bg-athos-400 border-athos-400'
+                                : 'w-4 h-4 bg-zinc-950 border-athos-500 group-hover:bg-athos-900'
                           }`}
-                        />
-                      ))}
-                    </div>
+                        >
+                          {isPlayingThisTrack && <span className="absolute -inset-1 rounded-full animate-ping bg-athos-400/40" />}
+                        </span>
+                      </span>
 
-                    <div className="text-xs text-zinc-400 tabular-nums shrink-0">
-                      {Math.floor(track.durationSec / 60)}:
-                      {(track.durationSec % 60).toString().padStart(2, '0')}
-                    </div>
-                  </div>
+                      <span className={`flex-1 min-w-0 flex items-center gap-3 py-2 ${isLast ? '' : 'border-b border-zinc-900'}`}>
+                        <span className="flex-1 min-w-0">
+                          <span className={`block text-sm truncate ${isCurrent ? 'text-white font-bold' : 'text-zinc-100 font-semibold group-hover:text-white'}`}>
+                            {track.trackNumber}. {track.title}
+                          </span>
+                          {tag && (
+                            <span
+                              className={`block text-[11px] font-semibold ${
+                                isCurrent ? 'text-athos-300' : isNext ? 'text-ipe' : 'text-zinc-500'
+                              }`}
+                            >
+                              {tag}
+                            </span>
+                          )}
+                        </span>
+                        <span className="text-xs text-zinc-400 tabular-nums shrink-0">
+                          {Math.floor(track.durationSec / 60)}:{(track.durationSec % 60).toString().padStart(2, '0')}
+                        </span>
+                        <span
+                          className={`w-9 h-9 rounded-full flex items-center justify-center shrink-0 ${
+                            isPlayingThisTrack ? 'bg-athos-600 text-white' : 'bg-zinc-900 text-zinc-300 group-hover:bg-zinc-800'
+                          }`}
+                        >
+                          {isPlayingThisTrack ? <Pause className="w-4 h-4 fill-current" /> : <Play className="w-4 h-4 fill-current translate-x-0.5" />}
+                        </span>
+                      </span>
+                    </button>
+                  </li>
                 );
               })}
-            </div>
+            </ol>
           </div>
 
           {/* Physical Editions with Scarcity Signal */}

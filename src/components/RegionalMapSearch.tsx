@@ -35,7 +35,7 @@ import {
 import L from 'leaflet';
 import { formatBrl } from '../utils/monetization';
 import { spreadOverlappingProjects, DF_ADMINISTRATIVE_REGIONS } from '../utils/releaseValidation';
-import { isOnMap } from '../utils/activeReleases';
+import { artistKey, isOnMap, newestFirst, publishedAt } from '../utils/activeReleases';
 import { searchMap, type SearchPlace, type SearchResult } from '../utils/mapSearch';
 import { NO_FILTERS, activeFilterCount, eventPasses, releasePasses, type MapFilters } from '../utils/mapFilters';
 import { GROUND_BOX, GROUND_PANE, getPinStyle, pinGroundMarkup, pinMarkup, setPinStyle, type PinStyle } from '../utils/pin';
@@ -254,6 +254,11 @@ export const RegionalMapSearch: React.FC<RegionalMapSearchProps> = ({
   }, [projects]);
 
   const [activePinProject, setActivePinProject] = useState<MusicProject | null>(null);
+  // The pin is the artist's stop: all their releases are the lines that pass there, newest first
+  const stopLines = useMemo(
+    () => (activePinProject ? projects.filter((p) => artistKey(p) === artistKey(activePinProject)).sort(newestFirst) : []),
+    [activePinProject, projects]
+  );
 
   // Filter projects purely by user's navigation / search criteria (Zero algorithmic ranking)
   const filteredProjects = useMemo(() => {
@@ -1251,7 +1256,7 @@ export const RegionalMapSearch: React.FC<RegionalMapSearchProps> = ({
       const marker = L.marker([pos.lat, pos.lng], {
         icon: customIcon,
         zIndexOffset: isSelected ? 1000 : 500,
-        title: `${proj.city}: ${proj.title}`,
+        title: `Parada de ${proj.artistName}, ${proj.city}`,
         keyboard: true,
       });
 
@@ -1934,60 +1939,81 @@ export const RegionalMapSearch: React.FC<RegionalMapSearchProps> = ({
               </div>
             </div>
 
-            {/* Artwork, Title & Pure Musical / Review Info */}
-            <div className="flex items-center gap-3.5">
-              <img
-                src={activePinProject.coverArt}
-                alt={activePinProject.title}
-                referrerPolicy="no-referrer"
-                className="w-16 h-16 md:w-20 md:h-20 rounded-xl object-cover shrink-0 border border-zinc-800 cursor-pointer hover:opacity-90 transition-opacity"
-                onClick={() => onSelectProject(activePinProject)}
-              />
+            {/* The artist's stop (like a bus stop in DF no Ponto): their releases are the lines that pass here */}
+            <div className="flex items-center gap-3">
+              <span
+                aria-hidden="true"
+                className="w-12 h-12 rounded-[30%] bg-athos-600 border-[1.5px] border-azulejo/90 flex items-center justify-center shrink-0 shadow-[0_0_14px_rgba(62,106,230,0.5)]"
+              >
+                <Disc3 className="w-6 h-6 text-azulejo" />
+              </span>
               <div className="flex-1 min-w-0">
-                <h4
-                  onClick={() => onSelectProject(activePinProject)}
-                  className="text-base font-bold text-white hover:text-athos-300 transition-colors truncate cursor-pointer"
-                >
-                  {activePinProject.title}
-                </h4>
-
+                <p className="text-[10px] font-bold text-athos-300 uppercase tracking-wider">Parada</p>
                 <button
                   onClick={() => onOpenArtist?.(activePinProject)}
-                  className="block max-w-full text-xs text-zinc-300 hover:text-athos-300 truncate mt-0.5 text-left underline decoration-zinc-600 underline-offset-2"
+                  className="block max-w-full text-base font-bold text-white hover:text-athos-300 truncate text-left"
                 >
                   {activePinProject.artistName}
                 </button>
-
-                {/* Tracks and access only: ratings stay on the release page, never on the map (equal space) */}
-                <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 mt-1.5 md:mt-2 text-xs tabular-nums">
-                  <span className="text-zinc-400">
-                    {activePinProject.tracks.length}{' '}
-                    {activePinProject.tracks.length === 1 ? 'faixa' : 'faixas'}
-                  </span>
-                  <span className="text-athos-400 font-bold whitespace-nowrap">
-                    Livre para ouvir
-                  </span>
-                </div>
+                <p className="text-xs text-zinc-400 truncate">
+                  {activePinProject.artistHandle} · {stopLines.length} {stopLines.length === 1 ? 'linha' : 'linhas'}
+                </p>
               </div>
             </div>
 
+            <h5 className="mt-3 mb-2 text-xs font-bold text-zinc-300">
+              Linhas desta parada{stopLines.length > 1 ? ', da mais nova para a mais antiga' : ''}
+            </h5>
+            <ul className="space-y-2" aria-label="Lançamentos do artista">
+              {(sheetExpanded ? stopLines : stopLines.slice(0, 1)).map((line, i) => {
+                const playingThis = currentProjectId === line.id && isPlaying;
+                const mins = Math.max(1, Math.round(line.tracks.reduce((s, t) => s + t.durationSec, 0) / 60));
+                const when = new Date(publishedAt(line)).toLocaleDateString('pt-BR', { month: 'long', year: 'numeric' });
+                return (
+                  <li key={line.id} className="p-2.5 rounded-xl bg-zinc-900/70 border border-zinc-800 flex items-center gap-3">
+                    <button onClick={() => onSelectProject(line)} className="flex flex-1 min-w-0 items-center gap-3 text-left group" aria-label={`Ver a rota de ${line.title}`}>
+                      <img
+                        src={line.coverArt}
+                        alt=""
+                        referrerPolicy="no-referrer"
+                        className="w-12 h-12 rounded-lg object-cover shrink-0 border border-zinc-800"
+                      />
+                      <span className="flex-1 min-w-0">
+                        <span className="flex items-center gap-1.5">
+                          <span className="px-1.5 py-0.5 rounded-md bg-athos-600 text-white text-[11px] font-extrabold tabular-nums">
+                            {line.catalogNumber}
+                          </span>
+                          {i === 0 && line.mapStatus !== 'archived' && (
+                            <span className="text-[10px] font-semibold text-ipe whitespace-nowrap">No mapa agora</span>
+                          )}
+                        </span>
+                        <span className="block text-sm font-semibold text-white group-hover:text-athos-300 truncate mt-0.5">{line.title}</span>
+                        <span className="block text-[11px] text-zinc-400 truncate">
+                          {when} · {line.tracks.length} {line.tracks.length === 1 ? 'parada' : 'paradas'} · {mins} min
+                        </span>
+                      </span>
+                      <ChevronRight className="w-4 h-4 text-zinc-500 shrink-0" aria-hidden="true" />
+                    </button>
+                    <button
+                      onClick={() => onPlayProject(line)}
+                      aria-label={playingThis ? `Pausar ${line.title}` : `Ouvir ${line.title}`}
+                      className="w-10 h-10 rounded-full bg-athos-600 hover:bg-athos-500 text-white flex items-center justify-center shrink-0"
+                    >
+                      {playingThis ? <Pause className="w-4 h-4" /> : <Play className="w-4 h-4 fill-current translate-x-0.5" />}
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
+
             {/* Primary & Secondary Actions (>= 44px height) */}
-            <div className="grid grid-cols-2 gap-2 md:gap-2.5 mt-3 md:mt-4">
+            <div className="grid grid-cols-2 gap-2 md:gap-2.5 mt-3">
               <button
-                onClick={() => onPlayProject(activePinProject)}
+                onClick={() => onSelectProject(activePinProject)}
                 className="min-h-[44px] flex items-center justify-center gap-2 px-3 bg-zinc-900 hover:bg-zinc-800 text-zinc-100 text-xs font-semibold rounded-xl border border-zinc-800 transition-colors active:scale-95"
               >
-                {currentProjectId === activePinProject.id && isPlaying ? (
-                  <>
-                    <Pause className="w-4 h-4 text-athos-400" />
-                    <span>Pausar</span>
-                  </>
-                ) : (
-                  <>
-                    <Play className="w-4 h-4 fill-current text-athos-400" />
-                    <span>Ouvir</span>
-                  </>
-                )}
+                <Disc3 className="w-4 h-4 text-athos-400" />
+                <span>Ver rota</span>
               </button>
 
               <button
@@ -1995,35 +2021,19 @@ export const RegionalMapSearch: React.FC<RegionalMapSearchProps> = ({
                 aria-expanded={sheetExpanded}
                 className="min-h-[44px] flex items-center justify-center gap-2 px-3 bg-athos-600 hover:bg-athos-500 text-white text-xs font-bold rounded-xl transition-colors active:scale-95"
               >
-                <span>{sheetExpanded ? 'Menos detalhes' : 'Mais detalhes'}</span>
+                <span>
+                  {sheetExpanded
+                    ? 'Mostrar menos'
+                    : stopLines.length > 1
+                      ? `Linhas antigas (${stopLines.length - 1})`
+                      : 'Mais da parada'}
+                </span>
                 {sheetExpanded ? <ChevronDown className="w-4 h-4" /> : <ChevronUp className="w-4 h-4" />}
               </button>
             </div>
 
             {sheetExpanded && (
               <div className="mt-4 space-y-4 animate-in fade-in duration-200">
-                <ol className="space-y-1" aria-label="Faixas">
-                  {activePinProject.tracks.map((t, idx) => {
-                    const isThis = currentProjectId === activePinProject.id && currentTrackIndex === idx;
-                    return (
-                      <li key={t.id}>
-                        <button
-                          onClick={() => (onPlayTrack ? onPlayTrack(activePinProject, idx) : onPlayProject(activePinProject))}
-                          className={`w-full min-h-[44px] px-2.5 rounded-xl flex items-center gap-3 text-left ${isThis ? 'bg-athos-600/20' : 'hover:bg-zinc-900'}`}
-                        >
-                          <span className="w-6 text-xs text-zinc-500 tabular-nums">
-                            {isThis && isPlaying ? <Pause className="w-3.5 h-3.5 text-athos-300" /> : idx + 1}
-                          </span>
-                          <span className={`flex-1 min-w-0 truncate text-sm ${isThis ? 'text-white font-semibold' : 'text-zinc-200'}`}>{t.title}</span>
-                          <span className="text-xs text-zinc-500 tabular-nums">
-                            {Math.floor(t.durationSec / 60)}:{String(t.durationSec % 60).padStart(2, '0')}
-                          </span>
-                        </button>
-                      </li>
-                    );
-                  })}
-                </ol>
-
                 {activePinProject.description && (
                   <p className="text-sm text-zinc-300 leading-relaxed">{activePinProject.description}</p>
                 )}
@@ -2050,10 +2060,10 @@ export const RegionalMapSearch: React.FC<RegionalMapSearchProps> = ({
                 </div>
 
                 <button
-                  onClick={() => onSelectProject(activePinProject)}
+                  onClick={() => onOpenArtist?.(activePinProject)}
                   className="w-full min-h-[44px] flex items-center justify-center gap-2 text-xs font-semibold text-athos-200 hover:text-white"
                 >
-                  Avaliações e página completa <ExternalLink className="w-3.5 h-3.5" />
+                  Página do artista <ExternalLink className="w-3.5 h-3.5" />
                 </button>
               </div>
             )}

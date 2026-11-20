@@ -76,7 +76,8 @@ export const NewProjectModal: React.FC<NewProjectModalProps> = ({
   const [title, setTitle] = useState('');
   const [artistName, setArtistName] = useState(artist?.name ?? 'Coletivo Independente');
   const [artistHandle] = useState(artist ? `@${artist.handle}` : '@artista_som');
-  const [catalogNumber, setCatalogNumber] = useState('BR-025');
+  // Empty: the release gets its own number (BR-417…), which works as its line number
+  const [catalogNumber, setCatalogNumber] = useState('');
   const [genre, setGenre] = useState('Baile Funk & Experimental');
   const [subgenre, setSubgenre] = useState('Bass / Post-Baile');
   const startPlace = (artist?.city && findRegionLocation(artist.city, artist.state)) || null;
@@ -898,6 +899,7 @@ export const NewProjectModal: React.FC<NewProjectModalProps> = ({
                       type="text"
                       value={catalogNumber}
                       onChange={(e) => setCatalogNumber(e.target.value)}
+                      placeholder="Vazio: o app cria um, como BR-417"
                       className="w-full px-3 py-2 bg-zinc-900 border border-zinc-800 rounded-xl text-white text-xs focus:outline-none"
                     />
                   </div>

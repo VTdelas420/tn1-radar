@@ -7,6 +7,10 @@ Registro das decisões tomadas, com o motivo. A mais recente fica em cima.
 - **O app de demonstração volta a ser o TN1 Radar** (mapa, avaliações, perfil e publicar lançamentos), com a área "Escanear CD". *Motivo:* ter algo para mostrar nas conversas e pesquisas com os artistas enquanto as ideias são analisadas.
 - **Ao publicar um lançamento, o artista diz se vai ter CD:** "Tenho CD" (já estão prontos) ou "Quero CD" (ainda vai fazer), e quantos. O app gera um código para cada CD.
 - **A edição do mês, o prêmio e as audições ficam fora do app por enquanto.** São coisas de fora do app, que precisam de um investimento que ainda não existe; a ideia vai ser discutida e entrar no projeto do FAC.
+- **Em teste: o mapa inspirado no DF no Ponto e no metrô de Brasília**, com as cores do TN1. *Motivo:* o pessoal daqui já sabe usar o DF no Ponto; pegar algo da vida real e dar outro propósito.
+  - O pino de música vira a **parada do artista** (quadradinho azul com um CD); o de evento vira **estação de metrô** (bolinha com anel ipê). A luz de antes continua em Filtros > Pinos no mapa, para comparar.
+  - Na parada, os lançamentos do artista são as **linhas que passam ali**, do mais novo para o mais antigo. O número de catálogo é o número da linha.
+  - Na página do lançamento, as faixas viram a **rota do disco**: cada faixa é uma parada, em ordem, e o tocador mostra a próxima parada.
 
 ## 19/11/2026 (mais tarde): o mapa começa no DF, e uma vaga vai para fora
 
