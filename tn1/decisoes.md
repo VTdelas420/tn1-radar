@@ -2,6 +2,12 @@
 
 Registro das decisões tomadas, com o motivo. A mais recente fica em cima.
 
+## 20/11/2026: o app volta a ser o radar, com o CD dentro
+
+- **O app de demonstração volta a ser o TN1 Radar** (mapa, avaliações, perfil e publicar lançamentos), com a área "Escanear CD". *Motivo:* ter algo para mostrar nas conversas e pesquisas com os artistas enquanto as ideias são analisadas.
+- **Ao publicar um lançamento, o artista diz se vai ter CD:** "Tenho CD" (já estão prontos) ou "Quero CD" (ainda vai fazer), e quantos. O app gera um código para cada CD.
+- **A edição do mês, o prêmio e as audições ficam fora do app por enquanto.** São coisas de fora do app, que precisam de um investimento que ainda não existe; a ideia vai ser discutida e entrar no projeto do FAC.
+
 ## 19/11/2026 (mais tarde): o mapa começa no DF, e uma vaga vai para fora
 
 Detalhes em `piloto-df.md`.

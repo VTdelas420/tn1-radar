@@ -23,6 +23,14 @@ import { INITIAL_EVENTS } from './data/mockEvents';
 import type { CityEvent } from './types/events';
 import { audioEngine } from './utils/audioEngine';
 import { formatBrl } from './utils/monetization';
+import type { AppTab } from './components/TopNav';
+import { CdScanView } from './components/CdScanView';
+import { CdCodesModal } from './components/CdCodesModal';
+import { createPressing, listOwned, type OwnedCd } from './lib/cdStore';
+import { loadLocalReleases, saveLocalRelease } from './lib/localReleases';
+
+/** The QR code of each CD opens …/resgatar?codigo=…, which goes straight to "Escanear CD". */
+const opensRedeemLink = () => location.pathname === '/resgatar';
 
 export default function App() {
   const account = useAuth();
@@ -81,6 +89,39 @@ export default function App() {
   const [userProfiles, setUserProfiles] = useState<UserProfile[]>(INITIAL_USER_PROFILES);
   const [selectedProject, setSelectedProject] = useState<MusicProject | null>(null);
   const [selectedUserProfile, setSelectedUserProfile] = useState<UserProfile | null>(null);
+
+  // CDs: codes redeemed in this browser, the code that came in a QR link, and the codes screen of a release
+  const [ownedCds, setOwnedCds] = useState<OwnedCd[]>([]);
+  const [initialCdCode, setInitialCdCode] = useState<string | undefined>(() =>
+    opensRedeemLink() ? new URLSearchParams(location.search).get('codigo') ?? undefined : undefined
+  );
+  const [cdCodesProject, setCdCodesProject] = useState<MusicProject | null>(null);
+  const ownedCdByProject = Object.fromEntries(ownedCds.map((c) => [c.projectId, c]));
+  const refreshOwnedCds = () =>
+    listOwned()
+      .then(setOwnedCds)
+      .catch((err) => console.error('Falha ao ler os CDs deste navegador:', err));
+
+  // Releases published without the database stay in this browser (with their files)
+  const [localReleaseIds, setLocalReleaseIds] = useState<string[]>([]);
+
+  useEffect(() => {
+    refreshOwnedCds();
+    if (opensRedeemLink()) history.replaceState(null, '', '/');
+    if (isFirebaseEnabled) return;
+    let cancelled = false;
+    loadLocalReleases()
+      .then((list) => {
+        if (cancelled || list.length === 0) return;
+        const ids = new Set(list.map((p) => p.id));
+        setProjects((prev) => resolveActiveReleases([...list, ...prev.filter((p) => !ids.has(p.id))]));
+        setLocalReleaseIds(list.map((p) => p.id));
+      })
+      .catch((err) => console.error('Falha ao carregar os lançamentos deste navegador:', err));
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   // Cloud sync status shown in a small toast (only when Firebase is configured)
   const [syncStatus, setSyncStatus] = useState<
@@ -156,7 +197,7 @@ export default function App() {
     userProfiles.find((u) => u.id === 'usr-1') ||
     userProfiles[0];
   // Reviews and releases of the account come from the catalog (so they survive reloads)
-  const currentUser: UserProfile = accountUid
+  const accountUser: UserProfile = accountUid
     ? (() => {
         const mine = projects.flatMap((p) => p.reviews).filter((r) => r.userId === accountUid);
         const recent = [...new Map([...baseUser.recentReviews, ...mine].map((r) => [r.id, r])).values()];
@@ -174,6 +215,12 @@ export default function App() {
         };
       })()
     : baseUser;
+  // A CD redeemed here puts its release in the library; releases published in this browser are "mine"
+  const currentUser: UserProfile = {
+    ...accountUser,
+    libraryProjectIds: [...new Set([...ownedCds.map((c) => c.projectId), ...(accountUser.libraryProjectIds ?? [])])],
+    createdProjectIds: [...new Set([...(accountUser.createdProjectIds ?? []), ...localReleaseIds])],
+  };
 
   // Persist the account's lists (top 5, library, saved) in this browser
   useEffect(() => {
@@ -192,8 +239,15 @@ export default function App() {
     }
   }, [accountUid, baseUser.topFavorites, baseUser.libraryProjectIds, baseUser.savedProjectIds]);
 
-  // The MAP is the primary home page by default
-  const [activeTab, setActiveTab] = useState<'map' | 'reprised' | 'profile'>('map');
+  // The MAP is the primary home page by default (a CD's QR link opens "Escanear CD")
+  const [activeTab, setActiveTab] = useState<AppTab>(() => (opensRedeemLink() ? 'cd' : 'map'));
+  const openScanner = (code?: string) => {
+    setSelectedProject(null);
+    setSelectedArtist(null);
+    setInitialCdCode(code);
+    setActiveTab('cd');
+    window.scrollTo({ top: 0 });
+  };
 
   // Modals
   const [checkoutProject, setCheckoutProject] = useState<MusicProject | null>(null);
@@ -489,6 +543,7 @@ export default function App() {
           setActiveTab(tab);
           setSelectedProject(null);
           setSelectedArtist(null);
+          setInitialCdCode(undefined);
         }}
         onOpenNewProject={openNewProject}
         onOpenNewEvent={openNewEvent}
@@ -512,8 +567,10 @@ export default function App() {
             onAddReview={handleAddReview}
             onToggleSave={handleToggleSaveProject}
             inLibrary={currentUser.libraryProjectIds?.includes(selectedProject.id)}
-            onToggleLibrary={handleToggleLibrary}
+            onToggleLibrary={ownedCdByProject[selectedProject.id] ? undefined : handleToggleLibrary}
             onOpenArtist={() => openArtist(artistOfProject(selectedProject))}
+            ownedCd={ownedCdByProject[selectedProject.id]}
+            onOpenScanner={() => openScanner()}
           />
         ) : selectedArtist ? (
           <ArtistPageView
@@ -553,6 +610,16 @@ export default function App() {
             libraryProjectIds={currentUser.libraryProjectIds ?? []}
             focusedEventId={focusedEventId}
             onClearFocusedEvent={() => setFocusedEventId(null)}
+          />
+        ) : activeTab === 'cd' ? (
+          /* ESCANEAR CD: the code of each CD puts the release in the library */
+          <CdScanView
+            projects={projects}
+            owned={ownedCds}
+            initialCode={initialCdCode}
+            onRedeemed={(cd) => setOwnedCds((prev) => [cd, ...prev.filter((c) => c.projectId !== cd.projectId)])}
+            onInitialCodeUsed={() => setInitialCdCode(undefined)}
+            onOpenProject={(proj) => setSelectedProject(proj)}
           />
         ) : activeTab === 'reprised' ? (
           /* Reprised Community Reviews & Listener Profiles Discovery */
@@ -599,6 +666,8 @@ export default function App() {
             payoutHistory={payoutHistory}
             onExecutePayout={handleExecutePayout}
             onOpenNewProject={openNewProject}
+            ownedCdByProject={ownedCdByProject}
+            onOpenCdCodes={(proj) => setCdCodesProject(proj)}
           />
           )
         )}
@@ -683,6 +752,18 @@ export default function App() {
       <AccountModals />
       {isModerationOpen && <ModerationPanel onClose={() => setIsModerationOpen(false)} />}
 
+      {cdCodesProject && (
+        <CdCodesModal
+          project={cdCodesProject}
+          onClose={() => setCdCodesProject(null)}
+          onTestRedeem={(code) => {
+            setCdCodesProject(null);
+            openScanner(code);
+          }}
+          onChanged={refreshOwnedCds}
+        />
+      )}
+
       {selectedEvent && (
         <EventDetailModal
           event={selectedEvent}
@@ -755,6 +836,23 @@ export default function App() {
             // The new release takes the artist's place on the map; the previous one is archived (kept on their page)
             const mine = { ...newProj, ownerUid: account.profile?.uid ?? newProj.ownerUid, createdAt: Date.now() };
             setProjects((prev) => activateRelease(prev, mine));
+            if (!isFirebaseEnabled) {
+              // No database: keep the release (and its files) in this browser
+              setLocalReleaseIds((prev) => [mine.id, ...prev]);
+              saveLocalRelease({ ...mine, mapStatus: 'active' }, files).catch((err) => {
+                console.error('Falha ao guardar o lançamento neste navegador:', err);
+                setSyncStatus({ kind: 'error', message: 'Não deu para guardar o lançamento neste navegador. Ele some ao recarregar.' });
+              });
+            }
+            if (mine.cd) {
+              // One code per CD, ready to print as soon as the release is out
+              createPressing(mine, mine.cd.copies)
+                .then(() => setCdCodesProject(mine))
+                .catch((err) => {
+                  console.error('Falha ao gerar os códigos do CD:', err);
+                  setSyncStatus({ kind: 'error', message: 'Não deu para gerar os códigos do CD. Tente em Perfil > Meus Projetos.' });
+                });
+            }
             if (isFirebaseEnabled) {
               setSyncStatus({ kind: 'saving', message: 'Enviando capa e faixas para a nuvem…' });
               publishProject(mine, files)

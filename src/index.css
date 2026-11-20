@@ -281,14 +281,23 @@ input[type="range"] {
   100% { transform: scale(1); }
 }
 
-/* CD app: printing the codes of a pressing (white paper, no app chrome) */
+/* CD codes: printing a pressing (white paper, only the sheet, no app) */
+.tn1-print-sheet {
+  display: none;
+}
 @media print {
   @page {
     margin: 12mm;
   }
-  body {
+  body.tn1-printing {
     background: #ffffff !important;
     color: #000000;
+  }
+  body.tn1-printing > *:not(.tn1-print-sheet) {
+    display: none !important;
+  }
+  body.tn1-printing > .tn1-print-sheet {
+    display: block;
   }
   .print-sheet img {
     image-rendering: pixelated;

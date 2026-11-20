@@ -17,11 +17,11 @@ function decode(source: CanvasImageSource, width: number, height: number, canvas
 }
 
 /**
- * Camera scanner for the QR code in the booklet. The camera only works on
- * https or localhost; elsewhere (e.g. testing on the phone over the home
+ * Camera scanner for the QR code that comes with each CD. The camera only works
+ * on https or localhost; elsewhere (e.g. testing on the phone over the home
  * network) the listener can take a photo of the code instead, or type it.
  */
-export function Scanner({ onResult }: { onResult: (text: string) => void }) {
+export function CdScanner({ onResult }: { onResult: (text: string) => void }) {
   const videoRef = useRef<HTMLVideoElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(document.createElement('canvas'));
   const fileRef = useRef<HTMLInputElement>(null);
@@ -87,15 +87,15 @@ export function Scanner({ onResult }: { onResult: (text: string) => void }) {
   return (
     <div className="space-y-3">
       {error ? (
-        <div className="aspect-square w-full rounded-2xl border border-white/10 bg-white/[0.03] flex flex-col items-center justify-center gap-3 p-6 text-center">
-          <Camera className="w-8 h-8 text-concreto" aria-hidden />
-          <p className="text-sm text-concreto">{error}</p>
+        <div className="aspect-square w-full rounded-2xl border border-zinc-800 bg-zinc-900/60 flex flex-col items-center justify-center gap-3 p-6 text-center">
+          <Camera className="w-8 h-8 text-zinc-500" aria-hidden />
+          <p className="text-sm text-zinc-400">{error}</p>
         </div>
       ) : (
-        <div className="relative aspect-square w-full overflow-hidden rounded-2xl bg-black">
+        <div className="relative aspect-square w-full overflow-hidden rounded-2xl border border-zinc-800 bg-black">
           <video ref={videoRef} className="absolute inset-0 h-full w-full object-cover" playsInline muted />
-          <div className="absolute inset-[18%] rounded-xl border-2 border-athos-300/80" aria-hidden />
-          <p className="absolute bottom-3 inset-x-0 text-center text-xs text-white/80">Aponte para o QR code do encarte</p>
+          <div className="absolute inset-[18%] rounded-xl border-2 border-athos-400/80" aria-hidden />
+          <p className="absolute bottom-3 inset-x-0 text-center text-xs text-white/80">Aponte para o QR code do CD</p>
         </div>
       )}
       <input
@@ -113,11 +113,11 @@ export function Scanner({ onResult }: { onResult: (text: string) => void }) {
       <button
         type="button"
         onClick={() => fileRef.current?.click()}
-        className="w-full flex items-center justify-center gap-2 rounded-full border border-white/15 px-4 py-2.5 text-sm text-azulejo hover:bg-white/5"
+        className="w-full min-h-[44px] flex items-center justify-center gap-2 rounded-xl border border-zinc-700 bg-zinc-900 px-4 text-sm font-semibold text-zinc-100 hover:border-athos-500"
       >
-        <ImageUp className="w-4 h-4" aria-hidden /> Ler de uma foto
+        <ImageUp className="w-4 h-4 text-athos-400" aria-hidden /> Ler de uma foto
       </button>
-      {photoError && <p className="text-xs text-ipe text-center">Não achei um QR code nessa foto. Tente mais perto e com luz.</p>}
+      {photoError && <p className="text-xs text-amber-300 text-center">Não achei um QR code nessa foto. Tente mais perto e com luz.</p>}
     </div>
   );
 }

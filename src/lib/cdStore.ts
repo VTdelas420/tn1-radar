@@ -1,0 +1,193 @@
+import type { MusicProject } from '../types/music';
+import { generateUniqueCodes, parseCode } from '../utils/cdCodes';
+
+/**
+ * CD codes of the releases, kept in this browser (IndexedDB) until the real
+ * database is connected.
+ *
+ * Each CD copy has a one-time code. Redeeming it marks the code as used and
+ * puts the release in this browser's library, as "you have the CD".
+ *
+ * When the database exists, the redeem must move to the server: the code goes
+ * from free to used in a single server-side operation, so the same code can't
+ * be used twice, not even on two phones at the same time.
+ */
+
+export interface CdCopyCode {
+  code: string;
+  projectId: string;
+  /** Kept with the code so a redeem can still name the release */
+  projectTitle: string;
+  artistName: string;
+  /** Pressing number (1st, 2nd…) and the copy within it */
+  batch: number;
+  copy: number;
+  of: number;
+  createdAt: number;
+  redeemedAt?: number;
+}
+
+/** A CD this browser has redeemed */
+export interface OwnedCd {
+  projectId: string;
+  projectTitle: string;
+  artistName: string;
+  code: string;
+  batch: number;
+  copy: number;
+  of: number;
+  redeemedAt: number;
+}
+
+export type RedeemResult =
+  | { ok: true; owned: OwnedCd }
+  | { ok: false; reason: 'formato' | 'nao_existe' | 'usado' | 'ja_tem'; projectId?: string; projectTitle?: string };
+
+const DB_NAME = 'tn1-radar-cd';
+const CODES = 'codes';
+const OWNED = 'owned';
+
+let dbPromise: Promise<IDBDatabase> | null = null;
+
+function openDb(): Promise<IDBDatabase> {
+  if (!dbPromise) {
+    dbPromise = new Promise((resolve, reject) => {
+      const req = indexedDB.open(DB_NAME, 1);
+      req.onupgradeneeded = () => {
+        const db = req.result;
+        const codes = db.createObjectStore(CODES, { keyPath: 'code' });
+        codes.createIndex('projectId', 'projectId');
+        db.createObjectStore(OWNED, { keyPath: 'projectId' });
+      };
+      req.onsuccess = () => resolve(req.result);
+      req.onerror = () => {
+        dbPromise = null;
+        reject(req.error);
+      };
+    });
+  }
+  return dbPromise;
+}
+
+function result<T>(req: IDBRequest<T>): Promise<T> {
+  return new Promise((resolve, reject) => {
+    req.onsuccess = () => resolve(req.result);
+    req.onerror = () => reject(req.error);
+  });
+}
+
+function done(tx: IDBTransaction): Promise<void> {
+  return new Promise((resolve, reject) => {
+    tx.oncomplete = () => resolve();
+    tx.onerror = () => reject(tx.error);
+    tx.onabort = () => reject(tx.error);
+  });
+}
+
+/** All codes of a release, by pressing and copy number. */
+export async function listCodes(projectId: string): Promise<CdCopyCode[]> {
+  const db = await openDb();
+  const list = await result(db.transaction(CODES).objectStore(CODES).index('projectId').getAll(projectId) as IDBRequest<CdCopyCode[]>);
+  return list.sort((a, b) => a.batch - b.batch || a.copy - b.copy);
+}
+
+/** Generates a new pressing (one code per CD) for a release. */
+export async function createPressing(project: Pick<MusicProject, 'id' | 'title' | 'artistName'>, count: number): Promise<CdCopyCode[]> {
+  const db = await openDb();
+  const existing = await result(db.transaction(CODES).objectStore(CODES).getAllKeys() as IDBRequest<string[]>);
+  const mine = await listCodes(project.id);
+  const batch = mine.reduce((max, c) => Math.max(max, c.batch), 0) + 1;
+  const now = Date.now();
+  const codes = generateUniqueCodes(count, new Set(existing)).map(
+    (code, i): CdCopyCode => ({
+      code,
+      projectId: project.id,
+      projectTitle: project.title,
+      artistName: project.artistName,
+      batch,
+      copy: i + 1,
+      of: count,
+      createdAt: now,
+    })
+  );
+  const tx = db.transaction(CODES, 'readwrite');
+  const store = tx.objectStore(CODES);
+  codes.forEach((c) => store.add(c));
+  await done(tx);
+  return codes;
+}
+
+/** Deletes a pressing, only while none of its codes has been used. */
+export async function deletePressing(projectId: string, batch: number): Promise<boolean> {
+  const list = (await listCodes(projectId)).filter((c) => c.batch === batch);
+  if (list.some((c) => c.redeemedAt)) return false;
+  const db = await openDb();
+  const tx = db.transaction(CODES, 'readwrite');
+  list.forEach((c) => tx.objectStore(CODES).delete(c.code));
+  await done(tx);
+  return true;
+}
+
+/**
+ * Redeems what was typed or scanned (the code or the QR link). A used code is
+ * refused; if this browser already has the CD, the code is not spent, so it
+ * can still go to someone else.
+ */
+export async function redeemCode(input: string): Promise<RedeemResult> {
+  const code = parseCode(input);
+  if (!code) return { ok: false, reason: 'formato' };
+  const db = await openDb();
+  const tx = db.transaction([CODES, OWNED], 'readwrite');
+  const codes = tx.objectStore(CODES);
+  const owned = tx.objectStore(OWNED);
+  const found = (await result(codes.get(code))) as CdCopyCode | undefined;
+  if (!found) {
+    tx.abort();
+    return { ok: false, reason: 'nao_existe' };
+  }
+  const info = { projectId: found.projectId, projectTitle: found.projectTitle };
+  if (found.redeemedAt) {
+    tx.abort();
+    return { ok: false, reason: 'usado', ...info };
+  }
+  if (await result(owned.get(found.projectId))) {
+    tx.abort();
+    return { ok: false, reason: 'ja_tem', ...info };
+  }
+  const now = Date.now();
+  const mine: OwnedCd = {
+    projectId: found.projectId,
+    projectTitle: found.projectTitle,
+    artistName: found.artistName,
+    code,
+    batch: found.batch,
+    copy: found.copy,
+    of: found.of,
+    redeemedAt: now,
+  };
+  codes.put({ ...found, redeemedAt: now });
+  owned.put(mine);
+  await done(tx);
+  return { ok: true, owned: mine };
+}
+
+/** Only for testing: frees a used code again and takes the CD out of this browser. */
+export async function undoRedeem(code: string): Promise<void> {
+  const db = await openDb();
+  const tx = db.transaction([CODES, OWNED], 'readwrite');
+  const found = (await result(tx.objectStore(CODES).get(code))) as CdCopyCode | undefined;
+  if (found) {
+    const { redeemedAt: _used, ...free } = found;
+    tx.objectStore(CODES).put(free);
+    const mine = (await result(tx.objectStore(OWNED).get(found.projectId))) as OwnedCd | undefined;
+    if (mine?.code === code) tx.objectStore(OWNED).delete(found.projectId);
+  }
+  await done(tx);
+}
+
+/** CDs this browser has redeemed, newest first. */
+export async function listOwned(): Promise<OwnedCd[]> {
+  const db = await openDb();
+  const list = await result(db.transaction(OWNED).objectStore(OWNED).getAll() as IDBRequest<OwnedCd[]>);
+  return list.sort((a, b) => b.redeemedAt - a.redeemedAt);
+}

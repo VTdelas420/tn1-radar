@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { CODE_ALPHABET, CODE_LENGTH, formatCode, generateCode, generateUniqueCodes, parseCode, redeemLink } from './codes';
+import { CODE_ALPHABET, CODE_LENGTH, formatCode, generateCode, generateUniqueCodes, parseCode, redeemLink } from './cdCodes';
 
 test('generateCode uses only the alphabet and has the right length', () => {
   for (let i = 0; i < 200; i++) {

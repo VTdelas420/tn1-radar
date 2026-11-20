@@ -1,31 +1,30 @@
-# Estado atual do app (18/11/2026)
+# Estado atual do app (20/11/2026)
 
 Código no GitHub: `VTdelas420/tn1-radar`, branch `feat/regiao-df-entorno`.
 Demonstração: https://tn1-app.web.app (sem banco: o que se publica fica só no navegador da pessoa).
 
-## O app do CD (o app principal desde 18/11/2026)
+Desde 20/11/2026 o app volta a ser o TN1 Radar (o mapa), agora com o CD dentro (ver `decisoes.md`). A edição do mês, o prêmio e as audições ainda não entram no app: dependem de investimento e vão para o projeto do FAC.
 
-Abre no endereço principal (`/`). Ainda **sem banco de dados**: tudo fica guardado no navegador do computador que está rodando o app.
+## O CD dentro do radar
 
-- **Entrada:** sem CD, a pessoa só vê o convite para escanear o código. Não dá para ouvir nada sem ter um disco.
-- **Resgate** (`/resgatar`): ler o QR code pela câmera, ler de uma foto ou digitar o código. O link do QR code abre o resgate direto. Avisa quando o código não existe, quando já foi usado e quando a pessoa já tem o disco (nesse caso o código não é gasto).
-- **Estante:** os discos da pessoa, com a capa.
-- **Página do disco:** capa, número da cópia ("cópia 12 de 100"), faixas na ordem, letra e créditos de cada faixa, encarte em tela cheia, como o disco foi feito, créditos e download (por faixa ou o disco todo).
-- **Tocador:** toca o disco na ordem e para no fim. Sem aleatório. Funciona com os controles da tela de bloqueio e do fone.
-- **Administração** (`/admin`, link no rodapé): cadastrar o disco (capa, faixas com áudio, letras, créditos, fotos do encarte, história), gerar tiragens com um código por cópia, imprimir os códigos com QR code, baixar a lista para a gráfica (planilha), ver quais códigos já foram usados e liberar um código de novo para testes.
+Ainda **sem banco de dados**: lançamentos publicados, códigos e CDs resgatados ficam guardados no navegador onde foram feitos. Agora eles não somem ao recarregar a página.
+
+- **Ao publicar um lançamento**, o artista escolhe "Só digital", "Tenho CD" (os CDs já estão prontos) ou "Quero CD" (ainda vai fazer), e quantos CDs. Ao publicar, o app gera um código para cada CD.
+- **Códigos do CD** (abre sozinho depois de publicar, e fica em Perfil > Meus Projetos): imprimir os códigos com QR code, baixar a lista para a gráfica, gerar outra tiragem, ver quais códigos já foram usados, testar o resgate e liberar um código de novo (para testes).
+- **Escanear CD** (no menu de cima): ler o QR code pela câmera, ler de uma foto ou digitar o código. O link do QR code abre essa tela direto. Avisa quando o código não existe, quando já foi usado e quando a pessoa já tem o disco (nesse caso o código não é gasto).
+- **Quem resgata** fica com o disco na biblioteca ("Você tem o CD, cópia 3 de 100") e pode baixar as faixas na página do lançamento.
+- **Na página de um lançamento com CD** aparece "Tem CD" ou "CD a caminho", com o botão "Tenho o CD".
 
 ### Como testar
 
 1. Rodar `npm run dev` e abrir http://localhost:3000 no computador.
-2. Ir em Administração > Novo disco, subir a capa, as faixas (os arquivos entram na ordem do nome: 01, 02…), as fotos do encarte e as letras. Salvar.
-3. Gerar uma tiragem pequena (por exemplo, 5 CDs).
-4. Clicar em "Testar resgate" num código, ou ir em "Escanear o meu CD" e digitar o código.
+2. Publicar > Novo lançamento. Subir a capa e as faixas, escolher "Tenho CD" ou "Quero CD" e quantos CDs. Publicar.
+3. A tela com os códigos abre sozinha. Clicar em "Testar resgate" num código, ou ir em "Escanear CD" e digitar o código.
+4. O disco aparece em Perfil > Minha Biblioteca, com "Você tem o CD".
 
-Os discos ficam só no navegador onde foram cadastrados: o celular não enxerga o que foi cadastrado no computador, até o banco ser ligado. A câmera só abre em https ou no localhost; fora disso, o "Ler de uma foto" e o digitar funcionam.
+O celular não enxerga o que foi publicado no computador, até o banco ser ligado. A câmera só abre em https ou no localhost; fora disso, o "Ler de uma foto" e o digitar funcionam.
 
-## O mapa (TN1 Radar, para depois)
-
-Continua no app, no endereço `/mapa`.
+## O mapa (TN1 Radar)
 
 ### Mapa
 
@@ -58,7 +57,7 @@ Continua no app, no endereço `/mapa`.
 ## Segurança e testes
 
 - Regras do banco conferem região, datas, links e um lançamento ativo por artista.
-- 38 testes automáticos (`npm test`) e 9 cenários contra o banco local (`npm run test:rules`).
+- 45 testes automáticos (`npm test`) e 9 cenários contra o banco local (`npm run test:rules`).
 
 ## Ainda não está ligado
 

@@ -1,10 +1,12 @@
 import React, { useState } from 'react';
-import { MapPin, Plus, Star, User as UserIcon, LogIn, LogOut, Shield, Pencil, Disc3, CalendarPlus } from 'lucide-react';
+import { MapPin, Plus, Star, User as UserIcon, LogIn, LogOut, Shield, Pencil, Disc3, CalendarPlus, ScanLine } from 'lucide-react';
 import { useAuth } from '../lib/auth';
 
+export type AppTab = 'map' | 'reprised' | 'profile' | 'cd';
+
 interface TopNavProps {
-  activeTab: 'map' | 'reprised' | 'profile';
-  setActiveTab: (tab: 'map' | 'reprised' | 'profile') => void;
+  activeTab: AppTab;
+  setActiveTab: (tab: AppTab) => void;
   onOpenNewProject: () => void;
   onOpenNewEvent: () => void;
   onOpenModeration?: () => void;
@@ -74,6 +76,19 @@ export const TopNav: React.FC<TopNavProps> = ({
           >
             <UserIcon className="w-4 h-4 text-zinc-300" />
             <span className="hidden sm:inline">Perfil</span>
+          </button>
+
+          <button
+            onClick={() => setActiveTab('cd')}
+            aria-label="Escanear CD"
+            className={`min-h-[44px] min-w-[44px] px-2 sm:px-3 flex items-center justify-center gap-2 transition-colors whitespace-nowrap shrink-0 border-b-2 ${
+              activeTab === 'cd'
+                ? 'border-athos-400 text-white font-semibold'
+                : 'border-transparent text-zinc-400 hover:text-zinc-100'
+            }`}
+          >
+            <ScanLine className="w-4 h-4 text-athos-300" />
+            <span className="hidden sm:inline">Escanear CD</span>
           </button>
         </nav>
 

@@ -24,6 +24,7 @@ import {
   ChevronDown,
   ChevronUp,
   Search,
+  Disc3,
 } from 'lucide-react';
 import {
   MAX_COVER_DIMENSION_PX,
@@ -45,6 +46,14 @@ interface NewProjectModalProps {
   /** The artist already has a release on the map (it will be archived) */
   hasActiveRelease?: boolean;
 }
+
+/** Whether the release also comes out on CD (each copy gets a one-time code) */
+type CdChoice = 'none' | 'have' | 'want';
+const CD_OPTIONS: { value: CdChoice; label: string; hint: string }[] = [
+  { value: 'none', label: 'Só digital', hint: 'Sem CD por enquanto' },
+  { value: 'have', label: 'Tenho CD', hint: 'Os CDs já estão prontos' },
+  { value: 'want', label: 'Quero CD', hint: 'Ainda vou fazer os CDs' },
+];
 
 interface DraftTrack {
   file?: File;
@@ -86,6 +95,8 @@ export const NewProjectModal: React.FC<NewProjectModalProps> = ({
   const [accentColor] = useState('#1f4fd8');
   const [description, setDescription] = useState('');
   const [linerNotes, setLinerNotes] = useState('');
+  const [cdChoice, setCdChoice] = useState<CdChoice>('none');
+  const [cdCopies, setCdCopies] = useState('100');
 
   // Launch phase: only the 35 DF RAs + Entorno cities
   const allBrazilCities: BrazilMunicipalityEntry[] = REGION_LOCATIONS;
@@ -430,6 +441,10 @@ export const NewProjectModal: React.FC<NewProjectModalProps> = ({
       supporters: [],
       reviews: [],
       regionVerifiedAt: verifiedAt ?? Date.now(),
+      cd:
+        cdChoice === 'none'
+          ? undefined
+          : { status: cdChoice, copies: Math.min(5000, Math.max(1, Math.floor(Number(cdCopies)) || 100)) },
     };
 
     onSaveProject(newProj, { cover: coverFile, tracks: tracks.map((t) => t.file) });
@@ -780,7 +795,62 @@ export const NewProjectModal: React.FC<NewProjectModalProps> = ({
               </div>
             </div>
 
-            {/* 3. Access: listening is always free; support goes to the artist's Pix */}
+            {/* 3. CD: the release can also come out on CD; each copy gets a one-time code */}
+            <div className="space-y-3 pt-4 border-t border-zinc-800">
+              <div>
+                <h4 className="text-sm font-bold text-white flex items-center gap-2">
+                  <Disc3 className="w-4 h-4 text-athos-400" />
+                  Vai ter CD?
+                </h4>
+                <p className="text-xs text-zinc-400">
+                  Cada CD ganha um código. Quem comprar escaneia no app e o disco vai para a biblioteca dele, com as faixas para baixar.
+                </p>
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2" role="radiogroup" aria-label="CD do lançamento">
+                {CD_OPTIONS.map((opt) => (
+                  <button
+                    key={opt.value}
+                    type="button"
+                    role="radio"
+                    aria-checked={cdChoice === opt.value}
+                    onClick={() => setCdChoice(opt.value)}
+                    className={`min-h-[52px] px-3 py-2 rounded-xl border text-left transition-colors ${
+                      cdChoice === opt.value
+                        ? 'bg-athos-500/15 border-athos-500/70 text-white'
+                        : 'bg-zinc-900 border-zinc-800 text-zinc-300 hover:border-zinc-600'
+                    }`}
+                  >
+                    <span className="block text-sm font-semibold">{opt.label}</span>
+                    <span className="block text-[11px] text-zinc-400">{opt.hint}</span>
+                  </button>
+                ))}
+              </div>
+              {cdChoice !== 'none' && (
+                <div className="flex flex-wrap items-end gap-3">
+                  <div className="w-32">
+                    <label htmlFor="cd-copies-input" className="text-xs font-medium text-zinc-300 block mb-1.5">
+                      Quantos CDs
+                    </label>
+                    <input
+                      id="cd-copies-input"
+                      type="number"
+                      min={1}
+                      max={5000}
+                      value={cdCopies}
+                      onChange={(e) => setCdCopies(e.target.value)}
+                      className="w-full min-h-[44px] px-3 bg-zinc-900 border border-zinc-800 rounded-xl text-white text-sm focus:outline-none focus:border-athos-500"
+                    />
+                  </div>
+                  <p className="text-xs text-zinc-400 flex-1 min-w-[200px] leading-relaxed">
+                    {cdChoice === 'want'
+                      ? 'Ao publicar, os códigos ficam prontos para mandar para a gráfica junto com o encarte.'
+                      : 'Ao publicar, os códigos ficam prontos para imprimir e colocar em cada CD, num adesivo ou num cartão.'}
+                  </p>
+                </div>
+              )}
+            </div>
+
+            {/* 4. Access: listening is always free; support goes to the artist's Pix */}
             <div className="pt-4 border-t border-zinc-800">
               <p className="text-xs text-zinc-400">
                 Ouvir é sempre livre no TN1 Radar. Quem quiser apoiar paga direto na sua chave Pix

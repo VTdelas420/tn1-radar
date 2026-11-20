@@ -18,8 +18,12 @@ import {
   Flag,
   Library,
   Heart,
+  Disc3,
+  Download,
+  ScanLine,
 } from 'lucide-react';
 import { formatBrl, calculateInstallments } from '../utils/monetization';
+import type { OwnedCd } from '../lib/cdStore';
 
 interface ProjectDetailViewProps {
   project: MusicProject;
@@ -37,6 +41,25 @@ interface ProjectDetailViewProps {
   onToggleLibrary?: (projectId: string) => void;
   onAddReview: (review: ReprisedReview) => void;
   onToggleSave?: (projectId: string) => void;
+  /** This browser has the CD of this release (redeemed code) */
+  ownedCd?: OwnedCd;
+  /** Opens "Escanear CD" */
+  onOpenScanner?: () => void;
+}
+
+/** Saves each track that has an audio file (CD owners can download the release). */
+async function downloadTracks(project: MusicProject) {
+  for (const track of project.tracks) {
+    if (!track.audioUrl) continue;
+    const a = document.createElement('a');
+    a.href = track.audioUrl;
+    const ext = track.audioFileName?.match(/\.[a-z0-9]+$/i)?.[0] ?? '';
+    a.download = `${String(track.trackNumber).padStart(2, '0')} - ${track.title}${ext}`.replace(/[\\/:*?"<>|]+/g, '');
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    await new Promise((r) => setTimeout(r, 400));
+  }
 }
 
 export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
@@ -54,8 +77,11 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
   onOpenArtist,
   onAddReview,
   onToggleSave,
+  ownedCd,
+  onOpenScanner,
 }) => {
   const { requireAccount, profile } = useAuth();
+  const hasAudioFiles = project.tracks.some((t) => t.audioUrl);
   const [reportOpen, setReportOpen] = useState(false);
   useEscape(reportOpen, () => setReportOpen(false));
   const [reportReason, setReportReason] = useState('');
@@ -318,6 +344,53 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
               </button>
             </div>
           </div>
+
+          {/* CD: owners get the release in their library with the files; others can scan their code */}
+          {ownedCd ? (
+            <div className="p-5 bg-zinc-950 border border-emerald-500/40 rounded-2xl flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+              <div className="flex items-center gap-3">
+                <Disc3 className="w-8 h-8 text-emerald-400 shrink-0" />
+                <div>
+                  <div className="text-sm font-bold text-white">Você tem o CD</div>
+                  <div className="text-xs text-zinc-400">
+                    Cópia {ownedCd.copy} de {ownedCd.of} · o disco está na sua biblioteca
+                  </div>
+                </div>
+              </div>
+              {hasAudioFiles && (
+                <button
+                  onClick={() => downloadTracks(project)}
+                  className="min-h-[44px] px-5 rounded-xl border border-emerald-500/50 text-emerald-200 hover:bg-emerald-950/40 text-sm font-semibold flex items-center justify-center gap-2 shrink-0"
+                >
+                  <Download className="w-4 h-4" />
+                  <span>Baixar as faixas</span>
+                </button>
+              )}
+            </div>
+          ) : project.cd ? (
+            <div className="p-5 bg-zinc-950 border border-zinc-800 rounded-2xl flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+              <div className="flex items-center gap-3">
+                <Disc3 className="w-8 h-8 text-athos-400 shrink-0" />
+                <div>
+                  <div className="text-sm font-bold text-white">{project.cd.status === 'have' ? 'Tem CD' : 'CD a caminho'}</div>
+                  <div className="text-xs text-zinc-400">
+                    {project.cd.status === 'have'
+                      ? 'Cada CD vem com um código que coloca o disco na sua biblioteca, com as faixas para baixar.'
+                      : 'O artista está fazendo os CDs. Cada um vai vir com um código para ter o disco no app.'}
+                  </div>
+                </div>
+              </div>
+              {onOpenScanner && (
+                <button
+                  onClick={onOpenScanner}
+                  className="min-h-[44px] px-5 rounded-xl border border-zinc-700 text-zinc-100 hover:border-athos-500 text-sm font-semibold flex items-center justify-center gap-2 shrink-0"
+                >
+                  <ScanLine className="w-4 h-4 text-athos-400" />
+                  <span>Tenho o CD</span>
+                </button>
+              )}
+            </div>
+          ) : null}
 
 
           {/* Tracklist right in the first viewport (Zero unnecessary scrolling) */}

@@ -132,4 +132,16 @@ export interface MusicProject {
   /** One active release per artist on the map; older ones are archived on the artist page */
   mapStatus?: 'active' | 'archived';
   archivedAt?: number;
+  /**
+   * Physical CD: the artist already has the CDs ('have') or wants to make them ('want').
+   * Each copy gets a one-time code (src/lib/cdStore.ts) that puts the release in the
+   * listener's library.
+   */
+  cd?: ReleaseCd;
+}
+
+export interface ReleaseCd {
+  status: 'have' | 'want';
+  /** Copies in the first pressing */
+  copies: number;
 }

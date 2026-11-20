@@ -26,6 +26,7 @@ import {
 } from 'lucide-react';
 import { formatBrl } from '../utils/monetization';
 import { AnalyticsDashboard } from './AnalyticsDashboard';
+import type { OwnedCd } from '../lib/cdStore';
 
 interface UserProfileViewProps {
   user: UserProfile;
@@ -55,6 +56,10 @@ interface UserProfileViewProps {
   hideEarnings?: boolean;
   onEditProfile?: () => void;
   onOpenMyPage?: () => void;
+  /** CDs this browser has redeemed, by release id */
+  ownedCdByProject?: Record<string, OwnedCd>;
+  /** Opens the CD codes of one of the artist's releases */
+  onOpenCdCodes?: (project: MusicProject) => void;
 }
 
 export const UserProfileView: React.FC<UserProfileViewProps> = ({
@@ -75,6 +80,8 @@ export const UserProfileView: React.FC<UserProfileViewProps> = ({
   hideEarnings = false,
   onEditProfile,
   onOpenMyPage,
+  ownedCdByProject = {},
+  onOpenCdCodes,
 }) => {
   type ProfileSubTab = 'library' | 'reviews' | 'saved' | 'my_projects' | 'earnings';
   const [activeSubTab, setActiveSubTab] = useState<ProfileSubTab>('library');
@@ -458,10 +465,17 @@ export const UserProfileView: React.FC<UserProfileViewProps> = ({
                       </div>
 
                       <div className="flex-1 min-w-0">
-                        <div className="flex items-center gap-2">
-                          <span className="text-[10px] px-2 py-0.5 rounded bg-emerald-950/60 border border-emerald-800/40 text-emerald-400 font-bold">
-                            Na Sua Biblioteca
-                          </span>
+                        <div className="flex items-center gap-2 flex-wrap">
+                          {ownedCdByProject[project.id] ? (
+                            <span className="text-[10px] px-2 py-0.5 rounded bg-athos-500/15 border border-athos-500/40 text-athos-200 font-bold flex items-center gap-1">
+                              <Disc3 className="w-3 h-3" />
+                              Você tem o CD · cópia {ownedCdByProject[project.id].copy} de {ownedCdByProject[project.id].of}
+                            </span>
+                          ) : (
+                            <span className="text-[10px] px-2 py-0.5 rounded bg-emerald-950/60 border border-emerald-800/40 text-emerald-400 font-bold">
+                              Na Sua Biblioteca
+                            </span>
+                          )}
                           <span className="text-[11px] text-zinc-500">
                             {project.audioQuality}
                           </span>
@@ -789,6 +803,11 @@ export const UserProfileView: React.FC<UserProfileViewProps> = ({
                           <span className="text-[10px] px-2 py-0.5 rounded bg-zinc-900 border border-zinc-800 text-zinc-400">
                             {proj.catalogNumber}
                           </span>
+                          {proj.cd && (
+                            <span className="text-[10px] px-2 py-0.5 rounded bg-athos-500/15 border border-athos-500/40 text-athos-200 font-bold">
+                              {proj.cd.status === 'have' ? 'Tem CD' : 'CD a caminho'}
+                            </span>
+                          )}
                           <span className="text-[11px] text-zinc-400">
                             {proj.audioQuality}
                           </span>
@@ -851,6 +870,15 @@ export const UserProfileView: React.FC<UserProfileViewProps> = ({
                           {isThisPlaying ? <Pause className="w-3.5 h-3.5 fill-current" /> : <Play className="w-3.5 h-3.5 fill-current" />}
                           <span>{isThisPlaying ? 'Pausar' : 'Ouvir Master'}</span>
                         </button>
+                        {proj.cd && onOpenCdCodes && (
+                          <button
+                            onClick={() => onOpenCdCodes(proj)}
+                            className="px-3 py-2 bg-athos-600 hover:bg-athos-500 text-white text-xs font-bold rounded-xl transition-colors flex items-center gap-1.5"
+                          >
+                            <Disc3 className="w-3.5 h-3.5" />
+                            <span>Códigos do CD</span>
+                          </button>
+                        )}
                         <button
                           onClick={() => onSelectProject(proj)}
                           className="px-3 py-2 bg-white hover:bg-zinc-200 text-zinc-950 font-bold text-xs rounded-xl transition-colors shadow-sm"
