@@ -38,7 +38,7 @@ import { spreadOverlappingProjects, DF_ADMINISTRATIVE_REGIONS } from '../utils/r
 import { isOnMap } from '../utils/activeReleases';
 import { searchMap, type SearchPlace, type SearchResult } from '../utils/mapSearch';
 import { NO_FILTERS, activeFilterCount, eventPasses, releasePasses, type MapFilters } from '../utils/mapFilters';
-import { GROUND_BOX, GROUND_PANE, pinGroundMarkup, pinMarkup } from '../utils/pin';
+import { GROUND_BOX, GROUND_PANE, getPinStyle, pinGroundMarkup, pinMarkup, setPinStyle, type PinStyle } from '../utils/pin';
 import { createTacticalVectorLayer } from '../utils/tacticalVectorLayer';
 import {
   REGION_BOUNDS,
@@ -201,6 +201,12 @@ export const RegionalMapSearch: React.FC<RegionalMapSearchProps> = ({
   // AGORA mode and the filters drawer (dates and entry only, the same for everyone)
   const [filters, setFilters] = useState<MapFilters>(NO_FILTERS);
   const [filtersOpen, setFiltersOpen] = useState(false);
+  // Pin style under test: bus stop / metro station ('ponto') or the TN1 light ('luz')
+  const [pinStyle, setPinStyleState] = useState<PinStyle>(getPinStyle);
+  const changePinStyle = (style: PinStyle) => {
+    setPinStyle(style);
+    setPinStyleState(style);
+  };
   // Pin panel: compact (default) or expanded over the map
   const [sheetExpanded, setSheetExpanded] = useState(false);
   const secondaryCount = activeFilterCount(filters);
@@ -1315,7 +1321,7 @@ export const RegionalMapSearch: React.FC<RegionalMapSearchProps> = ({
         }),
       }).addTo(group);
     });
-  }, [pinProjects, densityGroups, currentSpreadMap, activePinProject, currentProjectId, isPlaying, currentZoom, flyToProjectPin, filteredEvents, activePinEvent, flyToEventPin]);
+  }, [pinProjects, densityGroups, currentSpreadMap, activePinProject, currentProjectId, isPlaying, currentZoom, flyToProjectPin, filteredEvents, activePinEvent, flyToEventPin, pinStyle]);
 
   const handleZoomIn = () => {
     mapInstanceRef.current?.zoomIn();
@@ -1666,6 +1672,26 @@ export const RegionalMapSearch: React.FC<RegionalMapSearchProps> = ({
                       aria-pressed={filters.recentReleases === value}
                       className={`min-h-[40px] rounded-xl text-xs font-semibold border ${
                         filters.recentReleases === value ? 'bg-athos-600 border-athos-500 text-white' : 'bg-zinc-900 border-zinc-800 text-zinc-300 hover:text-white'
+                      }`}
+                    >
+                      {label}
+                    </button>
+                  ))}
+                </div>
+              </fieldset>
+              <fieldset>
+                <legend className="text-[11px] font-semibold text-zinc-400 mb-1.5">Pinos no mapa (em teste)</legend>
+                <div className="grid grid-cols-2 gap-1.5">
+                  {([
+                    ['ponto', 'Ponto e estação'],
+                    ['luz', 'Luz (o atual)'],
+                  ] as const).map(([value, label]) => (
+                    <button
+                      key={value}
+                      onClick={() => changePinStyle(value)}
+                      aria-pressed={pinStyle === value}
+                      className={`min-h-[40px] rounded-xl text-xs font-semibold border ${
+                        pinStyle === value ? 'bg-athos-600 border-athos-500 text-white' : 'bg-zinc-900 border-zinc-800 text-zinc-300 hover:text-white'
                       }`}
                     >
                       {label}

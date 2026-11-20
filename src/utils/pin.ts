@@ -100,8 +100,56 @@ function phase(seed: string, period: number): string {
 // Event outline: inverted triangle (top edge flat), corners on a circle of radius 46
 const TRIANGLE = '<svg class="tn1-pin__tri" viewBox="0 0 100 100" aria-hidden="true"><path d="M10.16 27H89.84L50 96Z"/></svg>';
 
+/**
+ * Two pin styles, to compare on the map:
+ *   - 'luz': the TN1 light (round light for music, inverted triangle for events)
+ *   - 'ponto': inspired by DF no Ponto and the Brasília metro map, in TN1 colours.
+ *     Music is a bus stop (rounded square with a disc inside); an event is a
+ *     metro station (round, with a thick ipê ring).
+ * The choice is kept in this browser.
+ */
+export type PinStyle = 'luz' | 'ponto';
+const STYLE_KEY = 'tn1.pinStyle';
+let pinStyle: PinStyle = (() => {
+  try {
+    return localStorage.getItem(STYLE_KEY) === 'luz' ? 'luz' : 'ponto';
+  } catch {
+    return 'ponto';
+  }
+})();
+
+export function getPinStyle(): PinStyle {
+  return pinStyle;
+}
+
+export function setPinStyle(style: PinStyle) {
+  pinStyle = style;
+  try {
+    localStorage.setItem(STYLE_KEY, style);
+  } catch {
+    /* storage unavailable: the choice lasts until the page closes */
+  }
+}
+
+// A CD seen from above, white on the stop's blue
+const DISC = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5" fill="none" stroke="#f2f5fa" stroke-width="2.2"/><circle cx="12" cy="12" r="2.4" fill="#f2f5fa"/></svg>';
+
+/** 'ponto' style: bus stop (music) or metro station (event). */
+function pontoMarkup(state: PinState, size: number, box: number, shape: PinShape): string {
+  const stateClass = (state === 'idle' ? '' : ` is-${state}`) + (shape === 'event' ? ' tn1-ponto--event' : '');
+  const body =
+    shape === 'event'
+      ? '<div class="tn1-ponto__station"></div>'
+      : `<div class="tn1-ponto__tip"></div><div class="tn1-ponto__stop">${DISC}</div>`;
+  return `<div class="tn1-ponto${stateClass}" style="width:${box}px;height:${box}px;--pin:${size}px">
+    <div class="tn1-ponto__wave"></div>
+    <div class="tn1-ponto__lift">${body}</div>
+  </div>`;
+}
+
 /** Animated pin, `size` px across, centred in a `box` px square (the tap area). */
 export function pinMarkup(seed: string, state: PinState = 'idle', size = 30, box = 44, shape: PinShape = 'music'): string {
+  if (pinStyle === 'ponto') return pontoMarkup(state, size, box, shape);
   const stateClass = (state === 'idle' ? '' : ` is-${state}`) + (shape === 'event' ? ' tn1-pin--event' : '');
   const floatDelay = phase(seed, FLOAT_S);
   const waveDelay = phase(`${seed}~wave`, WAVE_S[state]);
@@ -127,6 +175,8 @@ export const GROUND_BOX = 120;
  * ground, which shrinks while the pin floats up.
  */
 export function pinGroundMarkup(seed: string, state: PinState = 'idle', size = 30, shape: PinShape = 'music'): string {
+  // 'ponto' pins only cast a small shadow
+  if (pinStyle === 'ponto') return `<div class="tn1-ponto-ground" style="width:${GROUND_BOX}px;height:${GROUND_BOX}px;--pin:${size}px"></div>`;
   const stateClass = state === 'idle' ? '' : ` is-${state}`;
   const floatDelay = phase(seed, FLOAT_S);
   return `<div class="tn1-ground${stateClass}" style="width:${GROUND_BOX}px;height:${GROUND_BOX}px;--pin:${size}px;--light:url(${lightTexture(state, shape)})">
