@@ -402,10 +402,10 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
                 {project.catalogNumber}
               </span>
               <div className="min-w-0 flex-1">
-                <h2 className="text-sm font-bold text-white">Rota do disco</h2>
+                <h2 className="text-sm font-bold text-white">Faixas</h2>
                 <p className="text-xs text-zinc-400">
-                  {project.tracks.length} {project.tracks.length === 1 ? 'parada' : 'paradas'} ·{' '}
-                  {Math.max(1, Math.round(project.tracks.reduce((s, t) => s + t.durationSec, 0) / 60))} min de viagem
+                  {project.tracks.length} {project.tracks.length === 1 ? 'faixa' : 'faixas'} ·{' '}
+                  {Math.max(1, Math.round(project.tracks.reduce((s, t) => s + t.durationSec, 0) / 60))} min
                 </p>
               </div>
               <span className="hidden sm:block text-[11px] text-zinc-500 text-right">{project.audioQuality}</span>
@@ -422,13 +422,13 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
                 const tag = isCurrent
                   ? isPlaying
                     ? 'Tocando agora'
-                    : 'Parado aqui'
+                    : 'Pausada'
                   : isNext
-                    ? 'Próxima parada'
+                    ? 'A seguir'
                     : isFirst
-                      ? 'Partida'
+                      ? null
                       : isLast
-                        ? 'Destino'
+                        ? null
                         : null;
                 const toggle = () => (isCurrent ? onTogglePlay() : onPlayTrack(idx));
 

@@ -10,6 +10,7 @@ Registro das decisões tomadas, com o motivo. A mais recente fica em cima.
 - **Em teste: o mapa inspirado no DF no Ponto e no metrô de Brasília**, com as cores do TN1. *Motivo:* o pessoal daqui já sabe usar o DF no Ponto; pegar algo da vida real e dar outro propósito.
   - O pino de música é a **parada do artista** e o de evento é a **estação**. ~~Pinos em forma de ponto de ônibus e de estação de metrô~~ testados e descartados no mesmo dia: os pinos continuam com a luz de antes (esfera e triângulo), no mapa e no cartão.
   - **O amarelo ipê fica só no Pix e nas avaliações.**
+  - **Os textos do app não usam palavras de ônibus e metrô** (parada, estação, linha, rota, partida). A inspiração fica só no jeito de organizar as telas: o artista com os lançamentos do mais novo para o mais antigo, o evento com as próximas datas e o line-up, as faixas em ordem.
   - Na parada, os lançamentos do artista são as **linhas que passam ali**, do mais novo para o mais antigo. O número de catálogo é o número da linha.
   - Na página do lançamento, as faixas viram a **rota do disco**: cada faixa é uma parada, em ordem, e o tocador mostra a próxima parada.
   - Na estação (evento), as próximas datas são as **próximas partidas** e o line-up são as **linhas que param ali**; o nome de um artista do mapa leva até a parada dele.

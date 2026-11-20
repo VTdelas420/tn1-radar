@@ -104,9 +104,9 @@ export const AudioPlayerBottomBar: React.FC<AudioPlayerBottomBarProps> = ({
               <span className="truncate shrink-0 max-w-[45%]">{currentProject.artistName}</span>
               <span className="text-zinc-500 truncate">
                 {currentProject.tracks[currentTrackIndex + 1]
-                  ? `Próxima parada: ${currentProject.tracks[currentTrackIndex + 1].title}`
+                  ? `A seguir: ${currentProject.tracks[currentTrackIndex + 1].title}`
                   : currentProject.tracks.length > 1
-                    ? 'Última parada'
+                    ? 'Última faixa'
                     : currentProject.city}
               </span>
             </div>

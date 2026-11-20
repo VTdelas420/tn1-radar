@@ -1945,7 +1945,7 @@ export const RegionalMapSearch: React.FC<RegionalMapSearchProps> = ({
                   {activePinProject.artistName}
                 </button>
                 <p className="text-xs text-zinc-400 truncate">
-                  {activePinProject.artistHandle} · {stopLines.length} {stopLines.length === 1 ? 'linha' : 'linhas'}
+                  {activePinProject.artistHandle} · {stopLines.length} {stopLines.length === 1 ? 'lançamento' : 'lançamentos'}
                 </p>
               </div>
             </div>
@@ -1960,7 +1960,7 @@ export const RegionalMapSearch: React.FC<RegionalMapSearchProps> = ({
                 const when = new Date(publishedAt(line)).toLocaleDateString('pt-BR', { month: 'long', year: 'numeric' });
                 return (
                   <li key={line.id} className="p-2.5 rounded-xl bg-zinc-900/70 border border-zinc-800 flex items-center gap-3">
-                    <button onClick={() => onSelectProject(line)} className="flex flex-1 min-w-0 items-center gap-3 text-left group" aria-label={`Ver a rota de ${line.title}`}>
+                    <button onClick={() => onSelectProject(line)} className="flex flex-1 min-w-0 items-center gap-3 text-left group" aria-label={`Abrir ${line.title}`}>
                       <img
                         src={line.coverArt}
                         alt=""
@@ -2002,7 +2002,7 @@ export const RegionalMapSearch: React.FC<RegionalMapSearchProps> = ({
                 className="min-h-[44px] flex items-center justify-center gap-2 px-3 bg-zinc-900 hover:bg-zinc-800 text-zinc-100 text-xs font-semibold rounded-xl border border-zinc-800 transition-colors active:scale-95"
               >
                 <Disc3 className="w-4 h-4 text-athos-400" />
-                <span>Ver rota</span>
+                <span>Abrir lançamento</span>
               </button>
 
               <button
@@ -2014,7 +2014,7 @@ export const RegionalMapSearch: React.FC<RegionalMapSearchProps> = ({
                   {sheetExpanded
                     ? 'Mostrar menos'
                     : stopLines.length > 1
-                      ? `Linhas antigas (${stopLines.length - 1})`
+                      ? `Mais antigos (${stopLines.length - 1})`
                       : 'Mais detalhes'}
                 </span>
                 {sheetExpanded ? <ChevronDown className="w-4 h-4" /> : <ChevronUp className="w-4 h-4" />}
@@ -2123,7 +2123,7 @@ export const RegionalMapSearch: React.FC<RegionalMapSearchProps> = ({
               </div>
             </div>
 
-            <h5 className="mt-3 mb-1.5 text-xs font-bold text-zinc-300">Próximas partidas</h5>
+            <h5 className="mt-3 mb-1.5 text-xs font-bold text-zinc-300">Próximas datas</h5>
             <ul className="rounded-xl bg-zinc-900/70 border border-zinc-800 divide-y divide-zinc-800" aria-label="Próximas datas do evento">
               {stationDepartures.slice(0, sheetExpanded ? 4 : 2).map((occ, i) => {
                 const { day, hours } = departureText(occ);
@@ -2141,7 +2141,7 @@ export const RegionalMapSearch: React.FC<RegionalMapSearchProps> = ({
 
             {stationLines.length > 0 && (
               <>
-                <h5 className="mt-3 mb-1.5 text-xs font-bold text-zinc-300">Linhas que param aqui</h5>
+                <h5 className="mt-3 mb-1.5 text-xs font-bold text-zinc-300">Line-up</h5>
                 <div className="flex flex-wrap gap-1.5" aria-label="Quem se apresenta">
                   {stationLines.map((name, i) => {
                     // A name that is an artist on the map opens their stop
