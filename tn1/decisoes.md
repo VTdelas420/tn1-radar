@@ -8,7 +8,8 @@ Registro das decisões tomadas, com o motivo. A mais recente fica em cima.
 - **Ao publicar um lançamento, o artista diz se vai ter CD:** "Tenho CD" (já estão prontos) ou "Quero CD" (ainda vai fazer), e quantos. O app gera um código para cada CD.
 - **A edição do mês, o prêmio e as audições ficam fora do app por enquanto.** São coisas de fora do app, que precisam de um investimento que ainda não existe; a ideia vai ser discutida e entrar no projeto do FAC.
 - **Em teste: o mapa inspirado no DF no Ponto e no metrô de Brasília**, com as cores do TN1. *Motivo:* o pessoal daqui já sabe usar o DF no Ponto; pegar algo da vida real e dar outro propósito.
-  - O pino de música vira a **parada do artista** (quadradinho azul com um CD); o de evento vira **estação de metrô** (bolinha com anel ipê). A luz de antes continua em Filtros > Pinos no mapa, para comparar.
+  - O pino de música é a **parada do artista** e o de evento é a **estação**. ~~Pinos em forma de ponto de ônibus e de estação de metrô~~ testados e descartados no mesmo dia: os pinos continuam com a luz de antes (esfera e triângulo), no mapa e no cartão.
+  - **O amarelo ipê fica só no Pix e nas avaliações.**
   - Na parada, os lançamentos do artista são as **linhas que passam ali**, do mais novo para o mais antigo. O número de catálogo é o número da linha.
   - Na página do lançamento, as faixas viram a **rota do disco**: cada faixa é uma parada, em ordem, e o tocador mostra a próxima parada.
   - Na estação (evento), as próximas datas são as **próximas partidas** e o line-up são as **linhas que param ali**; o nome de um artista do mapa leva até a parada dele.

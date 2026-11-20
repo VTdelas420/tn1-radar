@@ -261,7 +261,7 @@ export const ArtistPageView: React.FC<ArtistPageViewProps> = ({
                 />
                 <button onClick={() => onOpenEvent(ev)} className="flex-1 min-w-0 text-left">
                   <span className="block text-sm font-bold text-white truncate">{ev.title}</span>
-                  <span className={`block text-xs truncate ${isEventHappening(ev) ? 'text-ipe' : 'text-zinc-400'}`}>
+                  <span className={`block text-xs truncate ${isEventHappening(ev) ? 'text-athos-300' : 'text-zinc-400'}`}>
                     {isEventHappening(ev) ? 'Acontecendo agora' : eventWhen(ev)}
                   </span>
                   <span className="block text-xs text-zinc-500 truncate">

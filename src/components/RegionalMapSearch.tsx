@@ -13,7 +13,7 @@ import {
 } from '../types/events';
 
 // Colours of the lines that stop at an event's station (the line-up), like the metro lines
-const LINE_COLORS = ['bg-athos-500', 'bg-ipe', 'bg-terra'];
+const LINE_COLORS = ['bg-athos-500', 'bg-azulejo', 'bg-terra'];
 import {
   MapPin,
   Search,
@@ -51,7 +51,7 @@ import { spreadOverlappingProjects, DF_ADMINISTRATIVE_REGIONS } from '../utils/r
 import { artistKey, isOnMap, newestFirst, publishedAt } from '../utils/activeReleases';
 import { searchMap, type SearchPlace, type SearchResult } from '../utils/mapSearch';
 import { NO_FILTERS, activeFilterCount, eventPasses, releasePasses, type MapFilters } from '../utils/mapFilters';
-import { GROUND_BOX, GROUND_PANE, getPinStyle, pinGroundMarkup, pinMarkup, setPinStyle, type PinStyle } from '../utils/pin';
+import { GROUND_BOX, GROUND_PANE, pinGroundMarkup, pinMarkup } from '../utils/pin';
 import { createTacticalVectorLayer } from '../utils/tacticalVectorLayer';
 import {
   REGION_BOUNDS,
@@ -214,12 +214,6 @@ export const RegionalMapSearch: React.FC<RegionalMapSearchProps> = ({
   // AGORA mode and the filters drawer (dates and entry only, the same for everyone)
   const [filters, setFilters] = useState<MapFilters>(NO_FILTERS);
   const [filtersOpen, setFiltersOpen] = useState(false);
-  // Pin style under test: bus stop / metro station ('ponto') or the TN1 light ('luz')
-  const [pinStyle, setPinStyleState] = useState<PinStyle>(getPinStyle);
-  const changePinStyle = (style: PinStyle) => {
-    setPinStyle(style);
-    setPinStyleState(style);
-  };
   // Pin panel: compact (default) or expanded over the map
   const [sheetExpanded, setSheetExpanded] = useState(false);
   const secondaryCount = activeFilterCount(filters);
@@ -1342,7 +1336,7 @@ export const RegionalMapSearch: React.FC<RegionalMapSearchProps> = ({
         }),
       }).addTo(group);
     });
-  }, [pinProjects, densityGroups, currentSpreadMap, activePinProject, currentProjectId, isPlaying, currentZoom, flyToProjectPin, filteredEvents, activePinEvent, flyToEventPin, pinStyle]);
+  }, [pinProjects, densityGroups, currentSpreadMap, activePinProject, currentProjectId, isPlaying, currentZoom, flyToProjectPin, filteredEvents, activePinEvent, flyToEventPin]);
 
   const handleZoomIn = () => {
     mapInstanceRef.current?.zoomIn();
@@ -1700,26 +1694,6 @@ export const RegionalMapSearch: React.FC<RegionalMapSearchProps> = ({
                   ))}
                 </div>
               </fieldset>
-              <fieldset>
-                <legend className="text-[11px] font-semibold text-zinc-400 mb-1.5">Pinos no mapa (em teste)</legend>
-                <div className="grid grid-cols-2 gap-1.5">
-                  {([
-                    ['ponto', 'Ponto e estação'],
-                    ['luz', 'Luz (o atual)'],
-                  ] as const).map(([value, label]) => (
-                    <button
-                      key={value}
-                      onClick={() => changePinStyle(value)}
-                      aria-pressed={pinStyle === value}
-                      className={`min-h-[40px] rounded-xl text-xs font-semibold border ${
-                        pinStyle === value ? 'bg-athos-600 border-athos-500 text-white' : 'bg-zinc-900 border-zinc-800 text-zinc-300 hover:text-white'
-                      }`}
-                    >
-                      {label}
-                    </button>
-                  ))}
-                </div>
-              </fieldset>
               <div className="flex justify-between gap-2 pt-1">
                 <button
                   onClick={() => setFilters((f) => ({ ...NO_FILTERS, now: f.now }))}
@@ -1957,12 +1931,12 @@ export const RegionalMapSearch: React.FC<RegionalMapSearchProps> = ({
 
             {/* The artist's stop (like a bus stop in DF no Ponto): their releases are the lines that pass here */}
             <div className="flex items-center gap-3">
+              {/* The same light pin as on the map */}
               <span
                 aria-hidden="true"
-                className="w-12 h-12 rounded-[30%] bg-athos-600 border-[1.5px] border-azulejo/90 flex items-center justify-center shrink-0 shadow-[0_0_14px_rgba(62,106,230,0.5)]"
-              >
-                <Disc3 className="w-6 h-6 text-azulejo" />
-              </span>
+                className="w-14 h-14 rounded-xl shrink-0 border border-zinc-800 bg-black flex items-center justify-center"
+                dangerouslySetInnerHTML={{ __html: pinMarkup(activePinProject.id, 'idle', 30, 44, 'music') }}
+              />
               <div className="flex-1 min-w-0">
                 <p className="text-[10px] font-bold text-athos-300 uppercase tracking-wider">Parada</p>
                 <button
@@ -2000,7 +1974,7 @@ export const RegionalMapSearch: React.FC<RegionalMapSearchProps> = ({
                             {line.catalogNumber}
                           </span>
                           {i === 0 && line.mapStatus !== 'archived' && (
-                            <span className="text-[10px] font-semibold text-ipe whitespace-nowrap">No mapa agora</span>
+                            <span className="text-[10px] font-semibold text-athos-300 whitespace-nowrap">No mapa agora</span>
                           )}
                         </span>
                         <span className="block text-sm font-semibold text-white group-hover:text-athos-300 truncate mt-0.5">{line.title}</span>
@@ -2122,14 +2096,23 @@ export const RegionalMapSearch: React.FC<RegionalMapSearchProps> = ({
 
             {/* The event's station (like a metro station): next editions are the departures, the line-up the lines that stop here */}
             <div className="flex items-center gap-3">
-              <span
-                aria-hidden="true"
-                className="w-12 h-12 rounded-full bg-[#0c0d0e] border-[5px] border-ipe shrink-0 flex items-center justify-center shadow-[0_0_14px_rgba(242,183,5,0.45)]"
-              >
-                <span className="w-3.5 h-3.5 rounded-full bg-azulejo" />
-              </span>
+              {/* The flyer, or the same light pin as on the map */}
+              {activePinEvent.flyerUrl ? (
+                <img
+                  src={activePinEvent.flyerUrl}
+                  alt=""
+                  className="w-14 h-14 rounded-xl object-cover shrink-0 border border-zinc-800 cursor-pointer"
+                  onClick={() => onOpenEvent?.(activePinEvent)}
+                />
+              ) : (
+                <span
+                  aria-hidden="true"
+                  className="w-14 h-14 rounded-xl shrink-0 border border-zinc-800 bg-black flex items-center justify-center"
+                  dangerouslySetInnerHTML={{ __html: pinMarkup(activePinEvent.id, 'idle', 30, 44, 'event') }}
+                />
+              )}
               <div className="flex-1 min-w-0">
-                <p className="text-[10px] font-bold text-ipe uppercase tracking-wider">Estação</p>
+                <p className="text-[10px] font-bold text-athos-300 uppercase tracking-wider">Estação</p>
                 <button
                   onClick={() => onOpenEvent?.(activePinEvent)}
                   className="block max-w-full text-base font-bold text-white hover:text-athos-300 truncate text-left"
@@ -2149,10 +2132,10 @@ export const RegionalMapSearch: React.FC<RegionalMapSearchProps> = ({
                 const happening = i === 0 && isEventHappening(activePinEvent);
                 return (
                   <li key={occ.startsAt} className="px-3 min-h-[44px] flex items-center gap-3">
-                    <Clock className="w-4 h-4 text-ipe shrink-0" aria-hidden="true" />
+                    <Clock className="w-4 h-4 text-athos-400 shrink-0" aria-hidden="true" />
                     <span className="flex-1 min-w-0 truncate text-sm font-semibold text-white">{day}</span>
                     <span className="text-sm text-zinc-300 tabular-nums whitespace-nowrap">{hours}</span>
-                    {happening && <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-ipe text-black">AGORA</span>}
+                    {happening && <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-athos-500 text-white">AGORA</span>}
                   </li>
                 );
               })}
@@ -2187,7 +2170,7 @@ export const RegionalMapSearch: React.FC<RegionalMapSearchProps> = ({
               </>
             )}
 
-            <p className={`mt-2.5 text-xs font-bold ${activePinEvent.entry === 'free' ? 'text-athos-400' : 'text-ipe'}`}>
+            <p className={`mt-2.5 text-xs font-bold ${activePinEvent.entry === 'free' ? 'text-athos-400' : 'text-zinc-100'}`}>
               {activePinEvent.entry === 'free' ? 'Entrada gratuita' : activePinEvent.priceText || 'Entrada paga'}
             </p>
 

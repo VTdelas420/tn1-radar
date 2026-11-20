@@ -467,7 +467,7 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
                           {tag && (
                             <span
                               className={`block text-[11px] font-semibold ${
-                                isCurrent ? 'text-athos-300' : isNext ? 'text-ipe' : 'text-zinc-500'
+                                isCurrent ? 'text-athos-300' : isNext ? 'text-athos-200' : 'text-zinc-500'
                               }`}
                             >
                               {tag}

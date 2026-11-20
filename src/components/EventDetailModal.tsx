@@ -69,7 +69,7 @@ export const EventDetailModal: React.FC<EventDetailModalProps> = ({ event, onClo
 
         <div className="p-5 space-y-4">
           <div>
-            <p className={`text-xs font-semibold ${happening ? 'text-ipe' : 'text-athos-300'}`}>
+            <p className={`text-xs font-semibold ${happening ? 'text-white' : 'text-athos-300'}`}>
               {happening ? 'Acontecendo agora' : event.genre}
             </p>
             <h2 className="text-xl font-bold text-white mt-1">{event.title}</h2>
@@ -102,7 +102,7 @@ export const EventDetailModal: React.FC<EventDetailModalProps> = ({ event, onClo
             </li>
             <li className="flex gap-2.5">
               <Ticket className="w-4 h-4 mt-0.5 text-athos-400 shrink-0" />
-              <span className={event.entry === 'free' ? 'text-athos-300 font-semibold' : 'text-ipe font-semibold'}>
+              <span className={event.entry === 'free' ? 'text-athos-300 font-semibold' : 'text-zinc-100 font-semibold'}>
                 {event.entry === 'free' ? 'Entrada gratuita' : event.priceText || 'Entrada paga'}
               </span>
             </li>

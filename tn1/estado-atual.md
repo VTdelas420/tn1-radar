@@ -30,7 +30,7 @@ O celular não enxerga o que foi publicado no computador, até o banco ser ligad
 
 - Mapa vetorial preto e azul, limitado ao DF e Entorno; o resto do Brasil aparece apagado.
 - Só nomes de bairros, sem ruas nem quadras; prédios como contornos planos.
-- **Pinos em teste, inspirados no DF no Ponto e no metrô de Brasília:** a música é a **parada do artista** (quadradinho azul com um CD) e o evento é a **estação de metrô** (bolinha com anel ipê). Em Filtros > Pinos no mapa dá para voltar para a luz de antes (esfera = música, triângulo invertido = evento, com luz azul levemente pixelada).
+- **Esfera = música (a parada do artista), triângulo invertido = evento (a estação)**, com luz azul levemente pixelada, onda, flutuação e luz e sombra no chão. A organização das telas é inspirada no DF no Ponto e no metrô de Brasília.
 - **A parada do artista:** ao tocar no pino abre "Linhas desta parada", com todos os lançamentos do artista, do mais novo para o mais antigo. O número de catálogo é o número da linha.
 - **A estação (evento):** ao tocar no pino abre "Próximas partidas" (as próximas datas, com AGORA quando está acontecendo) e "Linhas que param aqui" (o line-up; o nome de um artista do mapa leva até a parada dele).
 - **A rota do disco:** na página do lançamento, as faixas aparecem como as paradas de uma linha, em ordem; a que está tocando fica acesa e o tocador mostra a próxima parada.
