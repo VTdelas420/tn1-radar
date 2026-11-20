@@ -11,6 +11,7 @@ Registro das decisões tomadas, com o motivo. A mais recente fica em cima.
   - O pino de música vira a **parada do artista** (quadradinho azul com um CD); o de evento vira **estação de metrô** (bolinha com anel ipê). A luz de antes continua em Filtros > Pinos no mapa, para comparar.
   - Na parada, os lançamentos do artista são as **linhas que passam ali**, do mais novo para o mais antigo. O número de catálogo é o número da linha.
   - Na página do lançamento, as faixas viram a **rota do disco**: cada faixa é uma parada, em ordem, e o tocador mostra a próxima parada.
+  - Na estação (evento), as próximas datas são as **próximas partidas** e o line-up são as **linhas que param ali**; o nome de um artista do mapa leva até a parada dele.
 
 ## 19/11/2026 (mais tarde): o mapa começa no DF, e uma vaga vai para fora
 

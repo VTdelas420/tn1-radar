@@ -1,6 +1,19 @@
 import React, { useState, useMemo, useEffect, useRef, useCallback } from 'react';
 import { MusicProject } from '../types/music';
-import { directionsUrl, eventSchedule, eventWhen, isEventHappening, isEventVisible, nextEditionText, type CityEvent } from '../types/events';
+import {
+  departureText,
+  directionsUrl,
+  eventSchedule,
+  eventWhen,
+  isEventHappening,
+  isEventVisible,
+  lineupNames,
+  upcomingOccurrences,
+  type CityEvent,
+} from '../types/events';
+
+// Colours of the lines that stop at an event's station (the line-up), like the metro lines
+const LINE_COLORS = ['bg-athos-500', 'bg-ipe', 'bg-terra'];
 import {
   MapPin,
   Search,
@@ -30,7 +43,7 @@ import {
   Heart,
   Library,
   ExternalLink,
-  Users,
+  Clock,
 } from 'lucide-react';
 import L from 'leaflet';
 import { formatBrl } from '../utils/monetization';
@@ -216,6 +229,9 @@ export const RegionalMapSearch: React.FC<RegionalMapSearchProps> = ({
   // A pin to fly to once the lists include it (after a search pick clears the filters)
   const [pendingFocus, setPendingFocus] = useState<{ kind: 'release' | 'event'; id: string } | null>(null);
   const [activePinEvent, setActivePinEvent] = useState<CityEvent | null>(null);
+  // The event is a metro station: its next editions are the departures, the line-up the lines that stop there
+  const stationDepartures = useMemo(() => (activePinEvent ? upcomingOccurrences(activePinEvent, 4) : []), [activePinEvent]);
+  const stationLines = useMemo(() => lineupNames(activePinEvent?.lineup), [activePinEvent]);
   const [priceFilter, setPriceFilter] = useState<'all' | 'free' | 'paid'>('all');
   const [selectedStateFilter, setSelectedStateFilter] = useState<string>('all');
   const [searchQuery, setSearchQuery] = useState<string>('');
@@ -2104,42 +2120,76 @@ export const RegionalMapSearch: React.FC<RegionalMapSearchProps> = ({
               </button>
             </div>
 
-            <div className="flex items-center gap-3.5">
-              {activePinEvent.flyerUrl ? (
-                <img
-                  src={activePinEvent.flyerUrl}
-                  alt=""
-                  className="w-16 h-16 md:w-20 md:h-20 rounded-xl object-cover shrink-0 border border-zinc-800 cursor-pointer"
-                  onClick={() => onOpenEvent?.(activePinEvent)}
-                />
-              ) : (
-                <div
-                  aria-hidden="true"
-                  className="w-16 h-16 md:w-20 md:h-20 rounded-xl shrink-0 border border-zinc-800 bg-black flex items-center justify-center"
-                  dangerouslySetInnerHTML={{ __html: pinMarkup(activePinEvent.id, 'idle', 30, 44, 'event') }}
-                />
-              )}
+            {/* The event's station (like a metro station): next editions are the departures, the line-up the lines that stop here */}
+            <div className="flex items-center gap-3">
+              <span
+                aria-hidden="true"
+                className="w-12 h-12 rounded-full bg-[#0c0d0e] border-[5px] border-ipe shrink-0 flex items-center justify-center shadow-[0_0_14px_rgba(242,183,5,0.45)]"
+              >
+                <span className="w-3.5 h-3.5 rounded-full bg-azulejo" />
+              </span>
               <div className="flex-1 min-w-0">
-                <h4
+                <p className="text-[10px] font-bold text-ipe uppercase tracking-wider">Estação</p>
+                <button
                   onClick={() => onOpenEvent?.(activePinEvent)}
-                  className="text-base font-bold text-white hover:text-athos-300 transition-colors truncate cursor-pointer"
+                  className="block max-w-full text-base font-bold text-white hover:text-athos-300 truncate text-left"
                 >
                   {activePinEvent.title}
-                </h4>
-                <div className="text-xs text-zinc-400 truncate mt-0.5">
-                  {activePinEvent.venueName}, {activePinEvent.city}
-                </div>
-                <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 mt-1.5 md:mt-2 text-xs">
-                  <span className="text-zinc-300">{activePinEvent.genre}</span>
-                  {nextEditionText(activePinEvent) && !isEventHappening(activePinEvent) && (
-                    <span className="text-zinc-300">{nextEditionText(activePinEvent)}</span>
-                  )}
-                  <span className={activePinEvent.entry === 'free' ? 'text-athos-400 font-bold' : 'text-ipe font-bold'}>
-                    {activePinEvent.entry === 'free' ? 'Entrada gratuita' : activePinEvent.priceText || 'Entrada paga'}
-                  </span>
-                </div>
+                </button>
+                <p className="text-xs text-zinc-400 truncate">
+                  {activePinEvent.venueName}, {activePinEvent.city} · {activePinEvent.genre}
+                </p>
               </div>
             </div>
+
+            <h5 className="mt-3 mb-1.5 text-xs font-bold text-zinc-300">Próximas partidas</h5>
+            <ul className="rounded-xl bg-zinc-900/70 border border-zinc-800 divide-y divide-zinc-800" aria-label="Próximas datas do evento">
+              {stationDepartures.slice(0, sheetExpanded ? 4 : 2).map((occ, i) => {
+                const { day, hours } = departureText(occ);
+                const happening = i === 0 && isEventHappening(activePinEvent);
+                return (
+                  <li key={occ.startsAt} className="px-3 min-h-[44px] flex items-center gap-3">
+                    <Clock className="w-4 h-4 text-ipe shrink-0" aria-hidden="true" />
+                    <span className="flex-1 min-w-0 truncate text-sm font-semibold text-white">{day}</span>
+                    <span className="text-sm text-zinc-300 tabular-nums whitespace-nowrap">{hours}</span>
+                    {happening && <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-ipe text-black">AGORA</span>}
+                  </li>
+                );
+              })}
+            </ul>
+
+            {stationLines.length > 0 && (
+              <>
+                <h5 className="mt-3 mb-1.5 text-xs font-bold text-zinc-300">Linhas que param aqui</h5>
+                <div className="flex flex-wrap gap-1.5" aria-label="Quem se apresenta">
+                  {stationLines.map((name, i) => {
+                    // A name that is an artist on the map opens their stop
+                    const stop = projects.find((p) => isOnMap(p) && p.artistName.trim().toLowerCase() === name.toLowerCase());
+                    const content = (
+                      <>
+                        <span aria-hidden="true" className={`w-2.5 h-2.5 rounded-full shrink-0 ${LINE_COLORS[i % LINE_COLORS.length]}`} />
+                        <span className="truncate">{name}</span>
+                      </>
+                    );
+                    const chip = 'min-h-[32px] max-w-full px-2.5 rounded-lg bg-zinc-900 border border-zinc-800 text-xs font-semibold text-zinc-100 flex items-center gap-1.5';
+                    return stop ? (
+                      <button key={name} onClick={() => flyToProjectPin(stop, 7.5)} className={`${chip} hover:border-athos-500`} title={`Ir para a parada de ${name}`}>
+                        {content}
+                        <ChevronRight className="w-3.5 h-3.5 text-zinc-500 shrink-0" aria-hidden="true" />
+                      </button>
+                    ) : (
+                      <span key={name} className={chip}>
+                        {content}
+                      </span>
+                    );
+                  })}
+                </div>
+              </>
+            )}
+
+            <p className={`mt-2.5 text-xs font-bold ${activePinEvent.entry === 'free' ? 'text-athos-400' : 'text-ipe'}`}>
+              {activePinEvent.entry === 'free' ? 'Entrada gratuita' : activePinEvent.priceText || 'Entrada paga'}
+            </p>
 
             <div className="grid grid-cols-2 gap-2 md:gap-2.5 mt-3 md:mt-4">
               <a
@@ -2178,12 +2228,6 @@ export const RegionalMapSearch: React.FC<RegionalMapSearchProps> = ({
                       {activePinEvent.address ? `, ${activePinEvent.address}` : ''}, {activePinEvent.city} ({activePinEvent.state})
                     </span>
                   </li>
-                  {activePinEvent.lineup && (
-                    <li className="flex gap-2.5">
-                      <Users className="w-4 h-4 mt-0.5 text-athos-400 shrink-0" />
-                      <span>{activePinEvent.lineup}</span>
-                    </li>
-                  )}
                 </ul>
                 {activePinEvent.description && (
                   <p className="text-sm text-zinc-300 leading-relaxed whitespace-pre-line">{activePinEvent.description}</p>

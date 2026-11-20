@@ -146,6 +146,40 @@ export function eventSchedule(ev: CityEvent, now = Date.now()) {
   return `${recurrenceText(ev)}, ${hourText(ev.startsAt)} às ${hourText(ev.endsAt)}`;
 }
 
+/**
+ * The next editions (the one happening now first), up to `count`: the event's
+ * "próximas partidas" on the map, like the departures of a metro station.
+ */
+export function upcomingOccurrences(ev: CityEvent, count = 4, now = Date.now()): { startsAt: number; endsAt: number }[] {
+  const first = currentOccurrence(ev, now);
+  if (!first) return [];
+  const out = [first];
+  if (!isRepeating(ev)) return out;
+  const period = PERIOD[ev.recurrence!];
+  const length = ev.endsAt - ev.startsAt;
+  while (out.length < count) {
+    const startsAt = out[out.length - 1].startsAt + period;
+    if (ev.repeatUntil && startsAt > ev.repeatUntil) break;
+    out.push({ startsAt, endsAt: startsAt + length });
+  }
+  return out;
+}
+
+/** One edition as a departure: { day: "Hoje" | "Sexta, 22 de novembro", hours: "20h às 2h" } */
+export function departureText(occ: { startsAt: number; endsAt: number }, now = Date.now()) {
+  return { day: dayText(occ.startsAt, now), hours: `${hourText(occ.startsAt)} às ${hourText(occ.endsAt)}` };
+}
+
+/** The line-up written as free text ("MC Fulano, DJ Ciclano e Banda X") split into names */
+export function lineupNames(lineup?: string): string[] {
+  if (!lineup) return [];
+  return lineup
+    .split(/\s*(?:,|;|\/|·|\n|\s+e\s+)\s*/)
+    .map((n) => n.trim())
+    .filter(Boolean)
+    .slice(0, 12);
+}
+
 /** "Próxima: amanhã" for repeating events, empty otherwise */
 export function nextEditionText(ev: CityEvent, now = Date.now()) {
   const occ = currentOccurrence(ev, now);

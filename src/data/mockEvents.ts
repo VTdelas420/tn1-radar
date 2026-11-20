@@ -50,7 +50,7 @@ export const INITIAL_EVENTS: CityEvent[] = [
     title: '[DEMO] Sarau de Rap no Setor Comercial',
     genre: 'Rap',
     description: 'Evento de demonstração para testar os eventos no mapa. Microfone aberto depois das apresentações.',
-    lineup: 'Artistas Exemplo 1 e 2',
+    lineup: 'Artista Exemplo 1, Artista Exemplo 2',
     startsAt: at(0, Math.min(new Date().getHours(), 22)),
     endsAt: at(0, Math.min(new Date().getHours(), 22)) + 4 * HOUR,
     venueName: 'Galeria (exemplo)',
