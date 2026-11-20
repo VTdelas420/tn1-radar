@@ -1266,7 +1266,7 @@ export const RegionalMapSearch: React.FC<RegionalMapSearchProps> = ({
       const marker = L.marker([pos.lat, pos.lng], {
         icon: customIcon,
         zIndexOffset: isSelected ? 1000 : 500,
-        title: `Parada de ${proj.artistName}, ${proj.city}`,
+        title: `${proj.artistName}, ${proj.city}`,
         keyboard: true,
       });
 
@@ -1938,7 +1938,6 @@ export const RegionalMapSearch: React.FC<RegionalMapSearchProps> = ({
                 dangerouslySetInnerHTML={{ __html: pinMarkup(activePinProject.id, 'idle', 30, 44, 'music') }}
               />
               <div className="flex-1 min-w-0">
-                <p className="text-[10px] font-bold text-athos-300 uppercase tracking-wider">Parada</p>
                 <button
                   onClick={() => onOpenArtist?.(activePinProject)}
                   className="block max-w-full text-base font-bold text-white hover:text-athos-300 truncate text-left"
@@ -1952,7 +1951,7 @@ export const RegionalMapSearch: React.FC<RegionalMapSearchProps> = ({
             </div>
 
             <h5 className="mt-3 mb-2 text-xs font-bold text-zinc-300">
-              Linhas desta parada{stopLines.length > 1 ? ', da mais nova para a mais antiga' : ''}
+              {stopLines.length > 1 ? 'Lançamentos, do mais novo para o mais antigo' : 'Lançamento'}
             </h5>
             <ul className="space-y-2" aria-label="Lançamentos do artista">
               {(sheetExpanded ? stopLines : stopLines.slice(0, 1)).map((line, i) => {
@@ -1979,7 +1978,7 @@ export const RegionalMapSearch: React.FC<RegionalMapSearchProps> = ({
                         </span>
                         <span className="block text-sm font-semibold text-white group-hover:text-athos-300 truncate mt-0.5">{line.title}</span>
                         <span className="block text-[11px] text-zinc-400 truncate">
-                          {when} · {line.tracks.length} {line.tracks.length === 1 ? 'parada' : 'paradas'} · {mins} min
+                          {when} · {line.tracks.length} {line.tracks.length === 1 ? 'faixa' : 'faixas'} · {mins} min
                         </span>
                       </span>
                       <ChevronRight className="w-4 h-4 text-zinc-500 shrink-0" aria-hidden="true" />
@@ -2016,7 +2015,7 @@ export const RegionalMapSearch: React.FC<RegionalMapSearchProps> = ({
                     ? 'Mostrar menos'
                     : stopLines.length > 1
                       ? `Linhas antigas (${stopLines.length - 1})`
-                      : 'Mais da parada'}
+                      : 'Mais detalhes'}
                 </span>
                 {sheetExpanded ? <ChevronDown className="w-4 h-4" /> : <ChevronUp className="w-4 h-4" />}
               </button>
@@ -2112,7 +2111,6 @@ export const RegionalMapSearch: React.FC<RegionalMapSearchProps> = ({
                 />
               )}
               <div className="flex-1 min-w-0">
-                <p className="text-[10px] font-bold text-athos-300 uppercase tracking-wider">Estação</p>
                 <button
                   onClick={() => onOpenEvent?.(activePinEvent)}
                   className="block max-w-full text-base font-bold text-white hover:text-athos-300 truncate text-left"
@@ -2156,7 +2154,7 @@ export const RegionalMapSearch: React.FC<RegionalMapSearchProps> = ({
                     );
                     const chip = 'min-h-[32px] max-w-full px-2.5 rounded-lg bg-zinc-900 border border-zinc-800 text-xs font-semibold text-zinc-100 flex items-center gap-1.5';
                     return stop ? (
-                      <button key={name} onClick={() => flyToProjectPin(stop, 7.5)} className={`${chip} hover:border-athos-500`} title={`Ir para a parada de ${name}`}>
+                      <button key={name} onClick={() => flyToProjectPin(stop, 7.5)} className={`${chip} hover:border-athos-500`} title={`Ver ${name} no mapa`}>
                         {content}
                         <ChevronRight className="w-3.5 h-3.5 text-zinc-500 shrink-0" aria-hidden="true" />
                       </button>

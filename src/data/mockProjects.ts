@@ -630,3 +630,38 @@ export const INITIAL_PROJECTS: MusicProject[] = SOURCE_PROJECTS.flatMap((p, i) =
     },
   ];
 });
+
+/**
+ * Older demo releases of some artists (archived: they stay off the map and show
+ * under the newest one when the artist's pin is opened).
+ */
+const OLDER_DEMO: { artist: number; from: number; title: string; catalog: string; date: string }[] = [
+  { artist: 1, from: 2, title: 'Fitas de Quebrada', catalog: 'TN1-012', date: '2025-08-15' },
+  { artist: 1, from: 4, title: 'Primeira Gravação', catalog: 'TN1-004', date: '2024-11-02' },
+  { artist: 2, from: 3, title: 'Noites na Comercial', catalog: 'TN1-009', date: '2025-05-20' },
+  { artist: 3, from: 0, title: 'Eixão Domingo', catalog: 'TN1-015', date: '2025-10-10' },
+  { artist: 3, from: 1, title: 'Satélite', catalog: 'TN1-007', date: '2025-03-30' },
+];
+
+INITIAL_PROJECTS.push(
+  ...OLDER_DEMO.flatMap((o, n) => {
+    const base = INITIAL_PROJECTS.find((p) => p.artistName === `Artista Exemplo ${o.artist}`);
+    const src = SOURCE_PROJECTS[o.from];
+    if (!base || !src) return [];
+    return [
+      {
+        ...base,
+        id: `${base.id}-antigo-${n + 1}`,
+        title: `[DEMO] ${o.title}`,
+        slug: o.title.toLowerCase().replace(/[^a-z0-9]+/g, '-'),
+        catalogNumber: o.catalog,
+        releaseDate: o.date,
+        createdAt: Date.parse(o.date),
+        coverArt: src.coverArt,
+        tracks: src.tracks,
+        reviews: [],
+        mapStatus: 'archived' as const,
+      },
+    ];
+  })
+);
