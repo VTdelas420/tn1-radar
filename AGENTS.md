@@ -60,7 +60,7 @@ React 19, TypeScript, Vite, Tailwind 4, Leaflet + MapLibre, Firebase. Não há s
 
 | Assunto | Arquivos |
 |---|---|
-| Logo oficial (cheio e contorno) | `Tn1Logo.tsx` |
+| Logo oficial (só no topo) | `Tn1Logo.tsx` |
 | Menu (Loja, Meus discos, Mapa; escanear no topo) | `TopNav.tsx`; disco e artista usam `PageBar.tsx` (voltar) |
 | Início: a Loja | `ShopView.tsx` (só vitrine, sem compra); grade de capas em `DiscGrid.tsx` |
 | Quem é da equipe | `src/lib/team.ts`; com banco, é a coleção `admins` |
@@ -96,6 +96,7 @@ Os componentes sem pasta indicada ficam em `src/components/`.
 - **Já programado:** Loja (vitrine), página do disco, scanner, códigos de CD, Meus discos, página do artista, mapa com discos e eventos, Pix, denúncias.
 - **Ainda não existe:** compra na Loja, editar um disco já publicado, foto do artista.
 - **Primeiro disco real:** *Braxília*, do Arbage (`src/data/tn1Discs.ts`). Faltam link do Spotify, texto, créditos, data, vídeos, bio, preço e quantidade de cópias: não inventar. Cópias do áudio em `material/` (fora do Git), sem uso no app.
+- **Teste em Meus discos:** no modo demonstração, o Braxília aparece para todo mundo sem código (`LIBRARY_SAMPLE_ID`, em `tn1Discs.ts`). Tirar antes de vender CDs.
 - **Meus discos é só a estante:** o CD escaneado aparece lá, e tocar na capa abre só os links do projeto (`LinksSheet.tsx`: Spotify, YouTube e outros). Sem links, não abre nada. O encarte de folhear foi feito e recusado em 22/12 ("brega"): não recriar. Se algo mais entrar ali, será a música, opcional por artista e só para quem tem o CD; isso depende do banco real, para o áudio não ficar aberto a todos.
 - **Próximo passo:** completar o Braxília e incluir os outros discos do coletivo.
 - **As regras novas do banco não foram publicadas** no Firebase; o banco real ainda não está em uso.

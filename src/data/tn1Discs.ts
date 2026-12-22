@@ -3,7 +3,6 @@
 import cover from '../assets/discos/braxilia/capa.jpg';
 import backCover from '../assets/discos/braxilia/contracapa.jpg';
 import photo from '../assets/discos/braxilia/foto.jpg';
-import logo from '../assets/discos/braxilia/logo-bxb.webp';
 import arrow from '../assets/discos/braxilia/seta.png';
 import type { MusicProject } from '../types/music';
 
@@ -38,10 +37,10 @@ export const TN1_DISCS: MusicProject[] = [
     accentColor: '#1a2fcb',
     pricingModel: 'free',
     priceBrl: 0,
-    catalogNumber: 'BXB',
+    catalogNumber: '',
     description: '',
     linerNotes: '',
-    tags: ['BXB'],
+    tags: [],
     tracks: BRAXILIA_TRACKS.map(([title, durationSec], i) => ({
       id: `braxilia-${i + 1}`,
       title,
@@ -52,10 +51,15 @@ export const TN1_DISCS: MusicProject[] = [
     // Without them the buttons stay hidden and the cover in "Meus discos" opens nothing
     cd: { status: 'have', copies: 0 },
     artwork: {
-      logo,
       arrow,
       backCover,
       photos: [{ src: photo, alt: 'Pessoa de boina espiando entre colunas de concreto' }],
     },
   },
 ];
+
+/**
+ * Test only: the demo site shows this disc in everyone's library without a code, to try
+ * how the library looks. Remove before the first CDs are sold.
+ */
+export const LIBRARY_SAMPLE_ID = 'tn1-braxilia';

@@ -3,7 +3,6 @@ import type { MusicProject } from '../types/music';
 import { newestFirst } from '../utils/activeReleases';
 import { formatBrl } from '../utils/monetization';
 import { DiscGrid } from './DiscGrid';
-import { Tn1Logo } from './Tn1Logo';
 
 interface ShopViewProps {
   projects: MusicProject[];
@@ -32,7 +31,6 @@ export const ShopView: React.FC<ShopViewProps> = ({ projects, onSelectProject })
           onSelect={onSelectProject}
         />
       )}
-      <Tn1Logo outline className="w-full max-w-md mx-auto mt-24 text-[#4a5cff]" />
     </div>
   );
 };

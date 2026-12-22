@@ -17,11 +17,7 @@ interface DiscGridProps {
 /** Covers in a grid. The corner button opens the disc on Spotify, only when it has a link. */
 export const DiscGrid: React.FC<DiscGridProps> = ({ discs, caption, onSelect, canSelect, plain }) => (
   <ul
-    className={
-      discs.length === 1
-        ? 'max-w-md mx-auto sm:mx-0'
-        : 'grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-x-6 gap-y-9 sm:gap-x-10 sm:gap-y-12'
-    }
+    className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-x-4 gap-y-8 sm:gap-x-8 sm:gap-y-12"
   >
     {discs.map((p) => {
       const listen = plain ? null : listenLink(p);

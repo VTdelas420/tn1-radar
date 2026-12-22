@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Flag, Play, RotateCw } from 'lucide-react';
+import { Flag, Play } from 'lucide-react';
 import { useAuth } from '../lib/auth';
 import type { OwnedCd } from '../lib/cdStore';
 import { isFirebaseEnabled } from '../lib/firebase';
@@ -62,36 +62,27 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({ project, o
       </PageBar>
 
       <div className="md:grid md:grid-cols-2 md:gap-14 md:items-start md:pt-4">
-        {/* Cover; tapping it (or the corner button) shows the back */}
+        {/* The back cover peeks out from behind; tapping swaps the two */}
         <div className="relative max-w-md mx-auto md:max-w-none md:mx-0 md:sticky md:top-24">
           {art?.backCover ? (
             <button
               onClick={() => setShowBack((v) => !v)}
               aria-label={showBack ? 'Ver a capa' : 'Ver a contracapa'}
-              className="block w-full aspect-square rounded-3xl [perspective:1400px]"
+              className="relative block w-full aspect-[100/92] rounded-3xl"
             >
-              <span
-                className={`relative block w-full h-full transition-transform duration-700 [transform-style:preserve-3d] ${
-                  showBack ? '[transform:rotateY(180deg)]' : ''
-                }`}
-              >
+              {[
+                { src: project.coverArt, alt: `Capa de ${project.title}`, front: !showBack },
+                { src: art.backCover, alt: `Contracapa de ${project.title}`, front: showBack },
+              ].map(({ src, alt, front }) => (
                 <img
-                  src={project.coverArt}
-                  alt={`Capa de ${project.title}`}
-                  className="absolute inset-0 w-full h-full object-cover rounded-3xl [backface-visibility:hidden]"
+                  key={src}
+                  src={src}
+                  alt={front ? alt : ''}
+                  className={`absolute left-0 top-0 h-full aspect-square object-cover rounded-3xl transition-all duration-500 ease-in-out ${
+                    front ? 'z-10 shadow-[6px_0_24px_rgba(0,0,0,0.6)]' : 'translate-x-[12%] scale-[0.93] brightness-75'
+                  }`}
                 />
-                <img
-                  src={art.backCover}
-                  alt={`Contracapa de ${project.title}`}
-                  className="absolute inset-0 w-full h-full object-cover rounded-3xl [backface-visibility:hidden] [transform:rotateY(180deg)]"
-                />
-              </span>
-              <span
-                aria-hidden="true"
-                className="absolute right-3 top-3 w-12 h-12 rounded-2xl bg-action text-white flex items-center justify-center"
-              >
-                <RotateCw className="w-6 h-6" />
-              </span>
+              ))}
             </button>
           ) : (
             <img
@@ -149,7 +140,6 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({ project, o
           {project.linerNotes && (
             <p className="mt-6 text-[15px] text-muted leading-relaxed whitespace-pre-line">{project.linerNotes}</p>
           )}
-          {art?.logo && <img src={art.logo} alt="" className="mt-10 h-7 w-auto" />}
 
           {reportOpen &&
             (reportState === 'sent' ? (

@@ -59,8 +59,6 @@ export interface MusicProject {
 
 export interface ReleaseArtwork {
   backCover?: string;
-  /** Light logo for dark backgrounds */
-  logo?: string;
   /** Light arrow from the project's identity, on the listen button */
   arrow?: string;
   photos?: { src: string; alt: string }[];

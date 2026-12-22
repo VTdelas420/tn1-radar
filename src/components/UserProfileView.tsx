@@ -2,6 +2,8 @@ import React, { useState } from 'react';
 import { ChevronRight, ScanLine } from 'lucide-react';
 import type { MusicProject } from '../types/music';
 import type { OwnedCd } from '../lib/cdStore';
+import { LIBRARY_SAMPLE_ID } from '../data/tn1Discs';
+import { isDemoMode } from '../lib/firebase';
 import { projectLinks } from '../utils/listen';
 import { DiscGrid } from './DiscGrid';
 import { LinksSheet } from './LinksSheet';
@@ -26,12 +28,14 @@ export const UserProfileView: React.FC<UserProfileViewProps> = ({
 }) => {
   const [linksOf, setLinksOf] = useState<MusicProject | null>(null);
   const found = ownedCds.map((cd) => ({ cd, project: projects.find((p) => p.id === cd.projectId) }));
-  const discs = found.flatMap(({ project }) => project ?? []);
+  const owned = found.flatMap(({ project }) => project ?? []);
+  const sample = isDemoMode && !owned.some((p) => p.id === LIBRARY_SAMPLE_ID) ? projects.filter((p) => p.id === LIBRARY_SAMPLE_ID) : [];
+  const discs = [...owned, ...sample];
   // Discs from before the example catalogue was removed are not real CDs
   const missing = found.filter(({ cd, project }) => !project && !cd.projectTitle.startsWith('[DEMO]'));
   const copyOf = (id: string) => {
-    const cd = ownedCds.find((c) => c.projectId === id)!;
-    return `cópia ${cd.copy} de ${cd.of}`;
+    const cd = ownedCds.find((c) => c.projectId === id);
+    return cd ? ` · cópia ${cd.copy} de ${cd.of}` : '';
   };
 
   return (
@@ -41,7 +45,7 @@ export const UserProfileView: React.FC<UserProfileViewProps> = ({
       {discs.length > 0 && (
         <DiscGrid
           discs={discs}
-          caption={(p) => `${p.artistName} · ${copyOf(p.id)}`}
+          caption={(p) => `${p.artistName}${copyOf(p.id)}`}
           onSelect={setLinksOf}
           canSelect={(p) => projectLinks(p).length > 0}
           plain
