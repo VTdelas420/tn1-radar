@@ -104,21 +104,21 @@ export const ArtistPageView: React.FC<ArtistPageViewProps> = ({
       <header className="pt-4 pb-12 flex flex-col items-center text-center">
         <span
           aria-hidden="true"
-          className="w-28 h-28 rounded-full bg-neutral-100 text-neutral-900 text-4xl font-bold flex items-center justify-center"
+          className="w-28 h-28 rounded-full bg-control text-ink text-4xl font-bold flex items-center justify-center"
         >
           {name.charAt(0).toUpperCase()}
         </span>
-        <h1 className="mt-5 text-3xl font-bold text-neutral-900 break-words">{name}</h1>
-        {bio && <p className="mt-3 max-w-md text-neutral-500 leading-relaxed whitespace-pre-line">{bio}</p>}
+        <h1 className="mt-5 text-3xl font-bold text-ink break-words">{name}</h1>
+        {bio && <p className="mt-3 max-w-md text-muted leading-relaxed whitespace-pre-line">{bio}</p>}
         {links.length > 0 && (
-          <div className="mt-5 px-3 flex flex-wrap justify-center rounded-3xl border border-neutral-200">
+          <div className="mt-5 px-3 flex flex-wrap justify-center rounded-3xl border border-line">
             {links.map(([key, label]) => (
               <a
                 key={key}
                 href={profile!.links![key]}
                 target="_blank"
                 rel="noreferrer nofollow"
-                className="min-h-[48px] px-3 flex items-center text-[15px] font-bold text-neutral-900 hover:underline underline-offset-4"
+                className="min-h-[48px] px-3 flex items-center text-[15px] font-bold text-ink hover:underline underline-offset-4"
               >
                 {label}
               </a>
@@ -147,15 +147,15 @@ export const ArtistPageView: React.FC<ArtistPageViewProps> = ({
 
       {theirEvents.length > 0 && (
         <section aria-labelledby="artist-events" className="mt-14">
-          <h2 id="artist-events" className="text-lg font-bold text-neutral-900">
+          <h2 id="artist-events" className="text-lg font-bold text-ink">
             Eventos
           </h2>
           <ul className="mt-2">
             {theirEvents.map((ev) => (
               <li key={ev.id} className="min-h-[72px] flex items-center gap-2">
                 <button onClick={() => onOpenEvent(ev)} className="flex-1 min-w-0 min-h-[56px] text-left">
-                  <span className="block font-bold text-neutral-900 truncate">{ev.title}</span>
-                  <span className="block text-[15px] text-neutral-500 truncate">
+                  <span className="block font-bold text-ink truncate">{ev.title}</span>
+                  <span className="block text-[15px] text-muted truncate">
                     {isEventHappening(ev) ? 'Acontecendo agora' : eventWhen(ev)} · {ev.venueName}
                   </span>
                 </button>
@@ -168,11 +168,11 @@ export const ArtistPageView: React.FC<ArtistPageViewProps> = ({
                           setConfirmDelete(null);
                           onDeleteEvent(ev);
                         }}
-                        className="min-h-[44px] px-4 rounded-2xl bg-red-50 text-red-700 font-bold"
+                        className="min-h-[44px] px-4 rounded-2xl bg-red-950 text-red-400 font-bold"
                       >
                         Apagar
                       </button>
-                      <button onClick={() => setConfirmDelete(null)} className="min-h-[44px] px-3 text-neutral-500">
+                      <button onClick={() => setConfirmDelete(null)} className="min-h-[44px] px-3 text-muted">
                         Manter
                       </button>
                     </>
@@ -192,7 +192,7 @@ export const ArtistPageView: React.FC<ArtistPageViewProps> = ({
         </section>
       )}
 
-      {releases.length + theirEvents.length === 0 && <p className="text-center text-neutral-500">Nada por aqui ainda.</p>}
+      {releases.length + theirEvents.length === 0 && <p className="text-center text-muted">Nada por aqui ainda.</p>}
     </div>
   );
 };

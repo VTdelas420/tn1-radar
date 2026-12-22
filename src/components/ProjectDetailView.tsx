@@ -18,9 +18,7 @@ interface ProjectDetailViewProps {
   onOpenScanner: () => void;
 }
 
-const clock = (sec: number) => `${Math.floor(sec / 60)}:${String(Math.floor(sec % 60)).padStart(2, '0')}`;
-
-/** A disc: the cover (it flips), the CD, where to listen, and the tracks in the artist's order. */
+/** A disc: the cover (it flips), the CD, where to listen, and a few words. */
 export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({ project, onBack, onOpenArtist, ownedCd, onOpenScanner }) => {
   const { requireAccount } = useAuth();
   const [showBack, setShowBack] = useState(false);
@@ -90,7 +88,7 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({ project, o
               </span>
               <span
                 aria-hidden="true"
-                className="absolute right-3 top-3 w-12 h-12 rounded-2xl bg-neutral-900 text-white flex items-center justify-center"
+                className="absolute right-3 top-3 w-12 h-12 rounded-2xl bg-action text-white flex items-center justify-center"
               >
                 <RotateCw className="w-6 h-6" />
               </span>
@@ -99,17 +97,17 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({ project, o
             <img
               src={project.coverArt}
               alt={`Capa de ${project.title}`}
-              className="w-full aspect-square object-cover rounded-3xl bg-neutral-100"
+              className="w-full aspect-square object-cover rounded-3xl bg-control"
             />
           )}
         </div>
 
         <div className="mt-8 md:mt-0">
-          <h1 className="text-3xl md:text-4xl font-bold text-neutral-900 break-words">{project.title}</h1>
-          <p className="mt-1 text-neutral-500">
+          <h1 className="text-3xl md:text-4xl font-bold text-ink break-words">{project.title}</h1>
+          <p className="mt-1 text-muted">
             <button
               onClick={onOpenArtist}
-              className="min-h-[44px] -my-2.5 text-neutral-900 underline decoration-neutral-300 underline-offset-4 hover:decoration-neutral-900"
+              className="min-h-[44px] -my-2.5 text-ink underline decoration-muted underline-offset-4 hover:decoration-ink"
             >
               {project.artistName}
             </button>{' '}
@@ -122,61 +120,45 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({ project, o
                 href={listen.url}
                 target="_blank"
                 rel="noreferrer"
-                className="min-h-[56px] rounded-2xl bg-neutral-900 hover:bg-neutral-700 text-white font-bold flex items-center justify-center gap-2.5"
+                className="min-h-[56px] rounded-2xl bg-action hover:bg-action-hover text-white font-bold flex items-center justify-center gap-2.5"
               >
                 {art?.arrow ? <img src={art.arrow} alt="" className="w-4 h-4 object-contain" /> : <Play className="w-5 h-5 fill-current" />}{' '}
                 {listen.label}
               </a>
             )}
             {ownedCd ? (
-              <p className="min-h-[56px] px-5 rounded-2xl bg-neutral-100 text-neutral-900 font-bold flex items-center justify-center text-center">
+              <p className="min-h-[56px] px-5 rounded-2xl bg-control text-ink font-bold flex items-center justify-center text-center">
                 Este CD é seu · cópia {ownedCd.copy} de {ownedCd.of}
               </p>
-            ) : (
-              project.cd && (
-                <>
-                  <button
-                    onClick={onOpenScanner}
-                    className="w-full min-h-[56px] rounded-2xl bg-neutral-100 hover:bg-neutral-200 text-neutral-900 font-bold"
-                  >
-                    Já tenho este CD
-                  </button>
-                  <p className="text-center text-[15px] text-neutral-500">
-                    {project.priceBrl > 0 && `CD por ${formatBrl(project.priceBrl)}. `}A venda pelo app abre em breve.
-                  </p>
-                </>
-              )
+            ) : project.cd && (
+              <>
+                <button
+                  onClick={onOpenScanner}
+                  className="w-full min-h-[56px] rounded-2xl bg-control hover:bg-control-hover text-ink font-bold"
+                >
+                  Já tenho este CD
+                </button>
+                <p className="text-center text-[15px] text-muted">
+                  {project.priceBrl > 0 && `CD por ${formatBrl(project.priceBrl)}. `}A venda pelo app abre em breve.
+                </p>
+              </>
             )}
           </div>
 
-          <ol className="mt-8" aria-label="Faixas">
-            {project.tracks.map((t) => (
-              <li key={t.id} className="min-h-[56px] flex items-center gap-5">
-                <span className="w-5 text-right text-neutral-400 tabular-nums">{t.trackNumber}</span>
-                <span className="flex-1 min-w-0 font-bold text-neutral-900 break-words">{t.title}</span>
-                {t.durationSec > 0 && <span className="text-[15px] text-neutral-500 tabular-nums">{clock(t.durationSec)}</span>}
-              </li>
-            ))}
-          </ol>
-
-          {project.description && <p className="mt-8 text-neutral-700 leading-relaxed whitespace-pre-line">{project.description}</p>}
+          {project.description && <p className="mt-8 text-ink leading-relaxed whitespace-pre-line">{project.description}</p>}
           {project.linerNotes && (
-            <p className="mt-6 text-[15px] text-neutral-500 leading-relaxed whitespace-pre-line">{project.linerNotes}</p>
+            <p className="mt-6 text-[15px] text-muted leading-relaxed whitespace-pre-line">{project.linerNotes}</p>
           )}
-          {art?.photos?.map((photo) => (
-            <img key={photo.src} src={photo.src} alt={photo.alt} loading="lazy" className="mt-8 w-full rounded-3xl" />
-          ))}
-          {/* The logo file is white: drawn in black on this page */}
-          {art?.logo && <img src={art.logo} alt="" className="mt-10 h-7 w-auto brightness-0" />}
+          {art?.logo && <img src={art.logo} alt="" className="mt-10 h-7 w-auto" />}
 
           {reportOpen &&
             (reportState === 'sent' ? (
-              <p role="status" className="mt-10 text-neutral-700">
+              <p role="status" className="mt-10 text-ink">
                 Denúncia enviada. A equipe vai olhar.
               </p>
             ) : (
               <form onSubmit={sendReport} className="mt-10 space-y-3">
-                <label htmlFor="report-reason" className="block font-bold text-neutral-900">
+                <label htmlFor="report-reason" className="block font-bold text-ink">
                   O que há de errado com este disco?
                 </label>
                 <textarea
@@ -186,18 +168,18 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({ project, o
                   value={reason}
                   onChange={(e) => setReason(e.target.value)}
                   maxLength={1000}
-                  className="w-full p-4 rounded-2xl bg-neutral-100 text-neutral-900"
+                  className="w-full p-4 rounded-2xl bg-control text-ink"
                 />
-                {reportState === 'error' && <p className="text-sm text-red-700">Não deu para enviar. Tente de novo.</p>}
+                {reportState === 'error' && <p className="text-sm text-red-400">Não deu para enviar. Tente de novo.</p>}
                 <div className="flex gap-2">
                   <button
                     type="submit"
                     disabled={reason.trim().length < 5 || reportState === 'sending'}
-                    className="min-h-[48px] px-5 rounded-2xl bg-neutral-900 text-white font-bold disabled:opacity-40"
+                    className="min-h-[48px] px-5 rounded-2xl bg-action text-white font-bold disabled:opacity-40"
                   >
                     {reportState === 'sending' ? 'Enviando…' : 'Enviar'}
                   </button>
-                  <button type="button" onClick={() => setReportOpen(false)} className="min-h-[48px] px-5 text-neutral-500">
+                  <button type="button" onClick={() => setReportOpen(false)} className="min-h-[48px] px-5 text-muted">
                     Cancelar
                   </button>
                 </div>

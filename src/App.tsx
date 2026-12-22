@@ -181,7 +181,7 @@ export default function App() {
   const [focusedMapProjectId, setFocusedMapProjectId] = useState<string | null>(null);
 
   return (
-    <div className="min-h-dvh bg-white text-neutral-900 flex flex-col font-sans selection:bg-neutral-900 selection:text-white">
+    <div className="min-h-dvh bg-page text-ink flex flex-col font-sans selection:bg-action selection:text-white">
       {/* Inner pages (disc, artist) bring their own bar with the back button */}
       {!selectedProject && !selectedArtist && (
       <TopNav
@@ -207,7 +207,7 @@ export default function App() {
       {/* Main Container */}
       <main
         className={`flex-1 max-w-6xl w-full mx-auto ${
-          activeTab === 'map' && !selectedProject && !selectedArtist ? 'px-2 sm:px-6 pb-2 sm:pb-6' : 'px-6 pb-20'
+          activeTab === 'map' && !selectedProject && !selectedArtist ? '' : 'px-6 pb-20'
         }`}
       >
         {/* If a project detail is open, view it */}
@@ -257,13 +257,12 @@ export default function App() {
             initialCode={initialCdCode}
             onRedeemed={(cd) => setOwnedCds((prev) => [cd, ...prev.filter((c) => c.projectId !== cd.projectId)])}
             onInitialCodeUsed={() => setInitialCdCode(undefined)}
-            onOpenProject={(proj) => setSelectedProject(proj)}
+            onOpenLibrary={() => setActiveTab('profile')}
           />
         ) : activeTab === 'profile' ? (
           <UserProfileView
             projects={projects}
             ownedCds={ownedCds}
-            onSelectProject={(proj) => setSelectedProject(proj)}
             onOpenScanner={() => openScanner()}
             teamReleases={isTeam ? myReleases : undefined}
             onOpenCdCodes={(proj) => setCdCodesProject(proj)}
@@ -289,7 +288,7 @@ export default function App() {
           className={`fixed bottom-6 left-1/2 -translate-x-1/2 z-[60] w-max max-w-[calc(100%-2rem)] px-5 py-3 rounded-2xl text-white text-[15px] flex items-center gap-3 ${
             syncStatus.kind === 'error'
               ? 'bg-red-700'
-              : 'bg-neutral-900'
+              : 'bg-action'
           }`}
         >
           <span>{syncStatus.message}</span>

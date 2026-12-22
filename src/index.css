@@ -22,6 +22,18 @@
   --color-athos-900: #13234f;
   --color-athos-950: #0a1430;
 
+  /* The app's black theme (blue measured on the official TN1 logo, lightened for black) */
+  --color-page: #000000;
+  --color-panel: #0b1226;
+  --color-control: #14203d;
+  --color-control-hover: #1d2d55;
+  --color-line: #26345a;
+  --color-ink: #f2f5fa;
+  --color-muted: #98a1b3;
+  --color-action: #1c1cf0;
+  --color-action-hover: #3b3bff;
+  --color-tn1: #0200d4;
+
   --color-azulejo: #f2f5fa;
   --color-concreto: #8a929e;
   --color-ipe: #f2b705;
@@ -29,9 +41,13 @@
 }
 
 @layer base {
+  :root {
+    color-scheme: dark;
+  }
+
   body {
-    background-color: #ffffff;
-    color: #171717;
+    background-color: #000000;
+    color: #f2f5fa;
     font-family: var(--font-sans);
     -webkit-font-smoothing: antialiased;
     overflow-x: hidden;

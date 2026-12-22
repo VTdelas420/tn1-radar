@@ -36,6 +36,8 @@ export interface MusicProject {
   tracks: Track[];
   /** Where to listen (Spotify); the app has no player */
   listenUrl?: string;
+  /** Other places the project is on (YouTube, Bandcamp…), shown to who has the CD */
+  links?: string[];
   /** When the device location check passed (DF + Entorno launch phase). */
   regionVerifiedAt?: number;
   /** Account that published it (saved releases) */

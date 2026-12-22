@@ -10,7 +10,8 @@ interface CdScanViewProps {
   /** The initial code was tried, so it is not tried again when the screen opens next time */
   onInitialCodeUsed?: () => void;
   onRedeemed: (owned: OwnedCd) => void;
-  onOpenProject: (project: MusicProject) => void;
+  /** To "Meus discos", where the disc is kept */
+  onOpenLibrary: () => void;
 }
 
 const ERRORS: Record<Exclude<RedeemResult, { ok: true }>['reason'], string> = {
@@ -20,11 +21,11 @@ const ERRORS: Record<Exclude<RedeemResult, { ok: true }>['reason'], string> = {
   ja_tem: 'Você já tem esse disco. O código não foi gasto e pode ir para outra pessoa.',
 };
 
-const primary = 'w-full min-h-[56px] rounded-2xl bg-neutral-900 hover:bg-neutral-700 disabled:opacity-40 text-white font-bold';
-const secondary = 'w-full min-h-[56px] rounded-2xl bg-neutral-100 hover:bg-neutral-200 text-neutral-900 font-bold';
+const primary = 'w-full min-h-[56px] rounded-2xl bg-action hover:bg-action-hover disabled:opacity-40 text-white font-bold';
+const secondary = 'w-full min-h-[56px] rounded-2xl bg-control hover:bg-control-hover text-ink font-bold';
 
 /** "Escanear CD": the QR code (or the typed code) that comes with each CD puts the disc in "Meus discos". */
-export const CdScanView: React.FC<CdScanViewProps> = ({ projects, initialCode, onInitialCodeUsed, onRedeemed, onOpenProject }) => {
+export const CdScanView: React.FC<CdScanViewProps> = ({ projects, initialCode, onInitialCodeUsed, onRedeemed, onOpenLibrary }) => {
   const [mode, setMode] = useState<'scan' | 'type'>(initialCode ? 'type' : 'scan');
   const [typed, setTyped] = useState(initialCode ?? '');
   const [busy, setBusy] = useState(false);
@@ -72,16 +73,14 @@ export const CdScanView: React.FC<CdScanViewProps> = ({ projects, initialCode, o
     return (
       <div className="max-w-sm mx-auto pt-4 text-center" role="status">
         {project && <img src={project.coverArt} alt="" className="w-full aspect-square object-cover rounded-3xl" />}
-        <h1 className="mt-7 text-3xl font-bold text-neutral-900">{owned.projectTitle} é seu</h1>
-        <p className="mt-1 text-neutral-500">
+        <h1 className="mt-7 text-3xl font-bold text-ink">{owned.projectTitle} é seu</h1>
+        <p className="mt-1 text-muted">
           {owned.artistName} · cópia {owned.copy} de {owned.of}
         </p>
         <div className="mt-7 space-y-3">
-          {project && (
-            <button onClick={() => onOpenProject(project)} className={primary}>
-              Abrir o disco
-            </button>
-          )}
+          <button onClick={onOpenLibrary} className={primary}>
+            Ver em Meus discos
+          </button>
           <button onClick={() => switchMode('scan')} className={secondary}>
             Escanear outro CD
           </button>
@@ -91,21 +90,20 @@ export const CdScanView: React.FC<CdScanViewProps> = ({ projects, initialCode, o
   }
 
   const failure = outcome && !outcome.ok ? outcome : null;
-  const failureProject = failure?.reason === 'ja_tem' ? projectOf(failure.projectId) : undefined;
 
   return (
     <div className="max-w-sm mx-auto pt-4 space-y-5">
       <div>
-        <h1 className="text-3xl font-bold text-neutral-900">Escanear CD</h1>
-        <p className="mt-1 text-neutral-500">O código vem dentro do CD e vale uma vez.</p>
+        <h1 className="text-3xl font-bold text-ink">Escanear CD</h1>
+        <p className="mt-1 text-muted">O código vem dentro do CD e vale uma vez.</p>
       </div>
 
       {failure && (
-        <div role="alert" className="p-4 rounded-2xl bg-amber-50 text-amber-900">
+        <div role="alert" className="p-4 rounded-2xl bg-amber-950 text-amber-300">
           <p>{ERRORS[failure.reason]}</p>
-          {failureProject && (
-            <button onClick={() => onOpenProject(failureProject)} className="min-h-[44px] font-bold underline underline-offset-4">
-              Abrir {failureProject.title}
+          {failure.reason === 'ja_tem' && (
+            <button onClick={onOpenLibrary} className="min-h-[44px] font-bold underline underline-offset-4">
+              Ver em Meus discos
             </button>
           )}
         </div>
@@ -113,8 +111,8 @@ export const CdScanView: React.FC<CdScanViewProps> = ({ projects, initialCode, o
 
       {mode === 'scan' ? (
         <>
-          {busy ? <p className="py-20 text-center text-neutral-500">Conferindo o código…</p> : <CdScanner onResult={submit} />}
-          <button onClick={() => switchMode('type')} className="w-full min-h-[48px] text-neutral-500 hover:text-neutral-900">
+          {busy ? <p className="py-20 text-center text-muted">Conferindo o código…</p> : <CdScanner onResult={submit} />}
+          <button onClick={() => switchMode('type')} className="w-full min-h-[48px] text-muted hover:text-ink">
             Digitar o código
           </button>
         </>
@@ -134,12 +132,12 @@ export const CdScanView: React.FC<CdScanViewProps> = ({ projects, initialCode, o
             autoCapitalize="characters"
             autoComplete="off"
             spellCheck={false}
-            className="w-full min-h-[60px] px-4 rounded-2xl bg-neutral-100 text-neutral-900 placeholder-neutral-400 text-center font-mono text-lg tracking-widest uppercase"
+            className="w-full min-h-[60px] px-4 rounded-2xl bg-control text-ink placeholder-muted text-center font-mono text-lg tracking-widest uppercase"
           />
           <button type="submit" disabled={busy || !typed.trim()} className={primary}>
             {busy ? 'Conferindo…' : 'Guardar o disco'}
           </button>
-          <button type="button" onClick={() => switchMode('scan')} className="w-full min-h-[48px] text-neutral-500 hover:text-neutral-900">
+          <button type="button" onClick={() => switchMode('scan')} className="w-full min-h-[48px] text-muted hover:text-ink">
             Usar a câmera
           </button>
         </form>

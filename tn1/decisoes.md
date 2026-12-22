@@ -2,6 +2,15 @@
 
 Registro das decisões tomadas, com o motivo. A mais recente fica em cima.
 
+## 22/12/2026 (cor e cápsula)
+
+- **O app é preto,** com o logo oficial e o azul da TN1. *Motivo:* o usuário comparou cinza, preto e azul e preferiu o preto, que combina com o mapa. Substitui o fundo branco.
+- **O mapa ocupa a tela toda,** com o disco num cartão embaixo.
+- **A tela do disco não tem lista de músicas.** *Motivo:* o app não é player, e a tela parecia demais com o [untitled].
+- **Meus discos é só a estante:** o CD escaneado aparece lá, e tocar na capa mostra os links do projeto (Spotify, YouTube e outros). Disco sem links não abre nada. *Motivo:* o foco é o CD, e os links levam para onde o projeto já está. O encarte digital de folhear foi testado e recusado.
+- **Música para quem tem o CD: opcional, por artista, mais para a frente.** O artista escolhe entre Spotify, só no app para quem comprou, os dois ou nada. Só dá para fazer direito com o banco ligado, senão o áudio fica aberto a todos.
+- **Em aberto:** prévia da música na Loja, além do link do Spotify.
+
 ## 22/12/2026 (telas novas)
 
 - **O app não toca mais música.** Cada disco leva para o Spotify. *Motivo:* as pessoas já ouvem lá, e o artista ganha a audição. Substitui "o artista decide se a música do disco toca no app". Um trecho curto continua possível.

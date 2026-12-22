@@ -12,7 +12,7 @@ const REASON_TEXT: Record<AuthReason, string> = {
 };
 
 const inputClass =
-  'w-full min-h-[44px] px-3.5 py-2 bg-neutral-100 border border-neutral-200 rounded-2xl text-neutral-900 text-sm placeholder-neutral-400 focus:outline-none focus:border-neutral-900';
+  'w-full min-h-[44px] px-3.5 py-2 bg-control border border-line rounded-2xl text-ink text-sm placeholder-muted focus:outline-none focus:border-athos-400';
 
 const Shell: React.FC<{ title: string; subtitle?: string; onClose: () => void; children: React.ReactNode }> = ({
   title,
@@ -22,19 +22,19 @@ const Shell: React.FC<{ title: string; subtitle?: string; onClose: () => void; c
 }) => {
   useEscape(true, onClose);
   return (
-  <div className="fixed inset-0 z-[70] flex items-start justify-center p-3 sm:p-4 overflow-y-auto bg-black/30 ">
+  <div className="fixed inset-0 z-[70] flex items-start justify-center p-3 sm:p-4 overflow-y-auto bg-black/70 ">
     <div
       role="dialog"
       aria-modal="true"
       aria-label={title}
-      className="relative w-full max-w-md bg-white border border-neutral-200 rounded-3xl shadow-xl my-auto"
+      className="relative w-full max-w-md bg-panel border border-line rounded-3xl shadow-xl my-auto"
     >
-      <div className="p-5 border-b border-neutral-200 flex items-start justify-between gap-3">
+      <div className="p-5 border-b border-line flex items-start justify-between gap-3">
         <div>
-          <h2 className="text-lg font-bold text-neutral-900">{title}</h2>
-          {subtitle && <p className="text-xs text-neutral-500 mt-1">{subtitle}</p>}
+          <h2 className="text-lg font-bold text-ink">{title}</h2>
+          {subtitle && <p className="text-xs text-muted mt-1">{subtitle}</p>}
         </div>
-        <button onClick={onClose} aria-label="Fechar" className="p-2 -m-2 text-neutral-500 hover:text-neutral-900">
+        <button onClick={onClose} aria-label="Fechar" className="p-2 -m-2 text-muted hover:text-ink">
           <X className="w-5 h-5" />
         </button>
       </div>
@@ -76,7 +76,7 @@ const LoginModal: React.FC<{ reason: AuthReason }> = ({ reason }) => {
         type="button"
         disabled={busy}
         onClick={() => run(signInWithGoogle)}
-        className="w-full min-h-[48px] flex items-center justify-center gap-2.5 rounded-2xl bg-white border border-neutral-300 text-neutral-900 font-semibold text-sm hover:bg-zinc-200 disabled:opacity-60"
+        className="w-full min-h-[48px] flex items-center justify-center gap-2.5 rounded-2xl bg-panel border border-line text-ink font-semibold text-sm hover:bg-zinc-200 disabled:opacity-60"
       >
         <svg viewBox="0 0 24 24" className="w-5 h-5" aria-hidden="true">
           <path fill="#4285F4" d="M23.5 12.3c0-.8-.1-1.6-.2-2.3H12v4.4h6.5a5.6 5.6 0 0 1-2.4 3.7v3h3.9c2.3-2.1 3.5-5.2 3.5-8.8z" />
@@ -87,8 +87,8 @@ const LoginModal: React.FC<{ reason: AuthReason }> = ({ reason }) => {
         Continuar com Google
       </button>
 
-      <div className="flex items-center gap-3 my-4 text-xs text-neutral-500">
-        <div className="h-px flex-1 bg-neutral-200" /> ou com e-mail <div className="h-px flex-1 bg-neutral-200" />
+      <div className="flex items-center gap-3 my-4 text-xs text-muted">
+        <div className="h-px flex-1 bg-control" /> ou com e-mail <div className="h-px flex-1 bg-control" />
       </div>
 
       <form
@@ -119,12 +119,12 @@ const LoginModal: React.FC<{ reason: AuthReason }> = ({ reason }) => {
           aria-label="Senha"
           className={inputClass}
         />
-        {error && <p className="text-xs text-red-700">{error}</p>}
-        {info && <p className="text-xs text-emerald-700">{info}</p>}
+        {error && <p className="text-xs text-red-400">{error}</p>}
+        {info && <p className="text-xs text-emerald-400">{info}</p>}
         <button
           type="submit"
           disabled={busy}
-          className="w-full min-h-[44px] flex items-center justify-center gap-2 rounded-2xl bg-neutral-900 hover:bg-neutral-700 text-white font-bold text-sm disabled:opacity-60"
+          className="w-full min-h-[44px] flex items-center justify-center gap-2 rounded-2xl bg-action hover:bg-action-hover text-white font-bold text-sm disabled:opacity-60"
         >
           <Mail className="w-4 h-4" />
           {busy ? 'Aguarde…' : mode === 'signin' ? 'Entrar com e-mail' : 'Criar conta'}
@@ -134,7 +134,7 @@ const LoginModal: React.FC<{ reason: AuthReason }> = ({ reason }) => {
       <div className="mt-4 flex items-center justify-between text-xs">
         <button
           type="button"
-          className="text-athos-600 hover:text-neutral-900"
+          className="text-athos-300 hover:text-ink"
           onClick={() => {
             setMode(mode === 'signin' ? 'signup' : 'signin');
             setError(null);
@@ -146,7 +146,7 @@ const LoginModal: React.FC<{ reason: AuthReason }> = ({ reason }) => {
         {mode === 'signin' && (
           <button
             type="button"
-            className="text-neutral-500 hover:text-neutral-900"
+            className="text-muted hover:text-ink"
             onClick={() => {
               if (!email.trim()) {
                 setError('Digite seu e-mail acima para receber o link.');
@@ -271,8 +271,8 @@ const ProfileSetupModal: React.FC<{ forceArtist: boolean }> = ({ forceArtist }) 
               aria-pressed={role === value}
               className={`min-h-[52px] rounded-2xl border flex items-center justify-center gap-2 text-sm font-semibold transition-colors disabled:opacity-40 ${
                 role === value
-                  ? 'bg-athos-50 border-neutral-900 text-athos-600'
-                  : 'bg-neutral-100 border-neutral-200 text-neutral-500 hover:text-neutral-900'
+                  ? 'bg-athos-950 border-action text-athos-300'
+                  : 'bg-control border-line text-muted hover:text-ink'
               }`}
             >
               <Icon className="w-4 h-4" /> {label}
@@ -281,15 +281,15 @@ const ProfileSetupModal: React.FC<{ forceArtist: boolean }> = ({ forceArtist }) 
         </div>
 
         <div>
-          <label className="text-xs font-medium text-neutral-700 block mb-1.5">
+          <label className="text-xs font-medium text-ink block mb-1.5">
             {role === 'artist' ? 'Nome artístico *' : 'Seu nome *'}
           </label>
           <input value={name} onChange={(e) => setName(e.target.value)} className={inputClass} required />
         </div>
         <div>
-          <label className="text-xs font-medium text-neutral-700 block mb-1.5">@usuário *</label>
+          <label className="text-xs font-medium text-ink block mb-1.5">@usuário *</label>
           <div className="relative">
-            <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-neutral-500 text-sm">@</span>
+            <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-muted text-sm">@</span>
             <input
               value={handle}
               onChange={(e) => setHandle(e.target.value.replace(/^@+/, ''))}
@@ -302,8 +302,8 @@ const ProfileSetupModal: React.FC<{ forceArtist: boolean }> = ({ forceArtist }) 
         {role === 'artist' && (
           <>
             <div>
-              <label className="text-xs font-medium text-neutral-700 flex items-center gap-1.5 mb-1.5">
-                <MapPin className="w-3.5 h-3.5 text-athos-600" /> Sua RA ou cidade *
+              <label className="text-xs font-medium text-ink flex items-center gap-1.5 mb-1.5">
+                <MapPin className="w-3.5 h-3.5 text-athos-300" /> Sua RA ou cidade *
               </label>
               <select value={place} onChange={(e) => setPlace(e.target.value)} className={inputClass}>
                 <optgroup label="Distrito Federal">
@@ -323,7 +323,7 @@ const ProfileSetupModal: React.FC<{ forceArtist: boolean }> = ({ forceArtist }) 
               </select>
             </div>
             <div>
-              <label className="text-xs font-medium text-neutral-700 block mb-1.5">Bio</label>
+              <label className="text-xs font-medium text-ink block mb-1.5">Bio</label>
               <textarea
                 rows={3}
                 value={bio}
@@ -333,20 +333,20 @@ const ProfileSetupModal: React.FC<{ forceArtist: boolean }> = ({ forceArtist }) 
               />
             </div>
             <div>
-              <label className="text-xs font-medium text-neutral-700 block mb-1.5">Chave Pix para receber apoio (opcional)</label>
+              <label className="text-xs font-medium text-ink block mb-1.5">Chave Pix para receber apoio (opcional)</label>
               <input
                 value={pixKey}
                 onChange={(e) => setPixKey(e.target.value)}
                 placeholder="Chave aleatória ou e-mail"
                 className={inputClass}
               />
-              <p className="text-xs text-neutral-500 mt-1">
+              <p className="text-xs text-muted mt-1">
                 Fica visível para quem for apoiar. Prefira uma chave aleatória ou e-mail, não CPF nem telefone.
                 O dinheiro vai direto para você; a TN1 não recebe nada.
               </p>
             </div>
             <div className="space-y-2">
-              <label className="text-xs font-medium text-neutral-700 block">Links (opcional)</label>
+              <label className="text-xs font-medium text-ink block">Links (opcional)</label>
               {linkField('instagram', 'Instagram', 'https://instagram.com/…')}
               {linkField('soundcloud', 'SoundCloud', 'https://soundcloud.com/…')}
               {linkField('youtube', 'YouTube', 'https://youtube.com/…')}
@@ -355,16 +355,16 @@ const ProfileSetupModal: React.FC<{ forceArtist: boolean }> = ({ forceArtist }) 
           </>
         )}
 
-        {error && <p className="text-xs text-red-700">{error}</p>}
+        {error && <p className="text-xs text-red-400">{error}</p>}
         <button
           type="submit"
           disabled={busy}
-          className="w-full min-h-[44px] rounded-2xl bg-neutral-900 hover:bg-neutral-700 text-white font-bold text-sm disabled:opacity-60"
+          className="w-full min-h-[44px] rounded-2xl bg-action hover:bg-action-hover text-white font-bold text-sm disabled:opacity-60"
         >
           {busy ? 'Salvando…' : 'Salvar perfil'}
         </button>
         {!profile && (
-          <button type="button" onClick={() => signOut()} className="w-full text-xs text-neutral-500 hover:text-neutral-700">
+          <button type="button" onClick={() => signOut()} className="w-full text-xs text-muted hover:text-ink">
             Sair desta conta
           </button>
         )}

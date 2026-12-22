@@ -94,10 +94,10 @@ export const PinDropMiniMap: React.FC<PinDropMiniMapProps> = ({ lat, lng, onChan
     <div className="space-y-1">
       <div
         ref={containerRef}
-        className="w-full h-56 rounded-2xl overflow-hidden border border-neutral-200 bg-neutral-950"
+        className="w-full h-56 rounded-2xl overflow-hidden border border-line bg-page"
         aria-label="Mini-mapa: clique ou arraste o pino até o ponto exato"
       />
-      <p className="text-xs text-neutral-500">
+      <p className="text-xs text-muted">
         {hint ?? 'Toque no mapa ou arraste o pino até a rua ou quadra onde a música foi feita. Isso é opcional.'}
       </p>
     </div>

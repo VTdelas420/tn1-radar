@@ -45,6 +45,9 @@ service cloud.firestore {
         && d.title.size() > 0
         && d.title.size() <= 200
         && d.regionVerifiedAt is number
+        && webLinkOrAbsent(d, 'listenUrl')
+        // rules cannot walk a list: the app only turns https addresses into links
+        && (!('links' in d) || (d.links is list && d.links.size() <= 8))
         && inRegion(d);
     }
     function validEvent(d) {

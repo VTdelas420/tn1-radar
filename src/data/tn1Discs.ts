@@ -48,7 +48,8 @@ export const TN1_DISCS: MusicProject[] = [
       durationSec,
       trackNumber: i + 1,
     })),
-    // listenUrl: the Spotify link goes here; without it the listen button stays hidden
+    // listenUrl: the Spotify link goes here; links: ['…'] takes YouTube and the others.
+    // Without them the buttons stay hidden and the cover in "Meus discos" opens nothing
     cd: { status: 'have', copies: 0 },
     artwork: {
       logo,

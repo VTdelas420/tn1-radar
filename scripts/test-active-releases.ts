@@ -139,6 +139,12 @@ async function main() {
   check('10c. ninguém se coloca na equipe sozinho', await rejected(setDoc(doc(C.db, 'admins', C.uid), { ok: true })));
   check('10d. avaliações não são mais aceitas', await rejected(setDoc(doc(A.db, 'reviews', `test-${seq}`), { ownerUid: A.uid, userId: A.uid, rating: 5, reviewText: 'x' })));
 
+  // 11. project links
+  const linked = doc(B.db, 'projects', r3.id);
+  check('11a. links do projeto são aceitos', !(await rejected(updateDoc(linked, { listenUrl: 'https://open.spotify.com/album/x', links: ['https://youtu.be/x'] }))));
+  check('11b. link para ouvir perigoso é recusado', await rejected(updateDoc(linked, { listenUrl: 'javascript:alert(1)' })));
+  check('11c. links fora do formato são recusados', await rejected(updateDoc(linked, { links: 'https://youtu.be/x' })));
+
   // 6. signed out: blocked
   await signOut(A.auth);
   check('6. sem conta não publica', await rejected(commitActiveRelease(A.db, A.uid, release(A.uid, 'Sem login'))));

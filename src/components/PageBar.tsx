@@ -2,11 +2,11 @@ import React, { useState } from 'react';
 import { ArrowLeft, Check, Share2 } from 'lucide-react';
 
 export const iconButton =
-  'min-w-[44px] min-h-[44px] flex items-center justify-center rounded-2xl text-neutral-900 hover:bg-neutral-100';
+  'min-w-[44px] min-h-[44px] flex items-center justify-center rounded-2xl text-ink hover:bg-control-hover';
 
 /** Top bar of an inner page (disc, artist): back on the left, the page's few actions on the right. */
 export const PageBar: React.FC<{ onBack: () => void; children?: React.ReactNode }> = ({ onBack, children }) => (
-  <div className="sticky top-0 z-30 -mx-2 h-[72px] flex items-center justify-between bg-white/95 backdrop-blur">
+  <div className="sticky top-0 z-30 -mx-2 h-[72px] flex items-center justify-between bg-page/90 backdrop-blur">
     <button onClick={onBack} aria-label="Voltar" className={iconButton}>
       <ArrowLeft className="w-6 h-6" />
     </button>

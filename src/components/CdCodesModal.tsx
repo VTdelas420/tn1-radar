@@ -102,23 +102,23 @@ export const CdCodesModal: React.FC<CdCodesModalProps> = ({ project, onClose, on
       : 'Imprima os códigos e coloque um em cada CD, num adesivo ou num cartão dentro da caixa.';
 
   return (
-    <div className="fixed inset-0 z-50 flex items-start justify-center p-3 sm:p-4 overflow-y-auto bg-black/30 " role="dialog" aria-modal="true" aria-label="Códigos do CD">
-      <div className="relative w-full max-w-2xl bg-white border border-neutral-200 rounded-3xl shadow-xl my-auto">
-        <div className="p-4 sm:p-5 border-b border-neutral-200 flex items-center gap-4">
-          <img src={project.coverArt} alt="" className="w-14 h-14 rounded-2xl object-cover border border-neutral-200 shrink-0" />
+    <div className="fixed inset-0 z-50 flex items-start justify-center p-3 sm:p-4 overflow-y-auto bg-black/70 " role="dialog" aria-modal="true" aria-label="Códigos do CD">
+      <div className="relative w-full max-w-2xl bg-panel border border-line rounded-3xl shadow-xl my-auto">
+        <div className="p-4 sm:p-5 border-b border-line flex items-center gap-4">
+          <img src={project.coverArt} alt="" className="w-14 h-14 rounded-2xl object-cover border border-line shrink-0" />
           <div className="min-w-0 flex-1">
-            <p className="text-xs font-semibold text-athos-600 flex items-center gap-1.5">
+            <p className="text-xs font-semibold text-athos-300 flex items-center gap-1.5">
               <Disc3 className="w-3.5 h-3.5" /> CÓDIGOS DO CD
             </p>
-            <h3 className="text-base font-bold text-neutral-900 truncate">{project.title}</h3>
-            <p className="text-xs text-neutral-500 truncate">
+            <h3 className="text-base font-bold text-ink truncate">{project.title}</h3>
+            <p className="text-xs text-muted truncate">
               {project.artistName}
               {project.cd ? ` · ${cdLabel}` : ''}
             </p>
           </div>
           <button
             onClick={onClose}
-            className="min-w-[44px] min-h-[44px] shrink-0 flex items-center justify-center rounded-2xl text-neutral-500 hover:text-neutral-900 hover:bg-neutral-100"
+            className="min-w-[44px] min-h-[44px] shrink-0 flex items-center justify-center rounded-2xl text-muted hover:text-ink hover:bg-control-hover"
             aria-label="Fechar"
           >
             <X className="w-5 h-5" />
@@ -126,19 +126,19 @@ export const CdCodesModal: React.FC<CdCodesModalProps> = ({ project, onClose, on
         </div>
 
         <div className="p-4 sm:p-5 space-y-6">
-          <p className="text-sm text-neutral-700 leading-relaxed">
+          <p className="text-sm text-ink leading-relaxed">
             Cada CD tem um código diferente, que coloca o disco em "Meus discos" de quem comprou. Cada código vale uma vez. {cdHint}
           </p>
 
           {codes !== null && batches.length === 0 && (
-            <p className="text-sm text-neutral-500">Ainda não tem códigos. Gere a primeira tiragem abaixo.</p>
+            <p className="text-sm text-muted">Ainda não tem códigos. Gere a primeira tiragem abaixo.</p>
           )}
 
-          <section className="p-4 bg-neutral-100 border border-neutral-200 rounded-2xl space-y-3">
-            <h4 className="text-sm font-bold text-neutral-900">{batches.length ? 'Nova tiragem' : 'Primeira tiragem'}</h4>
+          <section className="p-4 bg-control border border-line rounded-2xl space-y-3">
+            <h4 className="text-sm font-bold text-ink">{batches.length ? 'Nova tiragem' : 'Primeira tiragem'}</h4>
             <div className="flex flex-wrap items-end gap-3">
               <div className="w-36">
-                <label htmlFor="cd-count" className="text-xs text-neutral-500 block mb-1">
+                <label htmlFor="cd-count" className="text-xs text-muted block mb-1">
                   Quantos CDs
                 </label>
                 <input
@@ -148,24 +148,24 @@ export const CdCodesModal: React.FC<CdCodesModalProps> = ({ project, onClose, on
                   max={5000}
                   value={count}
                   onChange={(e) => setCount(e.target.value)}
-                  className="w-full min-h-[44px] px-3 bg-white border border-neutral-200 rounded-2xl text-neutral-900 text-sm focus:outline-none focus:border-neutral-900"
+                  className="w-full min-h-[44px] px-3 bg-panel border border-line rounded-2xl text-ink text-sm focus:outline-none focus:border-athos-400"
                 />
               </div>
               <button
                 onClick={generate}
                 disabled={busy || !validCount}
-                className="min-h-[44px] px-5 rounded-2xl bg-neutral-900 hover:bg-neutral-700 disabled:opacity-50 text-white font-bold text-sm"
+                className="min-h-[44px] px-5 rounded-2xl bg-action hover:bg-action-hover disabled:opacity-50 text-white font-bold text-sm"
               >
                 {busy ? 'Gerando…' : 'Gerar códigos'}
               </button>
             </div>
             {isLocalBase && (
-              <p className="text-xs text-amber-800 leading-relaxed">
+              <p className="text-xs text-amber-300 leading-relaxed">
                 Os QR codes estão apontando para {base}, que só funciona neste computador. Para testar está ótimo; antes de mandar para a
                 gráfica, o app precisa estar publicado no endereço certo (VITE_PUBLIC_URL).
               </p>
             )}
-            <p className="text-xs text-neutral-500">Por enquanto os códigos ficam guardados só neste navegador.</p>
+            <p className="text-xs text-muted">Por enquanto os códigos ficam guardados só neste navegador.</p>
           </section>
 
           {batches.map(([batch, list]) => {
@@ -174,23 +174,23 @@ export const CdCodesModal: React.FC<CdCodesModalProps> = ({ project, onClose, on
               <section key={batch} className="space-y-3">
                 <div className="flex flex-wrap items-center justify-between gap-3">
                   <div>
-                    <h4 className="text-sm font-bold text-neutral-900">
+                    <h4 className="text-sm font-bold text-ink">
                       {batch}ª tiragem · {list.length} CDs
                     </h4>
-                    <p className="text-xs text-neutral-500">
+                    <p className="text-xs text-muted">
                       {used} {used === 1 ? 'código usado' : 'códigos usados'}
                     </p>
                   </div>
                   <div className="flex flex-wrap gap-2">
                     <button
                       onClick={() => setPrintBatch(batch)}
-                      className="min-h-[44px] px-3 rounded-2xl border border-neutral-300 text-neutral-900 hover:border-neutral-900 text-xs font-semibold flex items-center gap-1.5"
+                      className="min-h-[44px] px-3 rounded-2xl border border-line text-ink hover:border-athos-400 text-xs font-semibold flex items-center gap-1.5"
                     >
                       <Printer className="w-4 h-4" /> Imprimir
                     </button>
                     <button
                       onClick={() => downloadCsv(list, batch)}
-                      className="min-h-[44px] px-3 rounded-2xl border border-neutral-300 text-neutral-900 hover:border-neutral-900 text-xs font-semibold flex items-center gap-1.5"
+                      className="min-h-[44px] px-3 rounded-2xl border border-line text-ink hover:border-athos-400 text-xs font-semibold flex items-center gap-1.5"
                     >
                       <FileDown className="w-4 h-4" /> Lista para a gráfica
                     </button>
@@ -201,41 +201,41 @@ export const CdCodesModal: React.FC<CdCodesModalProps> = ({ project, onClose, on
                           await deletePressing(project.id, batch);
                           reload();
                         }}
-                        className="min-h-[44px] px-3 rounded-2xl border border-red-200 text-red-700 hover:bg-red-50 text-xs font-semibold flex items-center gap-1.5"
+                        className="min-h-[44px] px-3 rounded-2xl border border-red-900 text-red-400 hover:bg-red-950 text-xs font-semibold flex items-center gap-1.5"
                       >
                         <Trash2 className="w-4 h-4" /> Apagar
                       </button>
                     )}
                   </div>
                 </div>
-                <div className="max-h-72 overflow-auto rounded-2xl border border-neutral-200">
+                <div className="max-h-72 overflow-auto rounded-2xl border border-line">
                   <table className="w-full text-sm">
-                    <thead className="sticky top-0 bg-white text-left text-xs uppercase tracking-wider text-neutral-500">
-                      <tr className="border-b border-neutral-200">
+                    <thead className="sticky top-0 bg-panel text-left text-xs uppercase tracking-wider text-muted">
+                      <tr className="border-b border-line">
                         <th className="px-3 py-2 font-medium">Cópia</th>
                         <th className="px-3 py-2 font-medium">Código</th>
                         <th className="px-3 py-2 font-medium">Situação</th>
                         <th className="px-3 py-2" />
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-neutral-200">
+                    <tbody className="divide-y divide-line">
                       {list.map((c) => (
                         <tr key={c.code}>
-                          <td className="px-3 py-2 tabular-nums text-neutral-500">
+                          <td className="px-3 py-2 tabular-nums text-muted">
                             {c.copy}/{c.of}
                           </td>
-                          <td className="px-3 py-2 font-mono tracking-wider text-neutral-900 whitespace-nowrap">{formatCode(c.code)}</td>
+                          <td className="px-3 py-2 font-mono tracking-wider text-ink whitespace-nowrap">{formatCode(c.code)}</td>
                           <td className="px-3 py-2 whitespace-nowrap">
                             {c.redeemedAt ? (
-                              <span className="text-athos-600">Usado em {new Date(c.redeemedAt).toLocaleDateString('pt-BR')}</span>
+                              <span className="text-athos-300">Usado em {new Date(c.redeemedAt).toLocaleDateString('pt-BR')}</span>
                             ) : (
-                              <span className="text-neutral-500">Livre</span>
+                              <span className="text-muted">Livre</span>
                             )}
                           </td>
                           <td className="px-3 py-2 text-right whitespace-nowrap">
                             {c.redeemedAt ? (
                               <button
-                                className="inline-flex items-center gap-1 text-xs text-neutral-500 hover:text-neutral-900"
+                                className="inline-flex items-center gap-1 text-xs text-muted hover:text-ink"
                                 onClick={async () => {
                                   await undoRedeem(c.code);
                                   await reload();
@@ -246,7 +246,7 @@ export const CdCodesModal: React.FC<CdCodesModalProps> = ({ project, onClose, on
                                 <RotateCcw className="w-3.5 h-3.5" /> Liberar de novo
                               </button>
                             ) : (
-                              <button onClick={() => onTestRedeem(c.code)} className="text-xs text-athos-600 hover:underline">
+                              <button onClick={() => onTestRedeem(c.code)} className="text-xs text-athos-300 hover:underline">
                                 Testar resgate
                               </button>
                             )}

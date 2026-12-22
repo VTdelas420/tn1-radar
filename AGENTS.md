@@ -26,7 +26,7 @@ Tudo no app é apoio à venda e ao disco; o mapa não é o principal. **2027 é 
 2. **Mais calma, não mais pressa:** sem feed infinito, autoplay infinito, notificação para prender ou pontos. Não é um jogo.
 3. **Sem disputa:** sem seguidores, curtidas ou contagem de plays à vista; nada ordenado por popularidade. Avaliações, notas e Top 5 foram retirados: não recriar.
 4. **Só o coletivo publica no mapa.** Vale na tela (`src/lib/team.ts`) e em `firestore.rules`. Não criar nada que deixe qualquer pessoa postar.
-5. **O app não toca música.** O disco leva para o Spotify (`listenUrl`), onde o artista ganha a audição. Não recriar player; um trecho curto é possível, se o usuário pedir.
+5. **O app não toca música.** O disco leva para o Spotify (`listenUrl`), onde o artista ganha a audição. Player só como opção do artista para quem tem o CD, e só depois do banco real; um trecho curto é possível, se o usuário pedir.
 6. **Só DF e Entorno** por enquanto.
 7. **Divulgação paga no mapa** ocupa o mesmo espaço das outras. Antes de programar a cobrança, decidir com o usuário como avisar que é paga (ver `tn1/decisoes.md`). Também em aberto: divisão da venda (ponto de partida: 5% para o app), envio do CD, e um lançamento ativo por artista (hoje o código aplica).
 8. **Um código por cópia de CD, que vale uma vez.**
@@ -34,9 +34,10 @@ Tudo no app é apoio à venda e ao disco; o mapa não é o principal. **2027 é 
 
 ## Visual do app
 
-- **Limpo e objetivo, inspirado no [untitled]:** fundo branco, texto quase preto, cinza no secundário, sem bordas nem caixas, capas grandes com canto bem arredondado (`rounded-3xl`). A cor vem das capas.
-- Botão principal preto, secundário cinza claro (`neutral-100`). Uma ação principal por tela. Antes de pôr um botão novo, ver se dá para não pôr.
-- Azul Athos (`athos-*`) só em detalhes e no mapa, que continua preto e azul. Amarelo ipê (`ipe`) só no Pix. Helvetica.
+- **Preto, limpo e objetivo:** a simplicidade do [untitled] com a identidade da TN1. Fundo preto, texto quase branco, capas grandes com canto bem arredondado (`rounded-3xl`), logo oficial no topo. Não copiar telas do [untitled].
+- As cores têm nome em `src/index.css`: `page`, `panel`, `control`, `line`, `ink`, `muted`, `action` (azul do logo, clareado). Usar esses nomes, não `neutral-*` nem branco solto. QR code fica sempre sobre branco.
+- Botão principal azul (`bg-action`), secundário azul escuro (`bg-control`). Uma ação principal por tela. Antes de pôr um botão novo, ver se dá para não pôr.
+- Azul Athos (`athos-*`) no mapa e em links. Amarelo ipê (`ipe`) só no Pix. Helvetica.
 - Esfera = música; triângulo invertido = evento; luz azul levemente pixelada.
 - Os textos **não usam** palavras de ônibus e metrô (parada, estação, linha, rota, partida), mesmo que documentos antigos usem.
 - Tem que funcionar no celular; botões com pelo menos 44 px de altura.
@@ -59,6 +60,7 @@ React 19, TypeScript, Vite, Tailwind 4, Leaflet + MapLibre, Firebase. Não há s
 
 | Assunto | Arquivos |
 |---|---|
+| Logo oficial (cheio e contorno) | `Tn1Logo.tsx` |
 | Menu (Loja, Meus discos, Mapa; escanear no topo) | `TopNav.tsx`; disco e artista usam `PageBar.tsx` (voltar) |
 | Início: a Loja | `ShopView.tsx` (só vitrine, sem compra); grade de capas em `DiscGrid.tsx` |
 | Quem é da equipe | `src/lib/team.ts`; com banco, é a coleção `admins` |
@@ -70,7 +72,7 @@ React 19, TypeScript, Vite, Tailwind 4, Leaflet + MapLibre, Firebase. Não há s
 | Eventos | `NewEventModal.tsx`, `EventDetailModal.tsx`, `src/types/events.ts` |
 | CD e códigos | `CdScanView.tsx`, `CdScanner.tsx`, `CdCodesModal.tsx`, `src/lib/cdStore.ts`, `src/utils/cdCodes.ts` |
 | Pix | `SupportPixModal.tsx`, `src/utils/pix.ts` |
-| Link do Spotify | `src/utils/listen.ts` |
+| Links (Spotify, YouTube…) | `src/utils/listen.ts`; no disco, `listenUrl` e `links` |
 | Meus discos e códigos da equipe | `UserProfileView.tsx` |
 | Contas e moderação | `src/lib/auth.tsx`, `AccountModals.tsx`, `ModerationPanel.tsx` |
 | Ler e gravar no banco | `src/lib/persistence.ts`, `src/lib/firebase.ts`, `firestore.rules`, `storage.rules` |
@@ -92,8 +94,9 @@ Os componentes sem pasta indicada ficam em `src/components/`.
 
 - **Telas refeitas do zero em 22/12,** a partir de imagens do [untitled] mandadas pelo usuário. Saíram player, salvos, filtros do mapa e todos os discos e eventos de exemplo. Imagens em `telas-atuais/`.
 - **Já programado:** Loja (vitrine), página do disco, scanner, códigos de CD, Meus discos, página do artista, mapa com discos e eventos, Pix, denúncias.
-- **Ainda não existe:** compra na Loja, vídeos do disco, editar um disco já publicado, foto do artista.
+- **Ainda não existe:** compra na Loja, editar um disco já publicado, foto do artista.
 - **Primeiro disco real:** *Braxília*, do Arbage (`src/data/tn1Discs.ts`). Faltam link do Spotify, texto, créditos, data, vídeos, bio, preço e quantidade de cópias: não inventar. Cópias do áudio em `material/` (fora do Git), sem uso no app.
+- **Meus discos é só a estante:** o CD escaneado aparece lá, e tocar na capa abre só os links do projeto (`LinksSheet.tsx`: Spotify, YouTube e outros). Sem links, não abre nada. O encarte de folhear foi feito e recusado em 22/12 ("brega"): não recriar. Se algo mais entrar ali, será a música, opcional por artista e só para quem tem o CD; isso depende do banco real, para o áudio não ficar aberto a todos.
 - **Próximo passo:** completar o Braxília e incluir os outros discos do coletivo.
 - **As regras novas do banco não foram publicadas** no Firebase; o banco real ainda não está em uso.
 - **Ordem proposta** (`tn1/proximos-passos.md`): banco real e conta da equipe; scanner com resgate no servidor e página do disco; lojinha; mapa com curadoria.

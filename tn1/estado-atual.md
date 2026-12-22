@@ -5,14 +5,14 @@ Demonstração: https://tn1-app.web.app (versão antiga até a próxima publica�
 
 ## As telas
 
-Fundo branco, capas grandes e poucos botões, no espírito do [untitled]. O menu (três riscos) tem **Loja, Meus discos e Mapa**. No topo ficam sempre o botão de **escanear** e o de **Meus discos**.
+Fundo preto, logo da TN1, capas grandes e poucos botões, no espírito do [untitled]. O menu (três riscos) tem **Loja, Meus discos e Mapa**. No topo ficam sempre o botão de **escanear** e o de **Meus discos**.
 
 - **Loja:** as capas dos discos com CD. É vitrine: ainda não vende.
-- **Página do disco:** capa que vira, "Ouvir no Spotify" (só quando há link), "Já tenho este CD", faixas com duração, texto, créditos e fotos. O que está vazio não aparece.
+- **Página do disco:** capa que vira, "Ouvir no Spotify" (só quando há link), "Já tenho este CD" e um texto curto. O que está vazio não aparece.
 - **Escanear CD:** câmera, foto ou código digitado. Avisa quando o código não existe, já foi usado, ou quando a pessoa já tem o disco (o código não é gasto).
-- **Meus discos:** os CDs escaneados neste navegador.
+- **Meus discos:** a estante dos CDs escaneados neste navegador. Tocar na capa mostra os links do projeto; sem links, não abre nada.
 - **Página do artista:** nome, bio, links, Pix (se houver chave), discos e próximos eventos.
-- **Mapa:** busca, aproximar, afastar e os pinos. Esfera = disco, triângulo invertido = evento. Tocar no pino abre um cartão; tocar no cartão abre a página. Limitado ao DF e Entorno.
+- **Mapa:** ocupa a tela toda. Tem busca, aproximar, afastar e os pinos. Esfera = disco, triângulo invertido = evento. Tocar no pino abre um cartão; tocar no cartão abre a página. Limitado ao DF e Entorno.
 
 O app **não toca música**.
 

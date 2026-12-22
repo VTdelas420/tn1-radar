@@ -6,7 +6,7 @@ import { isDemoMode } from '../lib/firebase';
 import { useEscape } from '../lib/useEscape';
 import { ENTORNO_CITIES, REGION_LOCATIONS, REGION_NAME, checkDeviceInRegion, findRegionLocation } from '../config/region';
 import { validateCoverDimensions } from '../utils/releaseValidation';
-import { listenLink } from '../utils/listen';
+import { webLink } from '../utils/listen';
 import { parseDuration } from '../utils/duration';
 import { PinDropMiniMap } from './PinDropMiniMap';
 
@@ -27,8 +27,8 @@ const CD_OPTIONS: [CdChoice, string][] = [
   ['none', 'Sem CD'],
 ];
 
-const field = 'w-full min-h-[48px] px-4 py-2.5 rounded-2xl bg-neutral-100 text-neutral-900 placeholder-neutral-400';
-const labelText = 'block mb-1.5 text-[15px] font-bold text-neutral-900';
+const field = 'w-full min-h-[48px] px-4 py-2.5 rounded-2xl bg-control text-ink placeholder-muted';
+const labelText = 'block mb-1.5 text-[15px] font-bold text-ink';
 
 /** The team's form for a new disc. Nothing is filled in on its own: what is left empty stays out of the page. */
 export const NewProjectModal: React.FC<NewProjectModalProps> = ({ onClose, onSaveProject, artist, hasActiveRelease = false }) => {
@@ -37,6 +37,8 @@ export const NewProjectModal: React.FC<NewProjectModalProps> = ({ onClose, onSav
   const [artistName, setArtistName] = useState(artist?.name ?? '');
   const [genre, setGenre] = useState('');
   const [listenUrl, setListenUrl] = useState('');
+  const [youtubeUrl, setYoutubeUrl] = useState('');
+  const [otherUrl, setOtherUrl] = useState('');
   const [description, setDescription] = useState('');
   const [credits, setCredits] = useState('');
   const [cover, setCover] = useState<{ file: File; url: string } | null>(null);
@@ -82,6 +84,7 @@ export const NewProjectModal: React.FC<NewProjectModalProps> = ({ onClose, onSav
     e.preventDefault();
     if (busy) return;
     const named = tracks.filter((t) => t.title.trim());
+    const links = [youtubeUrl, otherUrl].map((u) => u.trim()).filter(Boolean);
     const copies = Math.floor(Number(cdCopies));
     const problem = !cover
       ? 'Escolha a capa.'
@@ -89,8 +92,8 @@ export const NewProjectModal: React.FC<NewProjectModalProps> = ({ onClose, onSav
         ? 'Escreva o nome de pelo menos uma faixa.'
         : named.some((t) => parseDuration(t.duration) === null)
           ? 'Escreva a duração das faixas como 3:25, ou deixe em branco.'
-          : listenUrl.trim() && !listenLink({ listenUrl })
-            ? 'O link para ouvir precisa começar com https://'
+          : [listenUrl.trim(), ...links].some((u) => u && !webLink(u))
+            ? 'Os links precisam começar com https://'
             : cdChoice !== 'none' && !(copies >= 1 && copies <= 5000)
               ? 'Diga quantos CDs, de 1 a 5000.'
               : null;
@@ -144,6 +147,7 @@ export const NewProjectModal: React.FC<NewProjectModalProps> = ({ onClose, onSav
         regionVerifiedAt: now,
         // Left out when empty: the database refuses undefined values
         ...(listenUrl.trim() && { listenUrl: listenUrl.trim() }),
+        ...(links.length > 0 && { links }),
         ...(cdChoice !== 'none' && { cd: { status: cdChoice, copies } }),
       },
       { cover: cover.file }
@@ -152,21 +156,21 @@ export const NewProjectModal: React.FC<NewProjectModalProps> = ({ onClose, onSav
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-start justify-center sm:p-4 overflow-y-auto bg-black/30">
+    <div className="fixed inset-0 z-50 flex items-start justify-center sm:p-4 overflow-y-auto bg-black/70">
       <form
         onSubmit={submit}
         role="dialog"
         aria-modal="true"
         aria-label="Novo disco"
-        className="w-full max-w-xl min-h-dvh sm:min-h-0 my-auto p-5 sm:p-8 bg-white sm:rounded-3xl space-y-7"
+        className="w-full max-w-xl min-h-dvh sm:min-h-0 my-auto p-5 sm:p-8 bg-panel sm:rounded-3xl space-y-7"
       >
         <div className="flex items-center justify-between">
-          <h2 className="text-3xl font-bold text-neutral-900">Novo disco</h2>
+          <h2 className="text-3xl font-bold text-ink">Novo disco</h2>
           <button
             type="button"
             onClick={onClose}
             aria-label="Fechar"
-            className="min-w-[44px] min-h-[44px] flex items-center justify-center rounded-2xl hover:bg-neutral-100"
+            className="min-w-[44px] min-h-[44px] flex items-center justify-center rounded-2xl hover:bg-control-hover"
           >
             <X className="w-6 h-6" />
           </button>
@@ -180,7 +184,7 @@ export const NewProjectModal: React.FC<NewProjectModalProps> = ({ onClose, onSav
             onChange={(e) => pickCover(e.target.files?.[0])}
             className="peer sr-only"
           />
-          <span className="block aspect-square rounded-3xl overflow-hidden bg-neutral-100 text-neutral-500 peer-focus-visible:outline-2">
+          <span className="block aspect-square rounded-3xl overflow-hidden bg-control text-muted peer-focus-visible:outline-2">
             {cover ? (
               <img src={cover.url} alt="Capa escolhida" className="w-full h-full object-cover" />
             ) : (
@@ -205,7 +209,7 @@ export const NewProjectModal: React.FC<NewProjectModalProps> = ({ onClose, onSav
           <div className="space-y-2">
             {tracks.map((t, i) => (
               <div key={i} className="flex items-center gap-2">
-                <span className="w-5 text-right text-neutral-400 tabular-nums">{i + 1}</span>
+                <span className="w-5 text-right text-muted tabular-nums">{i + 1}</span>
                 <input
                   value={t.title}
                   onChange={(e) => setTrack(i, { title: e.target.value })}
@@ -225,7 +229,7 @@ export const NewProjectModal: React.FC<NewProjectModalProps> = ({ onClose, onSav
                   onClick={() => setTracks((prev) => prev.filter((_, n) => n !== i))}
                   disabled={tracks.length === 1}
                   aria-label={`Remover faixa ${i + 1}`}
-                  className="min-w-[44px] min-h-[44px] flex items-center justify-center text-neutral-500 hover:text-neutral-900 disabled:opacity-30"
+                  className="min-w-[44px] min-h-[44px] flex items-center justify-center text-muted hover:text-ink disabled:opacity-30"
                 >
                   <Trash2 className="w-5 h-5" />
                 </button>
@@ -235,22 +239,33 @@ export const NewProjectModal: React.FC<NewProjectModalProps> = ({ onClose, onSav
           <button
             type="button"
             onClick={() => setTracks((prev) => [...prev, { title: '', duration: '' }])}
-            className="mt-2 w-full min-h-[48px] rounded-2xl bg-neutral-100 hover:bg-neutral-200 text-neutral-900 font-bold flex items-center justify-center gap-2"
+            className="mt-2 w-full min-h-[48px] rounded-2xl bg-control hover:bg-control-hover text-ink font-bold flex items-center justify-center gap-2"
           >
             <Plus className="w-5 h-5" /> Adicionar faixa
           </button>
         </fieldset>
 
-        <label className="block">
-          <span className={labelText}>Link do Spotify</span>
-          <input
-            type="url"
-            value={listenUrl}
-            onChange={(e) => setListenUrl(e.target.value)}
-            placeholder="https://open.spotify.com/album/…"
-            className={field}
-          />
-        </label>
+        <fieldset className="space-y-2">
+          <legend className={labelText}>Links</legend>
+          {(
+            [
+              ['Spotify', listenUrl, setListenUrl],
+              ['YouTube', youtubeUrl, setYoutubeUrl],
+              ['Outro link', otherUrl, setOtherUrl],
+            ] as const
+          ).map(([label, value, set]) => (
+            <input
+              key={label}
+              type="url"
+              value={value}
+              onChange={(e) => set(e.target.value)}
+              aria-label={label}
+              placeholder={label}
+              maxLength={500}
+              className={field}
+            />
+          ))}
+        </fieldset>
 
         <fieldset>
           <legend className={labelText}>CD</legend>
@@ -263,7 +278,7 @@ export const NewProjectModal: React.FC<NewProjectModalProps> = ({ onClose, onSav
                 aria-checked={cdChoice === value}
                 onClick={() => setCdChoice(value)}
                 className={`min-h-[48px] px-2 rounded-2xl font-bold text-[15px] ${
-                  cdChoice === value ? 'bg-neutral-900 text-white' : 'bg-neutral-100 text-neutral-900 hover:bg-neutral-200'
+                  cdChoice === value ? 'bg-action text-white' : 'bg-control text-ink hover:bg-control-hover'
                 }`}
               >
                 {label}
@@ -281,7 +296,7 @@ export const NewProjectModal: React.FC<NewProjectModalProps> = ({ onClose, onSav
                 onChange={(e) => setCdCopies(e.target.value)}
                 className={`${field} !w-32`}
               />
-              <span className="block mt-1.5 text-[15px] text-neutral-500">Cada CD ganha um código, pronto para imprimir.</span>
+              <span className="block mt-1.5 text-[15px] text-muted">Cada CD ganha um código, pronto para imprimir.</span>
             </label>
           )}
         </fieldset>
@@ -328,19 +343,19 @@ export const NewProjectModal: React.FC<NewProjectModalProps> = ({ onClose, onSav
         </label>
 
         {hasActiveRelease && (
-          <p className="text-[15px] text-neutral-500">
+          <p className="text-[15px] text-muted">
             Este disco toma o lugar do anterior no mapa. O anterior continua na loja e na página do artista.
           </p>
         )}
         {error && (
-          <p role="alert" className="p-4 rounded-2xl bg-red-50 text-red-700">
+          <p role="alert" className="p-4 rounded-2xl bg-red-950 text-red-400">
             {error}
           </p>
         )}
         <button
           type="submit"
           disabled={busy}
-          className="w-full min-h-[56px] rounded-2xl bg-neutral-900 hover:bg-neutral-700 disabled:opacity-40 text-white font-bold"
+          className="w-full min-h-[56px] rounded-2xl bg-action hover:bg-action-hover disabled:opacity-40 text-white font-bold"
         >
           {busy ? 'Confirmando a localização…' : 'Publicar'}
         </button>

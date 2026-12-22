@@ -3,6 +3,7 @@ import type { MusicProject } from '../types/music';
 import { newestFirst } from '../utils/activeReleases';
 import { formatBrl } from '../utils/monetization';
 import { DiscGrid } from './DiscGrid';
+import { Tn1Logo } from './Tn1Logo';
 
 interface ShopViewProps {
   projects: MusicProject[];
@@ -23,7 +24,7 @@ export const ShopView: React.FC<ShopViewProps> = ({ projects, onSelectProject })
     <div className="pt-4">
       <h1 className="sr-only">Loja</h1>
       {discs.length === 0 ? (
-        <p className="py-20 text-center text-neutral-500">Os primeiros discos estão chegando.</p>
+        <p className="py-20 text-center text-muted">Os primeiros discos estão chegando.</p>
       ) : (
         <DiscGrid
           discs={discs}
@@ -31,6 +32,7 @@ export const ShopView: React.FC<ShopViewProps> = ({ projects, onSelectProject })
           onSelect={onSelectProject}
         />
       )}
+      <Tn1Logo outline className="w-full max-w-md mx-auto mt-24 text-[#4a5cff]" />
     </div>
   );
 };

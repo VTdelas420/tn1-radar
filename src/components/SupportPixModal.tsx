@@ -73,27 +73,27 @@ export const SupportPixModal: React.FC<{ project: MusicProject; onClose: () => v
   };
 
   return (
-    <div className="fixed inset-0 z-[70] flex items-start justify-center p-3 sm:p-4 overflow-y-auto bg-black/30 ">
-      <div role="dialog" aria-modal="true" aria-label="Apoiar com Pix" className="w-full max-w-md bg-white border border-neutral-200 rounded-3xl shadow-xl my-auto">
-        <div className="p-5 border-b border-neutral-200 flex items-start justify-between gap-3">
+    <div className="fixed inset-0 z-[70] flex items-start justify-center p-3 sm:p-4 overflow-y-auto bg-black/70 ">
+      <div role="dialog" aria-modal="true" aria-label="Apoiar com Pix" className="w-full max-w-md bg-panel border border-line rounded-3xl shadow-xl my-auto">
+        <div className="p-5 border-b border-line flex items-start justify-between gap-3">
           <div>
-            <h2 className="text-lg font-bold text-neutral-900 flex items-center gap-2">
-              <Heart className="w-5 h-5 text-red-700" /> Apoiar {project.artistName}
+            <h2 className="text-lg font-bold text-ink flex items-center gap-2">
+              <Heart className="w-5 h-5 text-red-400" /> Apoiar {project.artistName}
             </h2>
-            <p className="text-xs text-neutral-500 mt-1">
+            <p className="text-xs text-muted mt-1">
               O apoio vai direto para o Pix do artista, sem taxa e sem passar pela TN1.
             </p>
           </div>
-          <button onClick={onClose} aria-label="Fechar" className="p-2 -m-2 text-neutral-500 hover:text-neutral-900">
+          <button onClick={onClose} aria-label="Fechar" className="p-2 -m-2 text-muted hover:text-ink">
             <X className="w-5 h-5" />
           </button>
         </div>
 
         <div className="p-5 space-y-4">
-          {artist === undefined && <p className="text-sm text-neutral-500">Carregando…</p>}
+          {artist === undefined && <p className="text-sm text-muted">Carregando…</p>}
 
           {artist !== undefined && !artist?.pixKey && (
-            <p className="text-sm text-neutral-700">
+            <p className="text-sm text-ink">
               Este artista ainda não cadastrou uma chave Pix para receber apoio. Volte mais tarde.
             </p>
           )}
@@ -101,7 +101,7 @@ export const SupportPixModal: React.FC<{ project: MusicProject; onClose: () => v
           {artist?.pixKey && (
             <>
               <div>
-                <p className="text-xs font-medium text-neutral-700 mb-2">Quanto você quer apoiar?</p>
+                <p className="text-xs font-medium text-ink mb-2">Quanto você quer apoiar?</p>
                 <div className="grid grid-cols-4 gap-2">
                   {PRESETS.map((v) => (
                     <button
@@ -113,8 +113,8 @@ export const SupportPixModal: React.FC<{ project: MusicProject; onClose: () => v
                       aria-pressed={amount === v && !custom}
                       className={`min-h-[44px] rounded-2xl border text-sm font-bold tabular-nums ${
                         amount === v && !custom
-                          ? 'bg-ipe/30 border-ipe text-neutral-900'
-                          : 'bg-neutral-100 border-neutral-200 text-neutral-700 hover:text-neutral-900'
+                          ? 'bg-ipe/30 border-ipe text-ink'
+                          : 'bg-control border-line text-ink hover:text-ink'
                       }`}
                     >
                       R$ {v}
@@ -131,7 +131,7 @@ export const SupportPixModal: React.FC<{ project: MusicProject; onClose: () => v
                   }}
                   placeholder="Outro valor (R$)"
                   aria-label="Outro valor em reais"
-                  className="mt-2 w-full min-h-[44px] px-3.5 py-2 bg-neutral-100 border border-neutral-200 rounded-2xl text-neutral-900 text-sm placeholder-neutral-400 focus:outline-none focus:border-neutral-900"
+                  className="mt-2 w-full min-h-[44px] px-3.5 py-2 bg-control border border-line rounded-2xl text-ink text-sm placeholder-muted focus:outline-none focus:border-athos-400"
                 />
               </div>
 
@@ -139,22 +139,22 @@ export const SupportPixModal: React.FC<{ project: MusicProject; onClose: () => v
                 {qr ? (
                   <img src={qr} alt={`QR Code Pix de ${formatBrl(amount)} para ${artist.name}`} className="w-56 h-56" />
                 ) : (
-                  <div className="w-56 h-56 flex items-center justify-center text-xs text-neutral-500">Gerando QR Code…</div>
+                  <div className="w-56 h-56 flex items-center justify-center text-xs text-black/60">Gerando QR Code…</div>
                 )}
-                <p className="text-sm font-bold text-neutral-900">
+                <p className="text-sm font-bold text-black">
                   {formatBrl(amount)} para {artist.name}
                 </p>
               </div>
 
               <div className="space-y-2">
-                <p className="text-xs text-neutral-500">Ou use o Pix copia e cola no app do seu banco:</p>
+                <p className="text-xs text-muted">Ou use o Pix copia e cola no app do seu banco:</p>
                 <div className="flex gap-2">
                   <input
                     readOnly
                     value={payload ?? ''}
                     aria-label="Código Pix copia e cola"
                     onFocus={(e) => e.target.select()}
-                    className="flex-1 min-w-0 min-h-[44px] px-3 bg-neutral-100 border border-neutral-200 rounded-2xl text-neutral-700 text-xs"
+                    className="flex-1 min-w-0 min-h-[44px] px-3 bg-control border border-line rounded-2xl text-ink text-xs"
                   />
                   <button
                     onClick={copy}
@@ -166,7 +166,7 @@ export const SupportPixModal: React.FC<{ project: MusicProject; onClose: () => v
                 </div>
               </div>
 
-              <p className="text-xs text-neutral-500 leading-relaxed">
+              <p className="text-xs text-muted leading-relaxed">
                 Confira no seu banco se o nome do recebedor é o do artista antes de confirmar. A TN1 não
                 recebe, não guarda e não confirma pagamentos.
               </p>

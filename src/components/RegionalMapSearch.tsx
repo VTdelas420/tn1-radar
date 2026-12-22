@@ -677,6 +677,8 @@ export const RegionalMapSearch: React.FC<RegionalMapSearchProps> = ({
       labelsLayerGroupRef.current = null;
       markersLayerGroupRef.current = null;
       try {
+        // Leaflet's zoom timer would still run on the removed map and throw
+        (map as unknown as { _animatingZoom: boolean })._animatingZoom = false;
         map.stop();
         map.remove();
       } catch {
@@ -1043,7 +1045,7 @@ export const RegionalMapSearch: React.FC<RegionalMapSearchProps> = ({
   }, [pinProjects, densityGroups, currentSpreadMap, activePinProject, currentZoom, flyToProjectPin, filteredEvents, activePinEvent, flyToEventPin]);
 
   const moved = Math.abs(currentZoom - DEFAULT_ZOOM) > 1;
-  const control = 'w-11 h-11 flex items-center justify-center rounded-2xl bg-white hover:bg-neutral-100 text-neutral-900';
+  const control = 'w-11 h-11 flex items-center justify-center rounded-2xl bg-panel hover:bg-control-hover text-ink';
   const card = activePinProject
     ? {
         image: activePinProject.coverArt,
@@ -1065,14 +1067,14 @@ export const RegionalMapSearch: React.FC<RegionalMapSearchProps> = ({
       : null;
 
   return (
-    <div className="relative w-full h-[calc(100dvh-80px)] sm:h-[calc(100dvh-96px)] min-h-[380px] rounded-3xl overflow-hidden bg-black">
+    <div className="fixed inset-0 overflow-hidden bg-black">
       <h1 className="sr-only">Mapa</h1>
       <div ref={mapContainerRef} className="w-full h-full z-0" />
 
       {/* Search: picking a result flies there and opens its card */}
-      <div className="absolute z-30 top-3 left-3 right-3 sm:right-auto sm:w-96">
+      <div className="absolute z-30 top-[72px] left-3 right-3 sm:left-6 sm:right-auto sm:w-96">
         <div className="relative">
-          <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-neutral-500 pointer-events-none" />
+          <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-muted pointer-events-none" />
           <input
             type="text"
             value={searchQuery}
@@ -1106,13 +1108,13 @@ export const RegionalMapSearch: React.FC<RegionalMapSearchProps> = ({
             aria-autocomplete="list"
             aria-label="Buscar artista, disco, evento ou bairro"
             placeholder="Buscar"
-            className="w-full h-[52px] pl-12 pr-12 rounded-2xl bg-white text-neutral-900 placeholder-neutral-500"
+            className="w-full h-[52px] pl-12 pr-12 rounded-2xl bg-panel text-ink placeholder-muted"
           />
           {searchQuery && (
             <button
               onClick={() => setSearchQuery('')}
               aria-label="Limpar busca"
-              className="absolute right-1 top-1 w-11 h-11 flex items-center justify-center text-neutral-500 hover:text-neutral-900"
+              className="absolute right-1 top-1 w-11 h-11 flex items-center justify-center text-muted hover:text-ink"
             >
               <X className="w-5 h-5" />
             </button>
@@ -1120,11 +1122,11 @@ export const RegionalMapSearch: React.FC<RegionalMapSearchProps> = ({
         </div>
         {searchOpen && searchQuery.trim().length >= 2 && (
           <div
-            className="mt-2 max-h-[50dvh] overflow-y-auto overscroll-contain rounded-2xl bg-white py-2"
+            className="mt-2 max-h-[50dvh] overflow-y-auto overscroll-contain rounded-2xl bg-panel py-2"
             onMouseDown={(e) => e.preventDefault()}
           >
             {searchResults.length === 0 ? (
-              <p className="px-4 py-3 text-neutral-500">Nada encontrado.</p>
+              <p className="px-4 py-3 text-muted">Nada encontrado.</p>
             ) : (
               <ul id="map-search-results" role="listbox" aria-label="Resultados da busca">
                 {searchResults.map((r, i) => {
@@ -1137,12 +1139,12 @@ export const RegionalMapSearch: React.FC<RegionalMapSearchProps> = ({
                       aria-selected={i === searchIndex}
                       onMouseEnter={() => setSearchIndex(i)}
                       onClick={() => pickSearchResult(r)}
-                      className={`min-h-[56px] px-4 py-2 flex items-center gap-4 cursor-pointer ${i === searchIndex ? 'bg-neutral-100' : ''}`}
+                      className={`min-h-[56px] px-4 py-2 flex items-center gap-4 cursor-pointer ${i === searchIndex ? 'bg-control' : ''}`}
                     >
-                      <Icon className="w-5 h-5 text-neutral-500 shrink-0" aria-hidden="true" />
+                      <Icon className="w-5 h-5 text-muted shrink-0" aria-hidden="true" />
                       <span className="flex-1 min-w-0">
-                        <span className="block font-bold text-neutral-900 truncate">{r.label}</span>
-                        <span className="block text-sm text-neutral-500 truncate">{r.sub}</span>
+                        <span className="block font-bold text-ink truncate">{r.label}</span>
+                        <span className="block text-sm text-muted truncate">{r.sub}</span>
                       </span>
                     </li>
                   );
@@ -1153,7 +1155,7 @@ export const RegionalMapSearch: React.FC<RegionalMapSearchProps> = ({
         )}
       </div>
 
-      <div className="absolute z-20 right-3 top-[76px] sm:top-3 flex flex-col gap-2">
+      <div className="absolute z-20 right-3 sm:right-6 top-[136px] sm:top-[72px] flex flex-col gap-2">
         <button onClick={() => mapInstanceRef.current?.zoomIn()} aria-label="Aproximar" className={control}>
           <Plus className="w-5 h-5" />
         </button>
@@ -1169,22 +1171,22 @@ export const RegionalMapSearch: React.FC<RegionalMapSearchProps> = ({
 
       {/* The open pin: a disc or an event */}
       {card && (
-        <div className="absolute z-30 bottom-3 left-3 right-3 sm:right-auto sm:w-96 flex items-center rounded-3xl bg-white">
+        <div className="absolute z-30 bottom-6 left-3 right-3 sm:left-6 sm:right-auto sm:w-96 flex items-center rounded-3xl bg-panel">
           <button onClick={card.open} className="flex-1 min-w-0 p-3 flex items-center gap-4 text-left">
-            {card.image && <img src={card.image} alt="" className="w-20 h-20 rounded-2xl object-cover bg-neutral-100 shrink-0" />}
+            {card.image && <img src={card.image} alt="" className="w-20 h-20 rounded-2xl object-cover bg-control shrink-0" />}
             <span className="flex-1 min-w-0">
-              <span className="flex items-center gap-1 text-lg leading-tight font-bold text-neutral-900">
+              <span className="flex items-center gap-1 text-lg leading-tight font-bold text-ink">
                 <span className="truncate">{card.title}</span>
                 <ChevronRight className="w-5 h-5 shrink-0" aria-hidden="true" />
               </span>
-              <span className="block mt-0.5 text-[15px] text-neutral-900 truncate">{card.line}</span>
-              <span className="block text-[15px] text-neutral-500 truncate">{card.place}</span>
+              <span className="block mt-0.5 text-[15px] text-ink truncate">{card.line}</span>
+              <span className="block text-[15px] text-muted truncate">{card.place}</span>
             </span>
           </button>
           <button
             onClick={card.close}
             aria-label="Fechar"
-            className="w-11 h-11 mr-1 self-start mt-1 flex items-center justify-center text-neutral-500 hover:text-neutral-900 shrink-0"
+            className="w-11 h-11 mr-1 self-start mt-1 flex items-center justify-center text-muted hover:text-ink shrink-0"
           >
             <X className="w-5 h-5" />
           </button>
