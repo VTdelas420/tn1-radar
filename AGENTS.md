@@ -97,7 +97,8 @@ Os componentes sem pasta indicada ficam em `src/components/`.
 - **Já programado:** Loja (vitrine), página do disco, scanner, códigos de CD, Meus discos, conta do visitante (guarda os discos), página do artista, mapa com discos e eventos, Pix, denúncias.
 - **Ainda não existe:** compra na Loja, editar um disco já publicado, foto do artista.
 - **Primeiro disco real:** *Braxília*, do Arbage (`src/data/tn1Discs.ts`). Faltam link do Spotify, texto, créditos, data, vídeos, bio, preço e quantidade de cópias: não inventar. Cópias do áudio em `material/` (fora do Git), sem uso no app.
-- **Segundo disco:** *Pirâmide*, do Malcher (2025). Faltam faixas, cidade (sem ela não entra no mapa), links, créditos, preço e se os CDs já existem.
+- **Segundo disco:** *Pirâmide*, do Malcher (2025). Fica em Samambaia; a lista de faixas não é necessária. Faltam links, créditos, preço e se os CDs já existem.
+- **Preço de R$ 20 e botão Comprar são só vitrine** (`TEST_PRICE_BRL`, em `tn1Discs.ts`): tocar avisa que as vendas ainda não abriram. Trocar pelo preço real antes de vender.
 - **Teste em Meus discos:** o Braxília aparece para todo mundo sem código (`LIBRARY_SAMPLE_ID`, em `tn1Discs.ts`). Tirar antes de vender CDs.
 - **Meus discos é só a estante:** o CD escaneado aparece lá, e tocar na capa abre só os links do projeto (`LinksSheet.tsx`: Spotify, YouTube e outros). Sem links, não abre nada. O encarte de folhear foi feito e recusado em 22/12 ("brega"): não recriar. Se algo mais entrar ali, será a música, opcional por artista e só para quem tem o CD; isso depende do banco real, para o áudio não ficar aberto a todos.
 - **O login está pronto e testado nos emuladores, mas desligado no site** (que ainda é o modo demonstração). Falta o usuário ligar Google e e-mail no Firebase Authentication; depois `npm run deploy` e criar `admins/{uid}` da equipe no painel.

@@ -8,6 +8,9 @@ import piramideCover from '../assets/discos/piramide/capa.jpg';
 import piramideBack from '../assets/discos/piramide/contracapa.webp';
 import type { MusicProject } from '../types/music';
 
+/** Placeholder so the shop looks like one; the real price is still to be decided. */
+const TEST_PRICE_BRL = 20;
+
 /** Titles and order as printed on the back cover. */
 const BRAXILIA_TRACKS: [title: string, durationSec: number][] = [
   ['intrus', 45],
@@ -38,7 +41,7 @@ export const TN1_DISCS: MusicProject[] = [
     coverArt: cover,
     accentColor: '#1a2fcb',
     pricingModel: 'free',
-    priceBrl: 0,
+    priceBrl: TEST_PRICE_BRL,
     catalogNumber: '',
     description: '',
     linerNotes: '',
@@ -59,8 +62,8 @@ export const TN1_DISCS: MusicProject[] = [
     },
   },
   {
-    // Still missing: tracks, city (off the map until then), links, credits, price
-    // and whether its CDs already exist
+    // Still missing: links, credits, price and whether its CDs already exist.
+    // No track list: the owner said it is not needed
     id: 'tn1-piramide',
     title: 'Pirâmide',
     slug: 'piramide',
@@ -70,14 +73,14 @@ export const TN1_DISCS: MusicProject[] = [
     releaseDate: '2025',
     genre: '',
     subgenre: '',
-    city: '',
+    city: 'Samambaia',
     state: 'DF',
     country: 'Brasil',
-    coordinates: { lat: -15.7801, lng: -47.9292 },
+    coordinates: { lat: -15.8767, lng: -48.0853 },
     coverArt: piramideCover,
     accentColor: '#0a1cf0',
     pricingModel: 'free',
-    priceBrl: 0,
+    priceBrl: TEST_PRICE_BRL,
     catalogNumber: '',
     description: '',
     linerNotes: '',

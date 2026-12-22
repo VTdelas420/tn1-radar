@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Flag, Play } from 'lucide-react';
+import { Flag, Play, ShoppingBag } from 'lucide-react';
 import { useAuth } from '../lib/auth';
 import type { OwnedCd } from '../lib/cdStore';
 import { isFirebaseEnabled } from '../lib/firebase';
@@ -23,6 +23,7 @@ interface ProjectDetailViewProps {
 export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({ project, onBack, onOpenArtist, ownedCd, onOpenScanner }) => {
   const { requireAccount } = useAuth();
   const [showBack, setShowBack] = useState(false);
+  const [askedToBuy, setAskedToBuy] = useState(false);
   const [reportOpen, setReportOpen] = useState(false);
   const [reason, setReason] = useState('');
   const [reportState, setReportState] = useState<'idle' | 'sending' | 'sent' | 'error'>('idle');
@@ -102,13 +103,33 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({ project, o
             {facts && `· ${facts}`}
           </p>
 
-          <div className="mt-6 space-y-3">
+          {project.cd && !ownedCd && project.priceBrl > 0 && (
+            <div className="mt-6">
+              <p className="text-3xl font-bold text-ink">{formatBrl(project.priceBrl)}</p>
+              <p className="text-[15px] text-muted">CD físico</p>
+              {/* Shop front only: there is no checkout yet, and the button says so when tapped */}
+              {askedToBuy ? (
+                <p role="status" className="mt-4 p-4 rounded-2xl bg-panel text-ink">
+                  As vendas ainda não abriram. Em breve você compra este CD por aqui.
+                </p>
+              ) : (
+                <button
+                  onClick={() => setAskedToBuy(true)}
+                  className="mt-4 w-full min-h-[56px] rounded-2xl bg-action hover:bg-action-hover text-white font-bold flex items-center justify-center gap-2.5"
+                >
+                  <ShoppingBag className="w-5 h-5" /> Comprar
+                </button>
+              )}
+            </div>
+          )}
+
+          <div className="mt-3 space-y-3">
             {listen && (
               <a
                 href={listen.url}
                 target="_blank"
                 rel="noreferrer"
-                className="min-h-[56px] rounded-2xl bg-action hover:bg-action-hover text-white font-bold flex items-center justify-center gap-2.5"
+                className="min-h-[56px] rounded-2xl bg-control hover:bg-control-hover text-ink font-bold flex items-center justify-center gap-2.5"
               >
                 {art?.arrow ? <img src={art.arrow} alt="" className="w-4 h-4 object-contain" /> : <Play className="w-5 h-5 fill-current" />}{' '}
                 {listen.label}
@@ -119,17 +140,12 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({ project, o
                 Este CD é seu · cópia {ownedCd.copy} de {ownedCd.of}
               </p>
             ) : project.cd && (
-              <>
-                <button
-                  onClick={onOpenScanner}
-                  className="w-full min-h-[56px] rounded-2xl bg-control hover:bg-control-hover text-ink font-bold"
-                >
-                  Já tenho este CD
-                </button>
-                <p className="text-center text-[15px] text-muted">
-                  {project.priceBrl > 0 && `CD por ${formatBrl(project.priceBrl)}. `}A venda pelo app abre em breve.
-                </p>
-              </>
+              <button
+                onClick={onOpenScanner}
+                className="w-full min-h-[56px] rounded-2xl bg-control hover:bg-control-hover text-ink font-bold"
+              >
+                Já tenho este CD
+              </button>
             )}
           </div>
 

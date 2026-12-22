@@ -6,6 +6,7 @@ Registro das decisões tomadas, com o motivo. A mais recente fica em cima.
 
 - **O menu tem só Loja e Mapa; os discos ficam no perfil,** no ícone de pessoa do topo, junto com a conta. *Motivo:* Meus discos aparecia em dois lugares.
 - **O visitante tem conta, que guarda os discos dele.** *Motivo:* entrar em qualquer celular e ainda ter os discos. Substitui a ideia, do mesmo dia, de o visitante não ter perfil. Ver a Loja e o mapa continua sem conta; o login só é pedido ao guardar um disco.
+- **A Loja mostra preço e botão Comprar, mesmo sem venda.** R$ 20 é provisório. *Motivo:* a pessoa precisa entender que é uma loja. Ao tocar, o app avisa que as vendas ainda não abriram.
 - **A página do artista é cadastrada pela equipe.**
 - **Cada tela diz onde a pessoa está:** título na Loja e "Você está aqui" no menu.
 
