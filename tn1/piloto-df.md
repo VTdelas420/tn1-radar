@@ -1,5 +1,7 @@
 # Piloto no DF: o mapa aberto, a edição do mês e o prêmio por obra
 
+> **Arquivado em 22/12/2026.** A edição do mês, o prêmio, o voto e a audição saíram do plano (ver `decisoes.md`). Fica guardado como ideia para daqui a anos. As partes sobre a produção do CD e os custos ainda podem ajudar.
+
 Linha escolhida em 18/11/2026 e atualizada em 19/11/2026 (ver `decisoes.md`). Os números são estimativas para discutir e orçar. O que ainda não foi decidido está em "Em aberto", no fim.
 
 ## A ideia

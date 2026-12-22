@@ -11,6 +11,8 @@ A TN1 é um coletivo e **gravadora** do DF e Entorno que lança projetos em **m�
 3. **Mapa:** o jornal do coletivo, com artistas, lançamentos, eventos e projetos físicos escolhidos por ele.
 4. **Perfil:** os CDs que a pessoa tem, com os extras de cada um.
 
+Tudo no app é apoio à venda e ao disco; o mapa não é o principal. **2027 é só para os artistas do coletivo**; abrir para outros fica para o fim de 2027 ou 2028.
+
 **O código ainda segue a ideia anterior** (mapa aberto a qualquer artista). Ver "Onde paramos".
 
 ## Como trabalhar com o usuário
@@ -28,9 +30,9 @@ A TN1 é um coletivo e **gravadora** do DF e Entorno que lança projetos em **m�
 4. **Só o coletivo publica no mapa.** Não criar nada que deixe qualquer pessoa postar.
 5. **O artista decide se a música toca no app.** Não supor que ela é sempre aberta nem sempre trancada.
 6. **Só DF e Entorno** por enquanto.
-7. **Em aberto, perguntar antes de programar:** cobrar para divulgar evento no mapa, divisão da venda do CD, quem envia, e um lançamento ativo por artista (hoje o código aplica essa regra).
+7. **Divulgação paga no mapa** ocupa o mesmo espaço das outras. Antes de programar a cobrança, decidir com o usuário como avisar que é paga (ver `tn1/decisoes.md`). Também em aberto: divisão da venda (ponto de partida: 5% para o app), envio do CD, e um lançamento ativo por artista (hoje o código aplica).
 8. **Um código por cópia de CD, que vale uma vez.**
-9. Edição do mês, prêmio, votação e audições ficam **fora do app**; o futuro dessa ideia está em aberto.
+9. Edição do mês, prêmio, votação e audições **saíram do plano**. Não propor.
 
 ## Visual do app
 
@@ -97,7 +99,7 @@ Os componentes sem pasta indicada ficam em `src/components/`.
 - `tn1/estado-atual.md`: funções do app em detalhe e como testar.
 - `tn1/proximos-passos.md`: lista do que falta.
 - `tn1/manifesto.md`: princípios.
-- `tn1/piloto-df.md`: edição do mês, prêmio, orçamento, FAC (de novembro, a rever).
+- `tn1/piloto-df.md`: arquivado (edição do mês e prêmio); não usar como plano.
 - `tn1/satelite-hub.md`: ideias ainda não aprovadas.
 - `tn1/resumo-para-compartilhar.md`: resumo para colar no ChatGPT ou no Gemini.
 

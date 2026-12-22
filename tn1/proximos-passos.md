@@ -2,6 +2,8 @@
 
 Atualizado em 22/12/2026, com a TN1 como gravadora e o app em volta do disco (ver `decisoes.md`). A ordem é uma proposta.
 
+**2027:** lançar os projetos dos artistas do coletivo. **Fim de 2027 ou 2028:** abrir para outros artistas, se tudo estiver funcionando.
+
 ## 1. A base
 
 1. **Ligar o banco real:** login com Google e e-mail, regras publicadas e administrador. O código já existe.
@@ -18,7 +20,7 @@ Atualizado em 22/12/2026, com a TN1 como gravadora e o app em volta do disco (ve
 
 ## 3. A lojinha
 
-9. **Decidir as regras:** divisão da venda com o artista, quem envia, frete e retirada em mãos.
+9. **Decidir as regras:** quem envia, frete e retirada em mãos. A divisão da venda pode esperar (ponto de partida: 5% para o app).
 10. **Vitrine:** os discos à venda, com preço e estoque.
 11. **Pagamento** por um intermediário (Mercado Pago, Stripe ou similar), que confirma a compra e cobra uma taxa por venda.
 12. **Pedidos:** a equipe vê o que foi vendido e o que falta enviar.
@@ -26,10 +28,10 @@ Atualizado em 22/12/2026, com a TN1 como gravadora e o app em volta do disco (ve
 ## 4. O mapa, jornal do coletivo
 
 13. **Trocar o mapa aberto pela curadoria:** tirar a publicação livre e deixar só a equipe publicar (telas e regras do banco).
-14. **Projetos físicos no mapa,** com link para a lojinha.
-15. **Divulgação paga de eventos,** se o coletivo aprovar as regras.
+14. **Projetos físicos e artes da região no mapa,** com link para a lojinha quando houver CD.
+15. **Divulgação paga,** com o mesmo espaço dos outros, depois de decidir como avisar que é paga.
 
 ## Depois
 
-- Abrir a gravadora para outros artistas.
 - Rádio TN1, memória da cena e novas regiões.
+- Edição do mês com prêmio e audição (arquivada em `piloto-df.md`).

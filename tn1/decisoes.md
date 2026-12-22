@@ -2,6 +2,20 @@
 
 Registro das decisões tomadas, com o motivo. A mais recente fica em cima.
 
+## 22/12/2026 (mais tarde): primeiro para nós, e o digital como apoio do físico
+
+- **2027 é para os artistas do coletivo.** A TN1 lança os projetos que já estão em produção, com investimento dos próprios artistas. *Motivo:* nós somos artistas, e a TN1 é primeiro para a gente; não é um serviço para os outros.
+- **Abrir para artistas de fora fica para o fim de 2027 ou 2028**, quando tudo já estiver funcionando. Aí a TN1 oferece o que aprendeu: a produção do disco, um lugar para vender e o app em volta da obra. *Motivo:* muita gente quer lançar em mídia física, mas não quer arriscar um dinheiro alto sem saber se vende nem ter onde vender.
+- **Tudo no app é apoio à venda e à mídia física.** Quem escaneia o disco vê as informações dele, descobre a cena pela curadoria e encontra outros CDs na lojinha. A obra não fica largada no mundo.
+- **O mapa não é o principal.** É curadoria do coletivo, com artes da região, artistas, eventos e projetos físicos. *Motivo:* não exclui ninguém; inclui mais, porque o coletivo vai atrás das pessoas e conversa com elas.
+- **Entrar no mapa é de graça, e também dá para receber por divulgação.** Quem paga aparece do mesmo jeito que os outros, sem diferença de tamanho ou posição.
+- **A meta é o projeto se pagar.** A divisão da venda fica em aberto, porque o dinheiro gira dentro do coletivo. Ponto de partida: 5% para o app (infraestrutura e material), e não para uma pessoa.
+- **A edição do mês, o prêmio, o voto e a audição saem do plano.** A ideia é boa, mas para daqui a anos. Substitui as decisões de 18 e 19/11 sobre isso.
+
+### A conferir antes de cobrar por divulgação
+
+O coletivo prefere não mostrar quem pagou. O Código de Defesa do Consumidor (art. 36) pede que a publicidade seja fácil de identificar como publicidade. Antes da primeira cobrança, decidir como avisar. Proposta: uma marca pequena de "apoio" no cartão, com o mesmo tamanho e posição dos outros.
+
 ## 22/12/2026: a TN1 é uma gravadora, e o app acompanha a mídia física
 
 - **A TN1 é uma gravadora que lança projetos em mídia física.** O disco é o foco principal: a arte trazida para o real. Mais para a frente, abre as portas para outros artistas lançarem os projetos físicos deles pela TN1.
@@ -16,11 +30,8 @@ Registro das decisões tomadas, com o motivo. A mais recente fica em cima.
 
 ### Em aberto (22/12)
 
-- **Cobrar para divulgar evento no mapa** (exemplo dado: R$ 100). É uma ideia de receita, ainda sem preço nem regra. Muda o princípio "ninguém compra destaque". Proposta: o evento pago também passa pela curadoria, aparece marcado como divulgação paga e ocupa o mesmo espaço dos outros.
-- **Como a TN1 ganha com a venda do CD.** Até aqui valia "o TN1 não fica com parte da venda"; como gravadora e loja, isso precisa ser combinado com os artistas.
 - **Quem envia o CD comprado** (a TN1 ou o artista), o frete e a retirada em mãos.
 - **Quem não tem o CD ouve alguma coisa?** Por exemplo, um trecho antes de comprar.
-- **A edição do mês** (prêmio, voto, sorteio, audição) foi pensada para um mapa aberto. Continua, muda ou sai?
 - **"Um lançamento ativo por artista"** continua valendo com a curadoria?
 
 ## 20/11/2026: o app volta a ser o radar, com o CD dentro

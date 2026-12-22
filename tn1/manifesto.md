@@ -28,7 +28,8 @@ Em uma frase: **a música que você pode segurar.**
 
 ## Para quem
 
-- **Artistas independentes:** um disco de verdade para vender nos shows e um jeito de ganhar com obras pensadas com calma.
+- **Os artistas do coletivo, primeiro:** nós somos artistas, e a TN1 começa lançando os nossos projetos.
+- **Outros artistas independentes, depois:** quem quer lançar em mídia física sem arriscar sozinho, com quem já sabe produzir, um lugar para vender e o app em volta da obra.
 - **Ouvintes:** quem quer ter a música, e não só passar por ela.
 - **Quem movimenta a cena:** batalhas, coletivos e espaços culturais, onde o CD é vendido de mão em mão.
 
@@ -37,8 +38,8 @@ Em uma frase: **a música que você pode segurar.**
 1. **O físico vem primeiro.** O CD é a obra; o digital é a extensão dele. Toda funcionalidade do app parte do disco que a pessoa tem nas mãos.
 2. **O álbum é uma obra inteira.** Ele é apresentado na ordem que o artista escolheu, com a história de como foi feito. Não é um monte de faixas soltas.
 3. **Devagar é melhor que rápido.** Sem feed infinito, sem notificações para prender, sem recompensas por quantidade. O app não deve fazer ninguém ouvir com mais pressa.
-4. **O artista é dono e ganha de verdade.** Ele decide o preço e se a música toca no app. Como a venda é dividida quando a TN1 é a gravadora ainda está em aberto (ver `decisoes.md`).
-5. **Igualdade de espaço.** Todo artista aparece com o mesmo peso. Nada é ordenado por seguidores, plays ou vendas. Está em aberto a divulgação paga de eventos no mapa (ver `decisoes.md`).
+4. **O artista é dono e ganha de verdade.** Ele decide o preço e se a música toca no app. O que ficar com a TN1 volta para o app e para o material, não para uma pessoa.
+5. **Igualdade de espaço.** Todo artista aparece com o mesmo peso. Nada é ordenado por seguidores, plays ou vendas. Quem paga por divulgação no mapa não ganha mais espaço que os outros.
 6. **A cultura local vem primeiro.** O TN1 começa pela cena do DF e Entorno, e a cena viva (batalhas, bailes, saraus, shows) faz parte da música.
 
 ## O que o TN1 não é
@@ -49,7 +50,7 @@ Em uma frase: **a música que você pode segurar.**
 
 ## O mapa: o jornal do coletivo
 
-O mapa mostra a cena local (artistas, lançamentos, eventos e projetos físicos) escolhida pelo coletivo. Não é um lugar onde qualquer um posta qualquer coisa, e não é um jogo.
+O mapa mostra a cena local (artistas, lançamentos, eventos e projetos físicos) escolhida pelo coletivo. Ele não é o principal: existe para apoiar o disco. Não é um lugar onde qualquer um posta qualquer coisa, e não é um jogo.
 
 ## Como usar estes princípios
 
