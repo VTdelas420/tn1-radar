@@ -2,6 +2,27 @@
 
 Registro das decisões tomadas, com o motivo. A mais recente fica em cima.
 
+## 22/12/2026: a TN1 é uma gravadora, e o app acompanha a mídia física
+
+- **A TN1 é uma gravadora que lança projetos em mídia física.** O disco é o foco principal: a arte trazida para o real. Mais para a frente, abre as portas para outros artistas lançarem os projetos físicos deles pela TN1.
+- **O app tem quatro partes:**
+  1. **Scanner:** quem tem o CD escaneia o código e abre os extras do projeto: informações, vídeos e coisas sobre o artista.
+  2. **Lojinha:** comprar o CD pelo app. *Motivo:* hoje, para comprar o CD de um artista underground, a pessoa manda mensagem no Instagram, espera 2 ou 3 dias e perde a vontade.
+  3. **Mapa, o jornal do coletivo:** a curadoria do que acontece na cena local, com artistas, lançamentos, eventos e os projetos físicos.
+  4. **Perfil:** os CDs que a pessoa já tem, com as informações, os vídeos e, se o artista quiser, a música.
+- **O mapa não é aberto: só o coletivo publica nele.** *Motivo:* criar uma experiência ligada ao físico, em vez de um lugar onde qualquer um posta qualquer coisa. Substitui "o mapa é aberto a qualquer artista" (19/11) e "qualquer conta com perfil cadastra eventos" (07/11).
+- **O artista decide se a música do disco toca no app ou não.** Substitui "ouvir é de graça" como regra geral (18/11).
+- **A lojinha entra no foco do app.** Substitui "venda pela internet, mais tarde".
+
+### Em aberto (22/12)
+
+- **Cobrar para divulgar evento no mapa** (exemplo dado: R$ 100). É uma ideia de receita, ainda sem preço nem regra. Muda o princípio "ninguém compra destaque". Proposta: o evento pago também passa pela curadoria, aparece marcado como divulgação paga e ocupa o mesmo espaço dos outros.
+- **Como a TN1 ganha com a venda do CD.** Até aqui valia "o TN1 não fica com parte da venda"; como gravadora e loja, isso precisa ser combinado com os artistas.
+- **Quem envia o CD comprado** (a TN1 ou o artista), o frete e a retirada em mãos.
+- **Quem não tem o CD ouve alguma coisa?** Por exemplo, um trecho antes de comprar.
+- **A edição do mês** (prêmio, voto, sorteio, audição) foi pensada para um mapa aberto. Continua, muda ou sai?
+- **"Um lançamento ativo por artista"** continua valendo com a curadoria?
+
 ## 20/11/2026: o app volta a ser o radar, com o CD dentro
 
 - **O app de demonstração volta a ser o TN1 Radar** (mapa, avaliações, perfil e publicar lançamentos), com a área "Escanear CD". *Motivo:* ter algo para mostrar nas conversas e pesquisas com os artistas enquanto as ideias são analisadas.

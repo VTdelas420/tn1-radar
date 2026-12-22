@@ -1,5 +1,7 @@
 # Estado atual do app (20/11/2026)
 
+> **A direção mudou em 22/12/2026** (ver `decisoes.md`). Este documento descreve o que está programado hoje, que ainda segue a ideia anterior: qualquer artista publica no mapa e qualquer conta cadastra eventos. Ainda não existem a lojinha, os vídeos e extras do disco, nem a publicação só pelo coletivo.
+
 Código no GitHub: `VTdelas420/tn1-radar`, branch `feat/regiao-df-entorno`.
 Demonstração: https://tn1-app.web.app (sem banco: o que se publica fica só no navegador da pessoa).
 
