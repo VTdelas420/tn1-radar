@@ -2,6 +2,20 @@
 
 Registro das decisões tomadas, com o motivo. A mais recente fica em cima.
 
+## 22/12/2026 (telas novas)
+
+- **O app não toca mais música.** Cada disco leva para o Spotify. *Motivo:* as pessoas já ouvem lá, e o artista ganha a audição. Substitui "o artista decide se a música do disco toca no app". Um trecho curto continua possível.
+- **Telas refeitas do zero, inspiradas no [untitled]:** fundo branco, capas grandes e poucos botões. *Motivo:* o app precisa ser limpo, focado e objetivo, com os discos logo na entrada.
+- **O menu é Loja, Meus discos e Mapa.** Escanear fica sempre no topo. O mapa é secundário e perde os filtros e os controles extras.
+- **Saem os "Salvos" e todos os discos e eventos de exemplo.** Só aparece o que é real.
+
+## 22/12/2026 (limpeza do app)
+
+- **As avaliações saem do app:** notas, comentários e a aba da estrela. O Top 5 também sai. *Motivo:* o app é apoio ao disco, e nota vira ranking.
+- **O app abre na Loja**, com o menu Loja, Escanear, Mapa e Perfil. A Loja é só vitrine até a venda ser combinada.
+- **Só a equipe publica** música e eventos, na tela e nas regras do banco.
+- **"Biblioteca" vira "Meus discos":** só entra o CD que a pessoa escaneou. Para o resto existe "Salvar".
+
 ## 22/12/2026 (mais tarde): primeiro para nós, e o digital como apoio do físico
 
 - **2027 é para os artistas do coletivo.** A TN1 lança os projetos que já estão em produção, com investimento dos próprios artistas. *Motivo:* nós somos artistas, e a TN1 é primeiro para a gente; não é um serviço para os outros.

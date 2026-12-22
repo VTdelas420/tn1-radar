@@ -42,43 +42,43 @@ export const EventDetailModal: React.FC<EventDetailModalProps> = ({ event, onClo
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-start justify-center p-3 sm:p-4 overflow-y-auto bg-black/85 backdrop-blur-md animate-in fade-in duration-200">
+    <div className="fixed inset-0 z-50 flex items-start justify-center p-3 sm:p-4 overflow-y-auto bg-black/30 animate-in fade-in duration-200">
       <div
         role="dialog"
         aria-modal="true"
         aria-label={event.title}
-        className="relative w-full max-w-lg bg-zinc-950 border border-zinc-800 rounded-2xl shadow-2xl overflow-hidden my-auto"
+        className="relative w-full max-w-lg bg-white border border-neutral-200 rounded-3xl shadow-xl overflow-hidden my-auto"
       >
         <button
           onClick={onClose}
-          className="absolute top-2 right-2 z-10 min-w-[44px] min-h-[44px] flex items-center justify-center rounded-xl bg-black/70 text-zinc-300 hover:text-white"
+          className="absolute top-2 right-2 z-10 min-w-[44px] min-h-[44px] flex items-center justify-center rounded-2xl bg-white/90 text-neutral-700 hover:text-neutral-900"
           aria-label="Fechar"
         >
           <X className="w-5 h-5" />
         </button>
 
         {event.flyerUrl ? (
-          <img src={event.flyerUrl} alt={`Flyer de ${event.title}`} className="w-full max-h-[50vh] object-contain bg-black" />
+          <img src={event.flyerUrl} alt={`Flyer de ${event.title}`} className="w-full max-h-[50vh] object-contain bg-neutral-950" />
         ) : (
           <div
             aria-hidden="true"
-            className="h-32 bg-black flex items-center justify-center"
+            className="h-32 bg-neutral-950 flex items-center justify-center"
             dangerouslySetInnerHTML={{ __html: pinMarkup(event.id, 'idle', 40, 56, 'event') }}
           />
         )}
 
         <div className="p-5 space-y-4">
           <div>
-            <p className={`text-xs font-semibold ${happening ? 'text-white' : 'text-athos-300'}`}>
+            <p className={`text-xs font-semibold ${happening ? 'text-neutral-900' : 'text-athos-600'}`}>
               {happening ? 'Acontecendo agora' : event.genre}
             </p>
-            <h2 className="text-xl font-bold text-white mt-1">{event.title}</h2>
-            <p className="text-sm text-zinc-400 mt-0.5">
+            <h2 className="text-xl font-bold text-neutral-900 mt-1">{event.title}</h2>
+            <p className="text-sm text-neutral-500 mt-0.5">
               Organização:{' '}
               {onOpenOrganizer ? (
                 <button
                   onClick={onOpenOrganizer}
-                  className="text-zinc-200 underline decoration-athos-500/60 underline-offset-4 hover:text-athos-300"
+                  className="text-neutral-900 underline decoration-athos-500/60 underline-offset-4 hover:text-athos-600"
                 >
                   {event.organizerName}
                 </button>
@@ -88,75 +88,75 @@ export const EventDetailModal: React.FC<EventDetailModalProps> = ({ event, onClo
             </p>
           </div>
 
-          <ul className="space-y-2.5 text-sm text-zinc-200">
+          <ul className="space-y-2.5 text-sm text-neutral-900">
             <li className="flex gap-2.5">
-              <CalendarDays className="w-4 h-4 mt-0.5 text-athos-400 shrink-0" />
+              <CalendarDays className="w-4 h-4 mt-0.5 text-athos-600 shrink-0" />
               <span>{eventWhen(event)}</span>
             </li>
             <li className="flex gap-2.5">
-              <MapPin className="w-4 h-4 mt-0.5 text-athos-400 shrink-0" />
+              <MapPin className="w-4 h-4 mt-0.5 text-athos-600 shrink-0" />
               <span>
                 {event.venueName}
                 {event.address ? `, ${event.address}` : ''}, {event.city} ({event.state})
               </span>
             </li>
             <li className="flex gap-2.5">
-              <Ticket className="w-4 h-4 mt-0.5 text-athos-400 shrink-0" />
-              <span className={event.entry === 'free' ? 'text-athos-300 font-semibold' : 'text-zinc-100 font-semibold'}>
+              <Ticket className="w-4 h-4 mt-0.5 text-athos-600 shrink-0" />
+              <span className={event.entry === 'free' ? 'text-athos-600 font-semibold' : 'text-neutral-900 font-semibold'}>
                 {event.entry === 'free' ? 'Entrada gratuita' : event.priceText || 'Entrada paga'}
               </span>
             </li>
             {event.lineup && (
               <li className="flex gap-2.5">
-                <Users className="w-4 h-4 mt-0.5 text-athos-400 shrink-0" />
+                <Users className="w-4 h-4 mt-0.5 text-athos-600 shrink-0" />
                 <span>{event.lineup}</span>
               </li>
             )}
           </ul>
 
-          {event.description && <p className="text-sm text-zinc-300 whitespace-pre-line">{event.description}</p>}
+          {event.description && <p className="text-sm text-neutral-700 whitespace-pre-line">{event.description}</p>}
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
             <a
               href={directionsUrl(event)}
               target="_blank"
               rel="noreferrer"
-              className="min-h-[44px] flex items-center justify-center gap-2 px-3 bg-zinc-900 hover:bg-zinc-800 text-zinc-100 text-sm font-semibold rounded-xl border border-zinc-800"
+              className="min-h-[44px] flex items-center justify-center gap-2 px-3 bg-neutral-100 hover:bg-neutral-200 text-neutral-900 text-sm font-semibold rounded-2xl border border-neutral-200"
             >
-              <MapPin className="w-4 h-4 text-athos-400" /> Como chegar
+              <MapPin className="w-4 h-4 text-athos-600" /> Como chegar
             </a>
             {isWebLink(event.ticketUrl) ? (
               <a
                 href={event.ticketUrl}
                 target="_blank"
                 rel="noreferrer nofollow"
-                className="min-h-[44px] flex items-center justify-center gap-2 px-3 bg-athos-600 hover:bg-athos-500 text-white text-sm font-bold rounded-xl"
+                className="min-h-[44px] flex items-center justify-center gap-2 px-3 bg-neutral-900 hover:bg-neutral-700 text-white text-sm font-bold rounded-2xl"
               >
                 <ExternalLink className="w-4 h-4" /> {event.entry === 'paid' ? 'Comprar ingresso' : 'Fazer inscrição'}
               </a>
             ) : (
               <button
                 onClick={onClose}
-                className="min-h-[44px] px-3 bg-athos-600 hover:bg-athos-500 text-white text-sm font-bold rounded-xl"
+                className="min-h-[44px] px-3 bg-neutral-900 hover:bg-neutral-700 text-white text-sm font-bold rounded-2xl"
               >
-                Voltar ao mapa
+                Fechar
               </button>
             )}
           </div>
 
-          <div className="pt-3 border-t border-zinc-800">
+          <div className="pt-3 border-t border-neutral-200">
             {!reportOpen ? (
               <button
                 onClick={() => requireAccount('report', () => setReportOpen(true))}
-                className="min-h-[44px] px-2 text-xs font-semibold text-zinc-400 hover:text-red-200 flex items-center gap-2"
+                className="min-h-[44px] px-2 text-xs font-semibold text-neutral-500 hover:text-red-700 flex items-center gap-2"
               >
                 <Flag className="w-4 h-4" /> Denunciar este evento
               </button>
             ) : reportState === 'sent' ? (
-              <p role="status" className="text-sm text-zinc-300">Denúncia enviada. A moderação vai olhar.</p>
+              <p role="status" className="text-sm text-neutral-700">Denúncia enviada. A moderação vai olhar.</p>
             ) : (
               <form onSubmit={sendReport} className="space-y-2">
-                <label htmlFor="ev-report" className="block text-xs font-semibold text-zinc-300">
+                <label htmlFor="ev-report" className="block text-xs font-semibold text-neutral-700">
                   O que há de errado com este evento?
                 </label>
                 <textarea
@@ -165,17 +165,17 @@ export const EventDetailModal: React.FC<EventDetailModalProps> = ({ event, onClo
                   value={reason}
                   onChange={(e) => setReason(e.target.value)}
                   maxLength={1000}
-                  className="w-full px-3.5 py-2 bg-zinc-900 border border-zinc-800 rounded-xl text-white text-sm focus:outline-none focus:border-athos-500"
+                  className="w-full px-3.5 py-2 bg-neutral-100 border border-neutral-200 rounded-2xl text-neutral-900 text-sm focus:outline-none focus:border-neutral-900"
                 />
-                {reportState === 'error' && <p className="text-xs text-red-300">Não deu para enviar. Tente de novo.</p>}
+                {reportState === 'error' && <p className="text-xs text-red-700">Não deu para enviar. Tente de novo.</p>}
                 <div className="flex justify-end gap-2">
-                  <button type="button" onClick={() => setReportOpen(false)} className="min-h-[44px] px-3 text-xs text-zinc-400 hover:text-white">
+                  <button type="button" onClick={() => setReportOpen(false)} className="min-h-[44px] px-3 text-xs text-neutral-500 hover:text-neutral-900">
                     Cancelar
                   </button>
                   <button
                     type="submit"
                     disabled={reason.trim().length < 5 || reportState === 'sending'}
-                    className="min-h-[44px] px-4 rounded-xl bg-red-900/60 hover:bg-red-800/70 text-red-100 text-xs font-bold disabled:opacity-50"
+                    className="min-h-[44px] px-4 rounded-2xl bg-red-50 hover:bg-red-50 text-red-700 text-xs font-bold disabled:opacity-50"
                   >
                     {reportState === 'sending' ? 'Enviando…' : 'Enviar denúncia'}
                   </button>

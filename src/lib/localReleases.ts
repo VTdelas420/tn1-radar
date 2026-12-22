@@ -3,7 +3,7 @@ import type { ReleaseFiles } from './persistence';
 
 /**
  * Releases published without the database (demo build or no Firebase keys),
- * kept in this browser with their cover and audio files so they survive a
+ * kept in this browser with their cover so they survive a
  * reload. Each one keeps its own map status; resolveActiveReleases picks the
  * newest active release per artist when they are loaded.
  */
@@ -12,8 +12,6 @@ interface StoredRelease {
   id: string;
   project: MusicProject;
   cover?: Blob;
-  /** Same order as project.tracks */
-  tracks: (Blob | undefined)[];
 }
 
 const DB_NAME = 'tn1-radar-local';
@@ -38,17 +36,15 @@ function openDb(): Promise<IDBDatabase> {
 
 const isBlobUrl = (url?: string) => Boolean(url?.startsWith('blob:'));
 
-/** Saves a release and its files. Temporary blob: addresses are dropped; the files are kept instead. */
+/** Saves a release and its cover. The temporary blob: address is dropped; the file is kept instead. */
 export async function saveLocalRelease(project: MusicProject, files: ReleaseFiles): Promise<void> {
   const stored: StoredRelease = {
     id: project.id,
     project: {
       ...project,
       coverArt: isBlobUrl(project.coverArt) ? '' : project.coverArt,
-      tracks: project.tracks.map((t) => (isBlobUrl(t.audioUrl) ? { ...t, audioUrl: undefined } : t)),
     },
     cover: files.cover,
-    tracks: project.tracks.map((_, i) => files.tracks[i]),
   };
   const db = await openDb();
   const tx = db.transaction(RELEASES, 'readwrite');
@@ -59,7 +55,7 @@ export async function saveLocalRelease(project: MusicProject, files: ReleaseFile
   });
 }
 
-/** Releases published in this browser, with fresh addresses for their files. */
+/** Releases published in this browser, with a fresh address for their covers. */
 export async function loadLocalReleases(): Promise<MusicProject[]> {
   const db = await openDb();
   const req = db.transaction(RELEASES).objectStore(RELEASES).getAll();
@@ -71,10 +67,6 @@ export async function loadLocalReleases(): Promise<MusicProject[]> {
     .map((s) => ({
       ...s.project,
       coverArt: s.cover ? URL.createObjectURL(s.cover) : s.project.coverArt,
-      tracks: s.project.tracks.map((t, i) => {
-        const file = s.tracks[i];
-        return file ? { ...t, audioUrl: URL.createObjectURL(file) } : t;
-      }),
     }))
     .sort((a, b) => (b.createdAt ?? 0) - (a.createdAt ?? 0));
 }

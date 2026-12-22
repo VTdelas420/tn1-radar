@@ -70,9 +70,9 @@ service cloud.firestore {
         && webLinkOrAbsent(d, 'flyerUrl')
         && inRegion(d);
     }
-    // The owner edits their own item: same owner, still valid, cannot un-hide it
+    // The owner (still on the team) edits their own item: same owner, still valid, cannot un-hide it
     function ownerEdit() {
-      return signedIn() && resource.data.ownerUid == request.auth.uid
+      return isAdmin() && resource.data.ownerUid == request.auth.uid
         && request.resource.data.ownerUid == resource.data.ownerUid
         && request.resource.data.get('hidden', false) == resource.data.get('hidden', false);
     }
@@ -101,7 +101,7 @@ service cloud.firestore {
       allow write: if false;
     }
 
-    // ---- releases ----
+    // ---- releases: only the TN1 team (admins) publishes ----
     // One active release per artist: activeReleases/{uid}.projectId names it.
     // A release can only be created or made 'active' when, after the same write,
     // the artist's pointer names it; the pointer can only move once the release it
@@ -115,7 +115,7 @@ service cloud.firestore {
 
     match /projects/{projectId} {
       allow read: if true;
-      allow create: if isArtist()
+      allow create: if isAdmin() && isArtist()
         && request.resource.data.ownerUid == request.auth.uid
         && !('hidden' in request.resource.data)
         && request.resource.data.mapStatus == 'active'
@@ -136,7 +136,7 @@ service cloud.firestore {
     // ---- activeReleases/{uid}: the artist's one release on the map ----
     match /activeReleases/{uid} {
       allow read: if true;
-      allow create, update: if isArtist() && request.auth.uid == uid
+      allow create, update: if isAdmin() && isArtist() && request.auth.uid == uid
         && request.resource.data.keys().hasOnly(['projectId', 'updatedAt'])
         && request.resource.data.projectId is string
         // it names a release of this artist that is active after this write
@@ -150,29 +150,10 @@ service cloud.firestore {
       allow delete: if false;
     }
 
-    // ---- reviews: any account with a profile ----
-    match /reviews/{reviewId} {
-      allow read: if true;
-      allow create: if hasProfile()
-        && request.resource.data.ownerUid == request.auth.uid
-        && request.resource.data.userId == request.auth.uid
-        && !('hidden' in request.resource.data)
-        && request.resource.data.rating is number
-        && request.resource.data.rating >= 1
-        && request.resource.data.rating <= 5
-        && request.resource.data.reviewText is string
-        && request.resource.data.reviewText.size() <= 5000;
-      allow update: if (signedIn() && resource.data.ownerUid == request.auth.uid
-          && request.resource.data.ownerUid == resource.data.ownerUid
-          && request.resource.data.get('hidden', false) == resource.data.get('hidden', false))
-        || (isAdmin() && onlyHiding());
-      allow delete: if signedIn() && resource.data.ownerUid == request.auth.uid;
-    }
-
-    // ---- events: any account with a profile can post one inside DF + Entorno ----
+    // ---- events: only the TN1 team posts them, inside DF + Entorno ----
     match /events/{eventId} {
       allow read: if true;
-      allow create: if hasProfile()
+      allow create: if isAdmin()
         && request.resource.data.ownerUid == request.auth.uid
         && !('hidden' in request.resource.data)
         // a one-off event cannot be in the past; a repeating one has more editions ahead
@@ -188,7 +169,7 @@ service cloud.firestore {
     match /reports/{reportId} {
       allow create: if signedIn()
         && request.resource.data.reporterUid == request.auth.uid
-        && request.resource.data.targetType in ['project', 'review', 'event']
+        && request.resource.data.targetType in ['project', 'event']
         && request.resource.data.targetId is string
         && request.resource.data.reason is string
         && request.resource.data.reason.size() <= 1000;

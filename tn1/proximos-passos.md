@@ -7,27 +7,27 @@ Atualizado em 22/12/2026, com a TN1 como gravadora e o app em volta do disco (ve
 ## 1. A base
 
 1. **Ligar o banco real:** login com Google e e-mail, regras publicadas e administrador. O código já existe.
-2. **Guardar arquivos:** decidir entre o plano pago do Firebase (com cota grátis) e o Cloudinary (grátis) para capas, áudios e vídeos. Vídeo pesa mais; uma saída é usar links do YouTube.
+2. **Guardar arquivos:** decidir entre o plano pago do Firebase (com cota grátis) e o Cloudinary (grátis) para capas e vídeos. Vídeo pesa mais; uma saída é usar links do YouTube.
 3. **Conta da equipe:** só o coletivo publica projetos, artistas e eventos.
 
 ## 2. O disco e o scanner
 
 4. ~~**Código por cópia, com QR code e lista para a gráfica.**~~ Pronto, guardando no navegador.
 5. **Resgate no servidor,** numa operação só, para o mesmo código não valer duas vezes.
-6. **Página do disco com extras:** informações do projeto, vídeos e sobre o artista. O artista escolhe se a música toca no app.
+6. **Página do disco com extras:** link do Spotify, texto, vídeos e sobre o artista. A tela está pronta; falta o material e a parte de vídeos.
 7. **Os discos na conta da pessoa,** para aparecerem em qualquer celular.
 8. **Combinar com a gráfica** onde o código vai e se fica escondido até a compra. Definir antes o endereço público do app (`VITE_PUBLIC_URL`), que vai dentro do QR code.
 
 ## 3. A lojinha
 
 9. **Decidir as regras:** quem envia, frete e retirada em mãos. A divisão da venda pode esperar (ponto de partida: 5% para o app).
-10. **Vitrine:** os discos à venda, com preço e estoque.
+10. **Vitrine:** pronta com os discos; faltam preço e estoque.
 11. **Pagamento** por um intermediário (Mercado Pago, Stripe ou similar), que confirma a compra e cobra uma taxa por venda.
 12. **Pedidos:** a equipe vê o que foi vendido e o que falta enviar.
 
 ## 4. O mapa, jornal do coletivo
 
-13. **Trocar o mapa aberto pela curadoria:** tirar a publicação livre e deixar só a equipe publicar (telas e regras do banco).
+13. ~~**Trocar o mapa aberto pela curadoria.**~~ Pronto em 22/12: só a equipe publica. Falta publicar as regras no banco real.
 14. **Projetos físicos e artes da região no mapa,** com link para a lojinha quando houver CD.
 15. **Divulgação paga,** com o mesmo espaço dos outros, depois de decidir como avisar que é paga.
 

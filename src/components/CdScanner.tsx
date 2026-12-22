@@ -87,14 +87,14 @@ export function CdScanner({ onResult }: { onResult: (text: string) => void }) {
   return (
     <div className="space-y-3">
       {error ? (
-        <div className="aspect-square w-full rounded-2xl border border-zinc-800 bg-zinc-900/60 flex flex-col items-center justify-center gap-3 p-6 text-center">
-          <Camera className="w-8 h-8 text-zinc-500" aria-hidden />
-          <p className="text-sm text-zinc-400">{error}</p>
+        <div className="aspect-square w-full rounded-3xl border border-neutral-200 bg-neutral-100 flex flex-col items-center justify-center gap-3 p-6 text-center">
+          <Camera className="w-8 h-8 text-neutral-500" aria-hidden />
+          <p className="text-sm text-neutral-500">{error}</p>
         </div>
       ) : (
-        <div className="relative aspect-square w-full overflow-hidden rounded-2xl border border-zinc-800 bg-black">
+        <div className="relative aspect-square w-full overflow-hidden rounded-3xl border border-neutral-200 bg-neutral-950">
           <video ref={videoRef} className="absolute inset-0 h-full w-full object-cover" playsInline muted />
-          <div className="absolute inset-[18%] rounded-xl border-2 border-athos-400/80" aria-hidden />
+          <div className="absolute inset-[18%] rounded-2xl border-2 border-neutral-900" aria-hidden />
           <p className="absolute bottom-3 inset-x-0 text-center text-xs text-white/80">Aponte para o QR code do CD</p>
         </div>
       )}
@@ -113,11 +113,11 @@ export function CdScanner({ onResult }: { onResult: (text: string) => void }) {
       <button
         type="button"
         onClick={() => fileRef.current?.click()}
-        className="w-full min-h-[44px] flex items-center justify-center gap-2 rounded-xl border border-zinc-700 bg-zinc-900 px-4 text-sm font-semibold text-zinc-100 hover:border-athos-500"
+        className="w-full min-h-[44px] flex items-center justify-center gap-2 rounded-2xl border border-neutral-300 bg-neutral-100 px-4 text-sm font-semibold text-neutral-900 hover:border-neutral-900"
       >
-        <ImageUp className="w-4 h-4 text-athos-400" aria-hidden /> Ler de uma foto
+        <ImageUp className="w-4 h-4 text-athos-600" aria-hidden /> Ler de uma foto
       </button>
-      {photoError && <p className="text-xs text-amber-300 text-center">Não achei um QR code nessa foto. Tente mais perto e com luz.</p>}
+      {photoError && <p className="text-xs text-amber-800 text-center">Não achei um QR code nessa foto. Tente mais perto e com luz.</p>}
     </div>
   );
 }

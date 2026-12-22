@@ -18,8 +18,8 @@ const MAX_FLYER_MB = 10;
 const HOUR = 3_600_000;
 
 const inputClass =
-  'w-full min-h-[44px] px-3.5 py-2 bg-zinc-900 border border-zinc-800 rounded-xl text-white text-sm placeholder-zinc-500 focus:outline-none focus:border-athos-500';
-const labelClass = 'block text-xs font-semibold text-zinc-300 mb-1.5';
+  'w-full min-h-[44px] px-3.5 py-2 bg-neutral-100 border border-neutral-200 rounded-2xl text-neutral-900 text-sm placeholder-neutral-400 focus:outline-none focus:border-neutral-900';
+const labelClass = 'block text-xs font-semibold text-neutral-700 mb-1.5';
 
 function todayIso() {
   const d = new Date();
@@ -164,23 +164,23 @@ export const NewEventModal: React.FC<NewEventModalProps> = ({ organizer, onClose
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-start justify-center p-3 sm:p-4 overflow-y-auto bg-black/85 backdrop-blur-md animate-in fade-in duration-200">
+    <div className="fixed inset-0 z-50 flex items-start justify-center p-3 sm:p-4 overflow-y-auto bg-black/30 animate-in fade-in duration-200">
       <div
         role="dialog"
         aria-modal="true"
         aria-label={initial ? 'Editar evento' : 'Novo evento'}
-        className="relative w-full max-w-2xl bg-zinc-950 border border-zinc-800 rounded-2xl shadow-2xl overflow-hidden my-auto"
+        className="relative w-full max-w-2xl bg-white border border-neutral-200 rounded-3xl shadow-xl overflow-hidden my-auto"
       >
-        <div className="p-4 sm:p-5 border-b border-zinc-800 bg-black/60 flex items-center justify-between gap-2">
+        <div className="p-4 sm:p-5 border-b border-neutral-200 flex items-center justify-between gap-2">
           <div className="min-w-0">
-            <h3 className="text-base font-bold text-white">{initial ? 'Editar evento' : 'Novo evento no mapa'}</h3>
-            <p className="text-xs text-zinc-400">
+            <h3 className="text-base font-bold text-neutral-900">{initial ? 'Editar evento' : 'Novo evento no mapa'}</h3>
+            <p className="text-xs text-neutral-500">
               Batalha, baile, show ou sarau acontecendo no {REGION_NAME}. Ele aparece como um triângulo até acabar.
             </p>
           </div>
           <button
             onClick={onClose}
-            className="min-w-[44px] min-h-[44px] shrink-0 flex items-center justify-center rounded-xl text-zinc-400 hover:text-white hover:bg-zinc-900 transition-colors"
+            className="min-w-[44px] min-h-[44px] shrink-0 flex items-center justify-center rounded-2xl text-neutral-500 hover:text-neutral-900 hover:bg-neutral-100 transition-colors"
             aria-label="Fechar"
           >
             <X className="w-5 h-5" />
@@ -223,7 +223,7 @@ export const NewEventModal: React.FC<NewEventModalProps> = ({ organizer, onClose
                 <input id="ev-end" type="time" className={inputClass} value={endTime} onChange={(e) => setEndTime(e.target.value)} />
               </div>
             </div>
-            {endsNextDay && <p className="-mt-3 text-[11px] text-zinc-400">Termina no dia seguinte.</p>}
+            {endsNextDay && <p className="-mt-3 text-xs text-neutral-500">Termina no dia seguinte.</p>}
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
@@ -247,13 +247,13 @@ export const NewEventModal: React.FC<NewEventModalProps> = ({ organizer, onClose
               )}
             </div>
             {recurrence !== 'none' && Number.isFinite(times.startsAt) && (
-              <p className="-mt-3 text-[11px] text-zinc-400">
+              <p className="-mt-3 text-xs text-neutral-500">
                 {recurrenceText({ startsAt: times.startsAt, recurrence } as CityEvent)}
                 {repeatUntil ? ', até a data escolhida.' : ', sem data para acabar. Você pode apagar quando parar.'}
               </p>
             )}
 
-            <div className="space-y-4 pt-4 border-t border-zinc-800">
+            <div className="space-y-4 pt-4 border-t border-neutral-200">
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
                   <label htmlFor="ev-venue" className={labelClass}>Nome do lugar *</label>
@@ -289,7 +289,7 @@ export const NewEventModal: React.FC<NewEventModalProps> = ({ organizer, onClose
               />
             </div>
 
-            <div className="space-y-3 pt-4 border-t border-zinc-800">
+            <div className="space-y-3 pt-4 border-t border-neutral-200">
               <span className={labelClass}>Entrada *</span>
               <div role="radiogroup" aria-label="Entrada" className="grid grid-cols-2 gap-2">
                 {([
@@ -302,8 +302,8 @@ export const NewEventModal: React.FC<NewEventModalProps> = ({ organizer, onClose
                     role="radio"
                     aria-checked={entry === value}
                     onClick={() => setEntry(value)}
-                    className={`min-h-[44px] rounded-xl border text-sm font-semibold transition-colors ${
-                      entry === value ? 'bg-athos-600 border-athos-500 text-white' : 'bg-zinc-900 border-zinc-800 text-zinc-300 hover:text-white'
+                    className={`min-h-[44px] rounded-2xl border text-sm font-semibold transition-colors ${
+                      entry === value ? 'bg-neutral-900 border-neutral-900 text-white' : 'bg-neutral-100 border-neutral-200 text-neutral-700 hover:text-neutral-900'
                     }`}
                   >
                     {label}
@@ -322,7 +322,7 @@ export const NewEventModal: React.FC<NewEventModalProps> = ({ organizer, onClose
               </div>
             </div>
 
-            <div className="space-y-4 pt-4 border-t border-zinc-800">
+            <div className="space-y-4 pt-4 border-t border-neutral-200">
               <div>
                 <label htmlFor="ev-lineup" className={labelClass}>Quem vai se apresentar</label>
                 <input id="ev-lineup" className={inputClass} value={lineup} onChange={(e) => setLineup(e.target.value)} maxLength={300} placeholder="MCs, DJs, bandas" />
@@ -335,20 +335,20 @@ export const NewEventModal: React.FC<NewEventModalProps> = ({ organizer, onClose
                 <span className={labelClass}>Flyer</span>
                 {flyerPreview ? (
                   <div className="flex items-center gap-3">
-                    <img src={flyerPreview} alt="Flyer escolhido" className="w-24 h-24 rounded-xl object-cover border border-zinc-800" />
+                    <img src={flyerPreview} alt="Flyer escolhido" className="w-24 h-24 rounded-2xl object-cover border border-neutral-200" />
                     <button
                       type="button"
                       onClick={() => {
                         setFlyer(null);
                         setFlyerPreview(null);
                       }}
-                      className="min-h-[44px] px-3 rounded-xl text-sm text-zinc-300 hover:text-white hover:bg-zinc-900 flex items-center gap-2"
+                      className="min-h-[44px] px-3 rounded-2xl text-sm text-neutral-700 hover:text-neutral-900 hover:bg-neutral-100 flex items-center gap-2"
                     >
                       <Trash2 className="w-4 h-4" /> Tirar flyer
                     </button>
                   </div>
                 ) : (
-                  <label className="min-h-[44px] px-4 rounded-xl border border-dashed border-zinc-700 hover:border-athos-500 text-sm text-zinc-300 hover:text-white flex items-center justify-center gap-2 cursor-pointer">
+                  <label className="min-h-[44px] px-4 rounded-2xl border border-dashed border-neutral-300 hover:border-neutral-900 text-sm text-neutral-700 hover:text-neutral-900 flex items-center justify-center gap-2 cursor-pointer">
                     <ImagePlus className="w-4 h-4" /> Escolher imagem (até {MAX_FLYER_MB} MB)
                     <input type="file" accept="image/*" className="sr-only" onChange={(e) => pickFlyer(e.target.files?.[0])} />
                   </label>
@@ -357,22 +357,22 @@ export const NewEventModal: React.FC<NewEventModalProps> = ({ organizer, onClose
             </div>
 
             {error && (
-              <p role="alert" className="text-sm text-red-300 bg-red-950/40 border border-red-500/40 rounded-xl px-3 py-2">
+              <p role="alert" className="text-sm text-red-700 bg-red-50 border border-red-200 rounded-2xl px-3 py-2">
                 {error}
               </p>
             )}
           </div>
 
-          <div className="p-3 sm:p-4 sm:px-6 bg-zinc-950 border-t border-zinc-800 flex flex-col sm:flex-row sm:items-center justify-between gap-2 sm:gap-3 shrink-0">
-            <span className="text-xs text-zinc-400 flex items-center gap-1.5 min-w-0">
-              <MapPin className="w-3.5 h-3.5 text-athos-400 shrink-0" />
+          <div className="p-3 sm:p-4 sm:px-6 bg-white border-t border-neutral-200 flex flex-col sm:flex-row sm:items-center justify-between gap-2 sm:gap-3 shrink-0">
+            <span className="text-xs text-neutral-500 flex items-center gap-1.5 min-w-0">
+              <MapPin className="w-3.5 h-3.5 text-athos-600 shrink-0" />
               <span className="truncate">Local: {placeName} ({placeUf})</span>
             </span>
             <div className="flex items-center justify-end gap-2 sm:gap-3">
-              <button type="button" onClick={onClose} className="min-h-[44px] px-4 py-2 text-xs font-medium text-zinc-400 hover:text-white">
+              <button type="button" onClick={onClose} className="min-h-[44px] px-4 py-2 text-xs font-medium text-neutral-500 hover:text-neutral-900">
                 Cancelar
               </button>
-              <button type="submit" className="flex-1 sm:flex-none min-h-[44px] px-4 sm:px-6 py-2.5 bg-athos-600 hover:bg-athos-500 text-white font-bold text-xs sm:text-sm rounded-xl active:scale-95">
+              <button type="submit" className="flex-1 sm:flex-none min-h-[44px] px-4 sm:px-6 py-2.5 bg-neutral-900 hover:bg-neutral-700 text-white font-bold text-xs sm:text-sm rounded-2xl active:scale-95">
                 {initial ? 'Salvar alterações' : 'Publicar evento'}
               </button>
             </div>

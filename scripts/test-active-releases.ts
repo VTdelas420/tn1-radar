@@ -40,7 +40,21 @@ function client(name: string) {
   return { app, auth, db };
 }
 
-async function newArtist(name: string) {
+const ADMIN_API = 'http://127.0.0.1:8080/v1/projects/tn1-app/databases/(default)/documents';
+// "Bearer owner" is the emulator's admin access: it only works locally
+const OWNER = { Authorization: 'Bearer owner' };
+
+/** Puts an account on the team, as done by hand in the Firebase console. */
+async function addToTeam(uid: string) {
+  const res = await fetch(`${ADMIN_API}/admins?documentId=${uid}`, {
+    method: 'POST',
+    headers: { ...OWNER, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ fields: {} }),
+  });
+  if (!res.ok) throw new Error(`addToTeam: ${res.status}`);
+}
+
+async function newArtist(name: string, onTeam = true) {
   const c = client(name);
   const email = `${name}-${randomBytes(4).toString('hex')}@teste.local`;
   const cred = await createUserWithEmailAndPassword(c.auth, email, randomBytes(12).toString('base64url'));
@@ -48,6 +62,7 @@ async function newArtist(name: string) {
   await setDoc(doc(c.db, 'users', uid), {
     uid, name, handle: `${name.toLowerCase()}_${randomBytes(2).toString('hex')}`, role: 'artist', city: 'Ceilândia', state: 'DF', createdAt: Date.now(),
   });
+  if (onTeam) await addToTeam(uid);
   return { ...c, uid };
 }
 
@@ -59,10 +74,9 @@ function release(uid: string, title: string): MusicProject & { ownerUid: string 
     title, slug: title, artistName: title, artistHandle: '@t', artistBio: '', releaseDate: '2026-11-10',
     genre: 'Rap', subgenre: '', city: 'Ceilândia', state: 'DF', country: 'Brasil',
     coordinates: { lat: -15.82, lng: -48.11 }, coverArt: 'https://example.com/capa.jpg', accentColor: '#1f4fd8',
-    pricingModel: 'free', priceBrl: 0, audioQuality: '24-bit / 96kHz Lossless FLAC', catalogNumber: 'T-1',
+    pricingModel: 'free', priceBrl: 0, catalogNumber: 'T-1',
     description: '', linerNotes: '', tags: [], versions: [],
-    tracks: [{ id: 't1', title: 'Faixa', durationSec: 120, audioUrl: 'https://example.com/faixa.mp3' }],
-    stats: { averageRating: 5, totalReviewsCount: 1 } as MusicProject['stats'], supporters: [], reviews: [],
+    tracks: [{ id: 't1', title: 'Faixa', durationSec: 120, trackNumber: 1 }],
     regionVerifiedAt: Date.now(), ownerUid: uid, createdAt: Date.now(), mapStatus: 'active',
   } as unknown as MusicProject & { ownerUid: string };
 }
@@ -73,6 +87,7 @@ const pointer = async (db: Firestore, uid: string) => (await getDoc(doc(db, 'act
 async function main() {
   const A = await newArtist('artistaA');
   const B = await newArtist('artistaB');
+  const C = await newArtist('artistaC', false); // artist account outside the team
 
   // 1. first release goes on the map
   const r1 = release(A.uid, 'Projeto A');
@@ -86,7 +101,7 @@ async function main() {
 
   // 3. archived release keeps everything (cover, tracks, audio, place)
   const old = (await getDoc(doc(A.db, 'projects', r1.id))).data() as MusicProject;
-  check('3. lançamento antigo continua completo e tocável', old.coverArt === r1.coverArt && old.tracks[0]?.audioUrl === r1.tracks[0].audioUrl && old.coordinates.lat === r1.coordinates.lat);
+  check('3. lançamento antigo continua completo', old.coverArt === r1.coverArt && old.tracks[0]?.title === r1.tracks[0].title && old.coordinates.lat === r1.coordinates.lat);
 
   // 4. another artist does not affect the first one
   const r3 = release(B.uid, 'Projeto do B');
@@ -118,12 +133,18 @@ async function main() {
   const evOk = await setDoc(doc(A.db, 'events', ev.id), ev).then(() => true, () => false);
   check('9. eventos continuam funcionando', evOk && (await getDoc(doc(B.db, 'events', ev.id))).exists());
 
+  // 10. only the team publishes
+  check('10a. artista fora da equipe não publica música', await rejected(commitActiveRelease(C.db, C.uid, release(C.uid, 'De fora'))));
+  check('10b. conta fora da equipe não cadastra evento', await rejected(setDoc(doc(C.db, 'events', `${ev.id}-c`), { ...ev, id: `${ev.id}-c`, ownerUid: C.uid })));
+  check('10c. ninguém se coloca na equipe sozinho', await rejected(setDoc(doc(C.db, 'admins', C.uid), { ok: true })));
+  check('10d. avaliações não são mais aceitas', await rejected(setDoc(doc(A.db, 'reviews', `test-${seq}`), { ownerUid: A.uid, userId: A.uid, rating: 5, reviewText: 'x' })));
+
   // 6. signed out: blocked
   await signOut(A.auth);
   check('6. sem conta não publica', await rejected(commitActiveRelease(A.db, A.uid, release(A.uid, 'Sem login'))));
 
-  await Promise.all([deleteApp(A.app), deleteApp(B.app)]);
-  await cleanUp([A.uid, B.uid]);
+  await Promise.all([deleteApp(A.app), deleteApp(B.app), deleteApp(C.app)]);
+  await cleanUp([A.uid, B.uid, C.uid]);
   const failed = results.filter((r) => !r.ok);
   for (const r of results.sort((a, b) => a.name.localeCompare(b.name, 'pt-BR', { numeric: true }))) {
     console.log(`${r.ok ? 'OK  ' : 'FALHOU'} ${r.name}${r.detail ? ` (${r.detail})` : ''}`);
@@ -137,8 +158,8 @@ async function main() {
  * admin access ("Bearer owner" only works on the local emulator).
  */
 async function cleanUp(uids: string[]) {
-  const base = 'http://127.0.0.1:8080/v1/projects/tn1-app/databases/(default)/documents';
-  const headers = { Authorization: 'Bearer owner' };
+  const base = ADMIN_API;
+  const headers = OWNER;
   const del = (path: string) => fetch(`${base}/${path}`, { method: 'DELETE', headers });
   for (const col of ['projects', 'events']) {
     const res = await fetch(`${base}/${col}?pageSize=500`, { headers });
@@ -147,7 +168,7 @@ async function cleanUp(uids: string[]) {
       docs.filter((d) => uids.includes(d.fields.ownerUid?.stringValue ?? '')).map((d) => del(`${col}/${d.name.split('/').pop()}`))
     );
   }
-  await Promise.all(uids.flatMap((uid) => [del(`activeReleases/${uid}`), del(`users/${uid}`)]));
+  await Promise.all(uids.flatMap((uid) => [del(`activeReleases/${uid}`), del(`users/${uid}`), del(`admins/${uid}`)]));
 }
 
 main().catch((err) => {

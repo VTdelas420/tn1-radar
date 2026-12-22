@@ -1,56 +1,11 @@
 import React, { useState, useMemo, useEffect, useRef, useCallback } from 'react';
 import { MusicProject } from '../types/music';
-import {
-  departureText,
-  directionsUrl,
-  eventSchedule,
-  eventWhen,
-  isEventHappening,
-  isEventVisible,
-  lineupNames,
-  upcomingOccurrences,
-  type CityEvent,
-} from '../types/events';
-
-// Colours of the lines that stop at an event's station (the line-up), like the metro lines
-const LINE_COLORS = ['bg-athos-500', 'bg-azulejo', 'bg-terra'];
-import {
-  MapPin,
-  Search,
-  Play,
-  Pause,
-  Star,
-  ArrowRight,
-  Plus,
-  Minus,
-  RotateCcw,
-  X,
-  Grid,
-  ChevronLeft,
-  ChevronRight,
-  Crosshair,
-  Maximize2,
-  Minimize2,
-  Compass,
-  Building2,
-  Layers,
-  CalendarDays,
-  User as UserIcon,
-  Disc3,
-  SlidersHorizontal,
-  ChevronUp,
-  ChevronDown,
-  Heart,
-  Library,
-  ExternalLink,
-  Clock,
-} from 'lucide-react';
+import { eventSchedule, isEventHappening, isEventVisible, type CityEvent } from '../types/events';
+import { CalendarDays, ChevronRight, Disc3, LocateFixed, MapPin, Minus, Plus, Search, User as UserIcon, X } from 'lucide-react';
 import L from 'leaflet';
-import { formatBrl } from '../utils/monetization';
-import { spreadOverlappingProjects, DF_ADMINISTRATIVE_REGIONS } from '../utils/releaseValidation';
-import { artistKey, isOnMap, newestFirst, publishedAt } from '../utils/activeReleases';
+import { DF_ADMINISTRATIVE_REGIONS, spreadOverlappingProjects } from '../utils/releaseValidation';
+import { isOnMap } from '../utils/activeReleases';
 import { searchMap, type SearchPlace, type SearchResult } from '../utils/mapSearch';
-import { NO_FILTERS, activeFilterCount, eventPasses, releasePasses, type MapFilters } from '../utils/mapFilters';
 import { GROUND_BOX, GROUND_PANE, pinGroundMarkup, pinMarkup } from '../utils/pin';
 import { createTacticalVectorLayer } from '../utils/tacticalVectorLayer';
 import {
@@ -58,8 +13,6 @@ import {
   REGION_CAMERA_BOUNDS,
   REGION_MIN_ZOOM,
   REGION_CENTER,
-  REGION_NAME,
-  ENTORNO_CITIES,
   REGION_LOCATIONS,
   findRegionLocation,
   isInRegion,
@@ -98,27 +51,16 @@ const DIM_POLY_STYLE = {
 
 interface RegionalMapSearchProps {
   projects: MusicProject[];
+  events: CityEvent[];
   onSelectProject: (project: MusicProject) => void;
-  onPlayProject: (project: MusicProject) => void;
-  currentProjectId?: string;
-  isPlaying: boolean;
-  focusedProjectId?: string | null;
-  onClearFocusedProject?: () => void;
-  /** Events happening in the city (inverted-triangle pins) */
-  events?: CityEvent[];
-  onOpenEvent?: (event: CityEvent) => void;
-  onOpenArtist?: (project: MusicProject) => void;
-  /** Expanded pin panel: play one track, support, library */
-  onPlayTrack?: (project: MusicProject, trackIndex: number) => void;
-  currentTrackIndex?: number;
-  onSupport?: (project: MusicProject) => void;
-  onToggleLibrary?: (projectId: string) => void;
-  libraryProjectIds?: string[];
-  focusedEventId?: string | null;
-  onClearFocusedEvent?: () => void;
+  onOpenEvent: (event: CityEvent) => void;
+  /** Pin to open as soon as the map shows (just published) */
+  focusedProjectId: string | null;
+  onClearFocusedProject: () => void;
+  focusedEventId: string | null;
+  onClearFocusedEvent: () => void;
 }
 
-type MapLayerFilter = 'all' | 'music' | 'events';
 
 const BRAZIL_STATES_METADATA: {
   sigla: string;
@@ -193,54 +135,20 @@ const DEFAULT_ZOOM = 9;
 
 export const RegionalMapSearch: React.FC<RegionalMapSearchProps> = ({
   projects,
+  events,
   onSelectProject,
-  onPlayProject,
-  currentProjectId,
-  isPlaying,
+  onOpenEvent,
   focusedProjectId,
   onClearFocusedProject,
-  events = [],
-  onOpenEvent,
-  onOpenArtist,
-  onPlayTrack,
-  currentTrackIndex = 0,
-  onSupport,
-  onToggleLibrary,
-  libraryProjectIds = [],
   focusedEventId,
   onClearFocusedEvent,
 }) => {
-  const [layerFilter, setLayerFilter] = useState<MapLayerFilter>('all');
-  // AGORA mode and the filters drawer (dates and entry only, the same for everyone)
-  const [filters, setFilters] = useState<MapFilters>(NO_FILTERS);
-  const [filtersOpen, setFiltersOpen] = useState(false);
-  // Pin panel: compact (default) or expanded over the map
-  const [sheetExpanded, setSheetExpanded] = useState(false);
-  const secondaryCount = activeFilterCount(filters);
   // Search results list under the search box (artists, releases, events, places)
   const [searchOpen, setSearchOpen] = useState(false);
   const [searchIndex, setSearchIndex] = useState(0);
-  // A pin to fly to once the lists include it (after a search pick clears the filters)
-  const [pendingFocus, setPendingFocus] = useState<{ kind: 'release' | 'event'; id: string } | null>(null);
   const [activePinEvent, setActivePinEvent] = useState<CityEvent | null>(null);
-  // The event is a metro station: its next editions are the departures, the line-up the lines that stop there
-  const stationDepartures = useMemo(() => (activePinEvent ? upcomingOccurrences(activePinEvent, 4) : []), [activePinEvent]);
-  const stationLines = useMemo(() => lineupNames(activePinEvent?.lineup), [activePinEvent]);
-  const [priceFilter, setPriceFilter] = useState<'all' | 'free' | 'paid'>('all');
-  const [selectedStateFilter, setSelectedStateFilter] = useState<string>('all');
   const [searchQuery, setSearchQuery] = useState<string>('');
-  const [showCitiesMesh, setShowCitiesMesh] = useState<boolean>(true);
-  const [showReticle, setShowReticle] = useState<boolean>(true);
-  const [isFullscreen, setIsFullscreen] = useState<boolean>(false);
-
   const [currentZoom, setCurrentZoom] = useState<number>(DEFAULT_ZOOM);
-  const [hoveredSectorName, setHoveredSectorName] = useState<string | null>(null);
-  const [activeStateSector, setActiveStateSector] = useState<{ sigla: string; name: string } | null>(null);
-  const [cursorCoords, setCursorCoords] = useState<{ lat: number; lng: number }>({
-    lat: BRAZIL_CENTER[0],
-    lng: BRAZIL_CENTER[1],
-  });
-
   const mapContainerRef = useRef<HTMLDivElement | null>(null);
   const mapInstanceRef = useRef<L.Map | null>(null);
   const citiesLayerRef = useRef<L.GeoJSON | null>(null);
@@ -249,13 +157,12 @@ export const RegionalMapSearch: React.FC<RegionalMapSearchProps> = ({
     { b: string; c: string; u: string; lat: number; lng: number; t: number }[]
   >([]);
   const statesLayerRef = useRef<L.GeoJSON | null>(null);
-  const stateFeatureLayersRef = useRef<Map<string, L.Layer>>(new Map());
   const labelsLayerGroupRef = useRef<L.LayerGroup | null>(null);
   const markersLayerGroupRef = useRef<L.LayerGroup | null>(null);
 
   // Launch phase: only releases from DF + Entorno appear on the map
   // Only each artist's active release is on the map (older ones live on the artist page)
-  const brazilProjects = useMemo(() => {
+  const filteredProjects = useMemo(() => {
     return projects.filter(
       (p) =>
         isOnMap(p) &&
@@ -264,75 +171,10 @@ export const RegionalMapSearch: React.FC<RegionalMapSearchProps> = ({
   }, [projects]);
 
   const [activePinProject, setActivePinProject] = useState<MusicProject | null>(null);
-  // The pin is the artist's stop: all their releases are the lines that pass there, newest first
-  const stopLines = useMemo(
-    () => (activePinProject ? projects.filter((p) => artistKey(p) === artistKey(activePinProject)).sort(newestFirst) : []),
-    [activePinProject, projects]
-  );
-
-  // Filter projects purely by user's navigation / search criteria (Zero algorithmic ranking)
-  const filteredProjects = useMemo(() => {
-    if (layerFilter === 'events') return [];
-    const now = Date.now();
-    return brazilProjects.filter((project) => {
-      if (!releasePasses(project, filters, now)) return false;
-      if (priceFilter === 'free' && project.pricingModel !== 'free') return false;
-      if (priceFilter === 'paid' && project.pricingModel === 'free') return false;
-
-      if (selectedStateFilter === 'ENTORNO') {
-        if ((project.state || '').toUpperCase() !== 'GO') return false;
-      } else if (selectedStateFilter !== 'all') {
-        const matchUf = (project.state || '').toUpperCase() === selectedStateFilter.toUpperCase();
-        const matchCity = project.city.toLowerCase() === selectedStateFilter.toLowerCase();
-        if (!matchUf && !matchCity) return false;
-      }
-
-      if (searchQuery.trim()) {
-        const q = searchQuery.toLowerCase();
-        const matchTitle = project.title.toLowerCase().includes(q);
-        const matchCity = project.city.toLowerCase().includes(q);
-        const matchState = project.state.toLowerCase().includes(q);
-        const matchArtist = project.artistName.toLowerCase().includes(q);
-        const matchGenre = project.genre.toLowerCase().includes(q);
-        if (!matchTitle && !matchCity && !matchState && !matchArtist && !matchGenre) return false;
-      }
-
-      return true;
-    });
-  }, [brazilProjects, priceFilter, selectedStateFilter, searchQuery, layerFilter, filters]);
-
-  // Events in the region, same place filter and search as releases
   const filteredEvents = useMemo(() => {
-    if (layerFilter === 'music') return [];
-    const q = searchQuery.trim().toLowerCase();
     const now = Date.now();
-    return events.filter((ev) => {
-      if (!eventPasses(ev, filters, now)) return false;
-      if (!isInRegion(ev.coordinates.lat, ev.coordinates.lng, 15)) return false;
-      if (selectedStateFilter === 'ENTORNO') {
-        if ((ev.state || '').toUpperCase() !== 'GO') return false;
-      } else if (selectedStateFilter !== 'all') {
-        const matchUf = (ev.state || '').toUpperCase() === selectedStateFilter.toUpperCase();
-        const matchCity = ev.city.toLowerCase() === selectedStateFilter.toLowerCase();
-        if (!matchUf && !matchCity) return false;
-      }
-      if (q) {
-        const text = [ev.title, ev.genre, ev.venueName, ev.city, ev.lineup, ev.organizerName].join(' ').toLowerCase();
-        if (!text.includes(q)) return false;
-      }
-      return true;
-    });
-  }, [events, layerFilter, selectedStateFilter, searchQuery, filters]);
-
-  // Sort projects geographically (North-to-South, West-to-East) for the tactical scanner
-  // so cycling through pins has zero fame/money bias
-  const geographicallyOrderedProjects = useMemo(() => {
-    return [...filteredProjects].sort((a, b) => {
-      const latDiff = b.coordinates.lat - a.coordinates.lat;
-      if (Math.abs(latDiff) > 0.05) return latDiff;
-      return a.coordinates.lng - b.coordinates.lng;
-    });
-  }, [filteredProjects]);
+    return events.filter((ev) => isEventVisible(ev, now) && isInRegion(ev.coordinates.lat, ev.coordinates.lng, 15));
+  }, [events]);
 
   // Places the search can take you to: RAs, Entorno cities and neighbourhoods
   const searchResults = useMemo<SearchResult[]>(() => {
@@ -360,20 +202,14 @@ export const RegionalMapSearch: React.FC<RegionalMapSearchProps> = ({
   const pickSearchResult = (r: SearchResult) => {
     setSearchOpen(false);
     setSearchQuery('');
-    setSelectedStateFilter('all');
     if (r.kind === 'place') {
       setActivePinProject(null);
       setActivePinEvent(null);
       mapInstanceRef.current?.flyTo([r.lat, r.lng], r.zoom, { duration: 0.9 });
       return;
     }
-    if (r.kind === 'event') {
-      setLayerFilter((f) => (f === 'music' ? 'all' : f));
-      setPendingFocus({ kind: 'event', id: r.event.id });
-    } else {
-      setLayerFilter((f) => (f === 'events' ? 'all' : f));
-      setPendingFocus({ kind: 'release', id: r.release.id });
-    }
+    if (r.kind === 'event') flyToEventPin(r.event, 13);
+    else flyToProjectPin(r.release, 13);
   };
 
   // Fly precisely to a project's spread coordinates at the target zoom level (prevents post-zoom pin jump)
@@ -414,57 +250,10 @@ export const RegionalMapSearch: React.FC<RegionalMapSearchProps> = ({
     [filteredProjects, filteredEvents]
   );
 
-  // Cycle between pins on the map (Watch Dogs / GTA target scanner)
-  const handleCycleSignal = useCallback(
-    (direction: 'prev' | 'next') => {
-      if (geographicallyOrderedProjects.length === 0) return;
-      const currentIndex = activePinProject
-        ? geographicallyOrderedProjects.findIndex((p) => p.id === activePinProject.id)
-        : -1;
-
-      let nextIndex = 0;
-      if (currentIndex === -1) {
-        nextIndex = direction === 'next' ? 0 : geographicallyOrderedProjects.length - 1;
-      } else if (direction === 'next') {
-        nextIndex = (currentIndex + 1) % geographicallyOrderedProjects.length;
-      } else {
-        nextIndex =
-          (currentIndex - 1 + geographicallyOrderedProjects.length) %
-          geographicallyOrderedProjects.length;
-      }
-
-      const targetProj = geographicallyOrderedProjects[nextIndex];
-      if (targetProj) {
-        flyToProjectPin(targetProj, 7.5);
-      }
-    },
-    [geographicallyOrderedProjects, activePinProject, flyToProjectPin]
-  );
-
-  useEffect(() => setSheetExpanded(false), [activePinProject?.id, activePinEvent?.id]);
-
-  // After a search pick: fly to the pin and open its card once the filters are cleared
-  useEffect(() => {
-    if (!pendingFocus) return;
-    if (pendingFocus.kind === 'release') {
-      const target = filteredProjects.find((pr) => pr.id === pendingFocus.id);
-      if (!target) return;
-      setPendingFocus(null);
-      flyToProjectPin(target, 13);
-    } else {
-      const target = filteredEvents.find((ev) => ev.id === pendingFocus.id);
-      if (!target) return;
-      setPendingFocus(null);
-      flyToEventPin(target, 13);
-    }
-  }, [pendingFocus, filteredProjects, filteredEvents, flyToProjectPin, flyToEventPin]);
-
   // Reset to the launch region overview (DF + Entorno)
   const handleResetView = useCallback(() => {
     const map = mapInstanceRef.current;
     map?.flyToBounds(REGION_BOUNDS, { padding: [24, 24], duration: 0.9 });
-    setSelectedStateFilter('all');
-    setActiveStateSector(null);
     setActivePinProject(null);
     setActivePinEvent(null);
   }, []);
@@ -474,8 +263,6 @@ export const RegionalMapSearch: React.FC<RegionalMapSearchProps> = ({
     if (!focusedProjectId) return;
     const targetProject = projects.find((p) => p.id === focusedProjectId);
     if (targetProject) {
-      setPriceFilter('all');
-      setSelectedStateFilter('all');
       setSearchQuery('');
       setActivePinProject(targetProject);
 
@@ -502,8 +289,6 @@ export const RegionalMapSearch: React.FC<RegionalMapSearchProps> = ({
     if (!focusedEventId) return;
     const target = events.find((e) => e.id === focusedEventId);
     if (!target) return;
-    setLayerFilter((f) => (f === 'music' ? 'all' : f));
-    setSelectedStateFilter('all');
     setSearchQuery('');
     setActivePinEvent(target);
     setActivePinProject(null);
@@ -514,40 +299,16 @@ export const RegionalMapSearch: React.FC<RegionalMapSearchProps> = ({
     return () => clearTimeout(timer);
   }, [focusedEventId, events, onClearFocusedEvent]);
 
-  // Keyboard navigation (GTA / Watch Dogs map hotkeys: [ / ] to cycle signals, ESC to zoom out)
+  // Esc closes the open card
   useEffect(() => {
-    const handleKeyDown = (e: KeyboardEvent) => {
-      const tag = (e.target as HTMLElement)?.tagName;
-      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
-
-      if (e.key === 'Escape') {
-        if (activePinProject) {
-          setActivePinProject(null);
-        } else if (isFullscreen) {
-          setIsFullscreen(false);
-        } else {
-          handleResetView();
-        }
-      } else if (e.key === ']' || e.key === 'ArrowRight') {
-        e.preventDefault();
-        handleCycleSignal('next');
-      } else if (e.key === '[' || e.key === 'ArrowLeft') {
-        e.preventDefault();
-        handleCycleSignal('prev');
-      }
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape') return;
+      setActivePinProject(null);
+      setActivePinEvent(null);
     };
-
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [activePinProject, isFullscreen, handleCycleSignal, handleResetView]);
-
-  // Invalidate map size when toggling fullscreen mode
-  useEffect(() => {
-    const timer = setTimeout(() => {
-      mapInstanceRef.current?.invalidateSize();
-    }, 150);
-    return () => clearTimeout(timer);
-  }, [isFullscreen]);
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, []);
 
   // Initialize Pure Black Vector Map of Brazil ONLY (Watch Dogs ctOS / GTA Tactical Architecture)
   useEffect(() => {
@@ -668,7 +429,7 @@ export const RegionalMapSearch: React.FC<RegionalMapSearchProps> = ({
       }
 
       if (neighborhoodsLayerRef.current) {
-        if (z >= 9.0 && showCitiesMesh) {
+        if (z >= 9.0) {
           if (!map.hasLayer(neighborhoodsLayerRef.current)) {
             neighborhoodsLayerRef.current.addTo(map);
           }
@@ -723,7 +484,6 @@ export const RegionalMapSearch: React.FC<RegionalMapSearchProps> = ({
             const sigla = (feature.properties?.sigla || '').toUpperCase();
             const stateName = feature.properties?.name || sigla;
             if (sigla) {
-              stateFeatureLayersRef.current.set(sigla, layer);
             }
 
             if (sigla !== 'DF') {
@@ -737,7 +497,6 @@ export const RegionalMapSearch: React.FC<RegionalMapSearchProps> = ({
                 if (isDisposed) return;
                 L.DomEvent.stopPropagation(e);
                 setActivePinProject(null);
-                setActiveStateSector({ sigla, name: stateName });
                 const polyBounds = (layer as L.Polygon).getBounds?.();
                 if (polyBounds && polyBounds.isValid()) {
                   map.flyToBounds(polyBounds, {
@@ -814,9 +573,7 @@ export const RegionalMapSearch: React.FC<RegionalMapSearchProps> = ({
 
         if (isDisposed || mapInstanceRef.current !== map) return;
         citiesLayerRef.current = citiesLayer;
-        if (showCitiesMesh) {
-          citiesLayer.addTo(map);
-        }
+        citiesLayer.addTo(map);
         syncLayersByZoom(map.getZoom());
       })
       .catch((err) => {
@@ -894,32 +651,13 @@ export const RegionalMapSearch: React.FC<RegionalMapSearchProps> = ({
     map.on('click', () => {
       if (isDisposed) return;
       setActivePinProject(null);
-    });
-
-    map.on('mousemove', (e: L.LeafletMouseEvent) => {
-      if (isDisposed) return;
-      setCursorCoords({
-        lat: Number(e.latlng.lat.toFixed(4)),
-        lng: Number(e.latlng.lng.toFixed(4)),
-      });
-    });
-
-    map.on('moveend', () => {
-      if (isDisposed || mapInstanceRef.current !== map) return;
-      const center = map.getCenter();
-      setCursorCoords({
-        lat: Number(center.lat.toFixed(4)),
-        lng: Number(center.lng.toFixed(4)),
-      });
+      setActivePinEvent(null);
     });
 
     map.on('zoomend', () => {
       if (isDisposed || mapInstanceRef.current !== map) return;
       const z = map.getZoom();
       setCurrentZoom(z);
-      if (z <= 4.5) {
-        setActiveStateSector(null);
-      }
       syncLayersByZoom(z);
     });
 
@@ -936,7 +674,6 @@ export const RegionalMapSearch: React.FC<RegionalMapSearchProps> = ({
       citiesLayerRef.current = null;
       neighborhoodsLayerRef.current = null;
       statesLayerRef.current = null;
-      stateFeatureLayersRef.current.clear();
       labelsLayerGroupRef.current = null;
       markersLayerGroupRef.current = null;
       try {
@@ -950,38 +687,6 @@ export const RegionalMapSearch: React.FC<RegionalMapSearchProps> = ({
       }
     };
   }, []);
-
-  // Toggle Municipal & Neighborhood Mesh visibility
-  useEffect(() => {
-    const map = mapInstanceRef.current;
-    const citiesLayer = citiesLayerRef.current;
-    const nbLayer = neighborhoodsLayerRef.current;
-    if (!map || !citiesLayer) return;
-
-    if (showCitiesMesh) {
-      if (!map.hasLayer(citiesLayer)) {
-        citiesLayer.addTo(map);
-      }
-      if (nbLayer && map.getZoom() >= 9.0 && !map.hasLayer(nbLayer)) {
-        nbLayer.addTo(map);
-      }
-      if (map.getZoom() >= 9.5 && nbLayer) {
-        citiesLayer.bringToFront();
-        nbLayer.bringToFront();
-      } else if (map.getZoom() >= 5.5) {
-        citiesLayer.bringToFront();
-      } else {
-        statesLayerRef.current?.bringToFront();
-      }
-    } else {
-      if (map.hasLayer(citiesLayer)) {
-        map.removeLayer(citiesLayer);
-      }
-      if (nbLayer && map.hasLayer(nbLayer)) {
-        map.removeLayer(nbLayer);
-      }
-    }
-  }, [showCitiesMesh]);
 
   // Render State Labels, Capitals, DF Administrative Regions & City Nodes based on Zoom Level
   useEffect(() => {
@@ -1230,7 +935,6 @@ export const RegionalMapSearch: React.FC<RegionalMapSearchProps> = ({
       };
 
       const isSelected = activePinProject?.id === proj.id;
-      const isCurrentlyPlaying = currentProjectId === proj.id && isPlaying;
 
       // Every pin shows only its place name (same weight for everyone)
       const labelText = proj.city;
@@ -1240,7 +944,7 @@ export const RegionalMapSearch: React.FC<RegionalMapSearchProps> = ({
           ? 'left-11 top-1/2 -translate-y-1/2'
           : 'left-1/2 -translate-x-1/2 -bottom-6';
 
-      const tileState = isCurrentlyPlaying ? 'playing' : isSelected ? 'selected' : 'idle';
+      const tileState = isSelected ? 'selected' : 'idle';
       // Far out, place names would pile up: show them for everyone only from zoom 10.5
       const showLabel = isSelected || currentZoom >= 10.5;
       const html = `
@@ -1336,114 +1040,39 @@ export const RegionalMapSearch: React.FC<RegionalMapSearchProps> = ({
         }),
       }).addTo(group);
     });
-  }, [pinProjects, densityGroups, currentSpreadMap, activePinProject, currentProjectId, isPlaying, currentZoom, flyToProjectPin, filteredEvents, activePinEvent, flyToEventPin]);
+  }, [pinProjects, densityGroups, currentSpreadMap, activePinProject, currentZoom, flyToProjectPin, filteredEvents, activePinEvent, flyToEventPin]);
 
-  const handleZoomIn = () => {
-    mapInstanceRef.current?.zoomIn();
-  };
-
-  const handleZoomOut = () => {
-    mapInstanceRef.current?.zoomOut();
-  };
-
-  // Dive directly to Real Street & 2.5D Wireframe Building Architecture level (Zoom 16)
-  const handleToggleUrbanStreetZoom = () => {
-    const map = mapInstanceRef.current;
-    if (!map) return;
-
-    if (currentZoom >= 14.0) {
-      map.flyTo(map.getCenter(), 9.5, { duration: 0.85 });
-      return;
-    }
-
-    if (activePinProject) {
-      flyToProjectPin(activePinProject, 16);
-      return;
-    }
-
-    if (activeStateSector) {
-      const stMeta = BRAZIL_STATES_METADATA.find((s) => s.sigla === activeStateSector.sigla);
-      if (stMeta) {
-        map.flyTo([stMeta.capLat, stMeta.capLng], 16, { duration: 0.9 });
-        return;
+  const moved = Math.abs(currentZoom - DEFAULT_ZOOM) > 1;
+  const control = 'w-11 h-11 flex items-center justify-center rounded-2xl bg-white hover:bg-neutral-100 text-neutral-900';
+  const card = activePinProject
+    ? {
+        image: activePinProject.coverArt,
+        title: activePinProject.title,
+        line: activePinProject.artistName,
+        place: `${activePinProject.city}, ${activePinProject.state}`,
+        open: () => onSelectProject(activePinProject),
+        close: () => setActivePinProject(null),
       }
-    }
-
-    const center = map.getCenter();
-    map.flyTo([center.lat, center.lng], 16, { duration: 0.9 });
-  };
-
-  // Navigate to any of the 27 Brazilian states without highlighting any single artist
-  const handleSelectStateFilter = (val: string) => {
-    setSelectedStateFilter(val);
-    setActivePinProject(null);
-
-    if (val === 'all') {
-      handleResetView();
-      return;
-    }
-
-    if (val === 'ENTORNO') {
-      setActiveStateSector(null);
-      const b = L.latLngBounds(ENTORNO_CITIES.map((c) => [c.lat, c.lng] as [number, number]));
-      mapInstanceRef.current?.flyToBounds(b, { padding: [36, 36], duration: 0.9 });
-      return;
-    }
-
-    // A single RA or Entorno city: fly to its centre at neighbourhood level
-    const place = findRegionLocation(val);
-    if (place) {
-      setActiveStateSector(null);
-      mapInstanceRef.current?.flyTo([place.lat, place.lng], place.uf === 'DF' ? 12.5 : 12, { duration: 0.9 });
-      return;
-    }
-
-    const stMeta = BRAZIL_STATES_METADATA.find((s) => s.sigla === val);
-    if (stMeta) {
-      setActiveStateSector({ sigla: stMeta.sigla, name: stMeta.name });
-    }
-
-    const layer = stateFeatureLayersRef.current.get(val.toUpperCase());
-    const polyBounds = (layer as L.Polygon | undefined)?.getBounds?.();
-    if (mapInstanceRef.current && polyBounds && polyBounds.isValid()) {
-      mapInstanceRef.current.flyToBounds(polyBounds, {
-        padding: [36, 36],
-        maxZoom: val === 'DF' ? 10.5 : 6.75,
-        duration: 0.9,
-      });
-    } else if (stMeta) {
-      mapInstanceRef.current?.flyTo([stMeta.lat, stMeta.lng], val === 'DF' ? 10.5 : 6.25, {
-        duration: 0.9,
-      });
-    }
-  };
-
-  const lodLevelLabel =
-    currentZoom >= 14.0
-      ? 'Prédios e lotes'
-      : currentZoom >= 11.0
-      ? 'Bairros e ruas'
-      : currentZoom >= 8.5
-      ? 'Cidades e rodovias'
-      : currentZoom >= 6.5
-      ? 'Cidades e RAs'
-      : currentZoom >= 5.0
-      ? 'Região'
-      : 'Brasil';
+    : activePinEvent
+      ? {
+          image: activePinEvent.flyerUrl,
+          title: activePinEvent.title,
+          line: isEventHappening(activePinEvent) ? 'Acontecendo agora' : eventSchedule(activePinEvent),
+          place: `${activePinEvent.venueName}, ${activePinEvent.city}`,
+          open: () => onOpenEvent(activePinEvent),
+          close: () => setActivePinEvent(null),
+        }
+      : null;
 
   return (
-    <div
-      className={
-        isFullscreen
-          ? 'fixed inset-0 z-50 bg-[#05070a] p-3 md:p-5 flex flex-col gap-3'
-          : 'space-y-3 animate-in fade-in duration-200'
-      }
-    >
-      {/* Unified Command Bar (Hick's Law: 3 Clear Controls — Search, 27 States Navigation, Access Mode) */}
-      <div className="relative z-40 grid grid-cols-2 md:grid-cols-12 gap-2 md:gap-3 p-2 md:p-3 bg-black border border-athos-950/90 rounded-2xl items-center shrink-0">
-        {/* 1. Search by City, State, DF RA, Artist or Genre */}
-        <div className="col-span-1 md:col-span-7 relative">
-          <Search className="w-4 h-4 text-athos-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+    <div className="relative w-full h-[calc(100dvh-80px)] sm:h-[calc(100dvh-96px)] min-h-[380px] rounded-3xl overflow-hidden bg-black">
+      <h1 className="sr-only">Mapa</h1>
+      <div ref={mapContainerRef} className="w-full h-full z-0" />
+
+      {/* Search: picking a result flies there and opens its card */}
+      <div className="absolute z-30 top-3 left-3 right-3 sm:right-auto sm:w-96">
+        <div className="relative">
+          <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-neutral-500 pointer-events-none" />
           <input
             type="text"
             value={searchQuery}
@@ -1454,10 +1083,11 @@ export const RegionalMapSearch: React.FC<RegionalMapSearchProps> = ({
             onFocus={() => setSearchOpen(true)}
             onBlur={() => setTimeout(() => setSearchOpen(false), 150)}
             onKeyDown={(e) => {
-              if (!searchOpen || searchResults.length === 0) {
-                if (e.key === 'Escape') setSearchQuery('');
-                return;
+              if (e.key === 'Escape') {
+                e.stopPropagation();
+                setSearchQuery('');
               }
+              if (!searchOpen || searchResults.length === 0) return;
               if (e.key === 'ArrowDown') {
                 e.preventDefault();
                 setSearchIndex((i) => (i + 1) % searchResults.length);
@@ -1467,8 +1097,6 @@ export const RegionalMapSearch: React.FC<RegionalMapSearchProps> = ({
               } else if (e.key === 'Enter') {
                 e.preventDefault();
                 pickSearchResult(searchResults[searchIndex]);
-              } else if (e.key === 'Escape') {
-                setSearchOpen(false);
               }
             }}
             role="combobox"
@@ -1476,34 +1104,31 @@ export const RegionalMapSearch: React.FC<RegionalMapSearchProps> = ({
             aria-controls="map-search-results"
             aria-activedescendant={searchOpen && searchResults[searchIndex] ? `sr-${searchIndex}` : undefined}
             aria-autocomplete="list"
-            placeholder="Buscar artista, música, evento ou bairro…"
-            aria-label="Buscar artista, música, evento ou bairro"
-            className="w-full min-h-[44px] pl-9 md:pl-10 pr-8 py-2 text-[13px] md:text-sm bg-zinc-950 border border-zinc-800 rounded-xl text-white placeholder-zinc-500 focus:outline-none focus:border-athos-500 transition-colors"
+            aria-label="Buscar artista, disco, evento ou bairro"
+            placeholder="Buscar"
+            className="w-full h-[52px] pl-12 pr-12 rounded-2xl bg-white text-neutral-900 placeholder-neutral-500"
           />
           {searchQuery && (
             <button
               onClick={() => setSearchQuery('')}
               aria-label="Limpar busca"
-              className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 text-zinc-400 hover:text-white"
+              className="absolute right-1 top-1 w-11 h-11 flex items-center justify-center text-neutral-500 hover:text-neutral-900"
             >
-              <X className="w-4 h-4" />
+              <X className="w-5 h-5" />
             </button>
           )}
         </div>
-
-        {/* Search results: picking one flies the map there and opens its card */}
         {searchOpen && searchQuery.trim().length >= 2 && (
           <div
-            className="absolute left-0 right-0 top-full mt-1.5 max-h-[60vh] overflow-y-auto overscroll-contain bg-zinc-950 border border-zinc-800 rounded-2xl shadow-2xl p-1.5"
+            className="mt-2 max-h-[50dvh] overflow-y-auto overscroll-contain rounded-2xl bg-white py-2"
             onMouseDown={(e) => e.preventDefault()}
           >
             {searchResults.length === 0 ? (
-              <p className="px-3 py-3 text-sm text-zinc-400">Nada encontrado para "{searchQuery.trim()}".</p>
+              <p className="px-4 py-3 text-neutral-500">Nada encontrado.</p>
             ) : (
               <ul id="map-search-results" role="listbox" aria-label="Resultados da busca">
                 {searchResults.map((r, i) => {
-                  const Icon = r.kind === 'place' ? MapPin : r.kind === 'artist' ? UserIcon : r.kind === 'release' ? Disc3 : CalendarDays;
-                  const group = { place: 'Lugar', artist: 'Artista', release: 'Música', event: 'Evento' }[r.kind];
+                  const Icon = { place: MapPin, artist: UserIcon, release: Disc3, event: CalendarDays }[r.kind];
                   return (
                     <li
                       key={r.id}
@@ -1512,16 +1137,13 @@ export const RegionalMapSearch: React.FC<RegionalMapSearchProps> = ({
                       aria-selected={i === searchIndex}
                       onMouseEnter={() => setSearchIndex(i)}
                       onClick={() => pickSearchResult(r)}
-                      className={`min-h-[48px] px-3 py-2 rounded-xl flex items-center gap-3 cursor-pointer ${
-                        i === searchIndex ? 'bg-zinc-900' : ''
-                      }`}
+                      className={`min-h-[56px] px-4 py-2 flex items-center gap-4 cursor-pointer ${i === searchIndex ? 'bg-neutral-100' : ''}`}
                     >
-                      <Icon className="w-4 h-4 text-athos-300 shrink-0" aria-hidden="true" />
+                      <Icon className="w-5 h-5 text-neutral-500 shrink-0" aria-hidden="true" />
                       <span className="flex-1 min-w-0">
-                        <span className="block text-sm font-semibold text-white truncate">{r.label}</span>
-                        <span className="block text-xs text-zinc-400 truncate">{r.sub}</span>
+                        <span className="block font-bold text-neutral-900 truncate">{r.label}</span>
+                        <span className="block text-sm text-neutral-500 truncate">{r.sub}</span>
                       </span>
-                      <span className="text-[11px] text-zinc-500 shrink-0">{group}</span>
                     </li>
                   );
                 })}
@@ -1529,713 +1151,45 @@ export const RegionalMapSearch: React.FC<RegionalMapSearchProps> = ({
             )}
           </div>
         )}
-
-        {/* 2. Navigate across all 27 Brazilian States (UFs) */}
-        <div className="col-span-1 md:col-span-5">
-          <select
-            value={selectedStateFilter}
-            onChange={(e) => handleSelectStateFilter(e.target.value)}
-            aria-label="Filtrar por polo regional"
-            className="w-full min-h-[44px] px-2.5 md:px-3.5 py-2 text-[13px] md:text-sm bg-zinc-950 border border-zinc-800 rounded-xl text-zinc-100 focus:outline-none focus:border-athos-500 cursor-pointer"
-          >
-            <option value="all">Todo o {REGION_NAME}</option>
-            <option value="DF">Distrito Federal — todas as RAs</option>
-            <option value="ENTORNO">Entorno (GO) — todas as cidades</option>
-            <optgroup label="Regiões Administrativas do DF">
-              {DF_ADMINISTRATIVE_REGIONS.map((ra) => (
-                <option key={`df-${ra.n}`} value={ra.n}>
-                  {ra.n}
-                </option>
-              ))}
-            </optgroup>
-            <optgroup label="Entorno (GO)">
-              {ENTORNO_CITIES.map((c) => (
-                <option key={`go-${c.n}`} value={c.n}>
-                  {c.n}
-                </option>
-              ))}
-            </optgroup>
-          </select>
-        </div>
-
       </div>
 
-      {/* Central Pure-Black Tactical Map Canvas (Watch Dogs ctOS / GTA V Inspired HUD) */}
-      <div
-        className={`relative w-full ${
-          isFullscreen ? 'flex-1 min-h-0' : 'h-[calc(100dvh-17.5rem)] min-h-[380px] md:h-[640px]'
-        } bg-black border border-athos-950/90 rounded-2xl overflow-hidden`}
-      >
-        <div
-          ref={mapContainerRef}
-          className="w-full h-full z-0 cursor-crosshair active:cursor-grabbing bg-black"
-        />
-
-        {/* Subtle Center Tactical Crosshair Reticle (Non-intrusive, pointer-events-none) */}
-        {showReticle && (
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute inset-0 z-10 flex items-center justify-center"
-          >
-            <div className="relative w-12 h-12 flex items-center justify-center opacity-30">
-              <div className="absolute inset-0 border border-athos-400/50 rounded-full" />
-              <div className="w-4 h-[1px] bg-athos-400" />
-              <div className="h-4 w-[1px] bg-athos-400 absolute" />
-            </div>
-          </div>
-        )}
-
-        {/* Top-Left Tactical Sector Breadcrumb & Live Hover Telemetry */}
-        <div className="absolute top-3 left-3 md:top-4 md:left-4 right-16 md:right-auto z-20 flex flex-wrap items-center gap-2">
-          {/* What the map shows: releases (spheres), events (triangles) or both */}
-          <div role="radiogroup" aria-label="Mostrar no mapa" className="flex items-center p-0.5 rounded-xl bg-black/90 backdrop-blur-md border border-athos-900/60 shadow-xl">
-            {([
-              ['all', 'Tudo'],
-              ['music', 'Música'],
-              ['events', 'Eventos'],
-            ] as [MapLayerFilter, string][]).map(([value, label]) => (
-              <button
-                key={value}
-                role="radio"
-                aria-checked={layerFilter === value}
-                onClick={() => {
-                  setLayerFilter(value);
-                  if (value === 'events') setActivePinProject(null);
-                  if (value === 'music') setActivePinEvent(null);
-                }}
-                className={`min-h-[36px] px-3 rounded-[10px] text-xs font-semibold transition-colors ${
-                  layerFilter === value ? 'bg-athos-600 text-white' : 'text-athos-200 hover:text-white'
-                }`}
-              >
-                {label}
-              </button>
-            ))}
-          </div>
-
-          {/* AGORA: what is happening now / soon, objective time windows */}
-          <button
-            onClick={() => setFilters((f) => ({ ...f, now: !f.now }))}
-            aria-pressed={filters.now}
-            title="Eventos acontecendo ou começando nas próximas 6 horas e músicas dos últimos 7 dias"
-            className={`min-h-[38px] px-3 rounded-xl border text-xs font-bold flex items-center gap-1.5 shadow-xl transition-colors ${
-              filters.now
-                ? 'bg-athos-600 border-athos-400 text-white'
-                : 'bg-black/90 backdrop-blur-md border-athos-900/60 text-athos-200 hover:text-white'
-            }`}
-          >
-            <span aria-hidden="true" className={`w-2 h-2 rounded-full ${filters.now ? 'bg-white animate-pulse' : 'bg-athos-400'}`} />
-            Agora
+      <div className="absolute z-20 right-3 top-[76px] sm:top-3 flex flex-col gap-2">
+        <button onClick={() => mapInstanceRef.current?.zoomIn()} aria-label="Aproximar" className={control}>
+          <Plus className="w-5 h-5" />
+        </button>
+        <button onClick={() => mapInstanceRef.current?.zoomOut()} aria-label="Afastar" className={control}>
+          <Minus className="w-5 h-5" />
+        </button>
+        {moved && (
+          <button onClick={handleResetView} aria-label="Ver o DF e o Entorno inteiros" className={control}>
+            <LocateFixed className="w-5 h-5" />
           </button>
+        )}
+      </div>
 
-          <button
-            onClick={() => setFiltersOpen((o) => !o)}
-            aria-expanded={filtersOpen}
-            aria-controls="map-filters"
-            aria-label={secondaryCount ? `Filtros (${secondaryCount} ${secondaryCount === 1 ? 'ligado' : 'ligados'})` : 'Filtros'}
-            className={`relative min-h-[38px] min-w-[38px] px-2.5 rounded-xl border flex items-center justify-center gap-1.5 shadow-xl transition-colors ${
-              secondaryCount || filtersOpen
-                ? 'bg-athos-950 border-athos-400 text-white'
-                : 'bg-black/90 backdrop-blur-md border-athos-900/60 text-athos-200 hover:text-white'
-            }`}
-          >
-            <SlidersHorizontal className="w-4 h-4" />
-            <span className="hidden sm:inline text-xs font-semibold">Filtros</span>
-            {secondaryCount > 0 && (
-              <span className="min-w-[18px] h-[18px] px-1 rounded-full bg-athos-500 text-[10px] font-bold text-white flex items-center justify-center">
-                {secondaryCount}
+      {/* The open pin: a disc or an event */}
+      {card && (
+        <div className="absolute z-30 bottom-3 left-3 right-3 sm:right-auto sm:w-96 flex items-center rounded-3xl bg-white">
+          <button onClick={card.open} className="flex-1 min-w-0 p-3 flex items-center gap-4 text-left">
+            {card.image && <img src={card.image} alt="" className="w-20 h-20 rounded-2xl object-cover bg-neutral-100 shrink-0" />}
+            <span className="flex-1 min-w-0">
+              <span className="flex items-center gap-1 text-lg leading-tight font-bold text-neutral-900">
+                <span className="truncate">{card.title}</span>
+                <ChevronRight className="w-5 h-5 shrink-0" aria-hidden="true" />
               </span>
-            )}
-          </button>
-
-          {filtersOpen && (
-            <div
-              id="map-filters"
-              className="basis-full w-full max-w-sm p-3 rounded-2xl bg-zinc-950/95 backdrop-blur-md border border-zinc-800 shadow-2xl space-y-3"
-            >
-              {([
-                ['Eventos: quando', 'eventTime', [['any', 'Qualquer dia'], ['today', 'Hoje'], ['week', '7 dias']]],
-                ['Eventos: entrada', 'eventEntry', [['any', 'Todas'], ['free', 'Gratuitos'], ['paid', 'Pagos']]],
-              ] as const).map(([title, key, options]) => (
-                <fieldset key={key}>
-                  <legend className="text-[11px] font-semibold text-zinc-400 mb-1.5">{title}</legend>
-                  <div className="grid grid-cols-3 gap-1.5">
-                    {options.map(([value, label]) => (
-                      <button
-                        key={value}
-                        onClick={() => setFilters((f) => ({ ...f, [key]: value }))}
-                        aria-pressed={filters[key] === value}
-                        className={`min-h-[40px] rounded-xl text-xs font-semibold border ${
-                          filters[key] === value ? 'bg-athos-600 border-athos-500 text-white' : 'bg-zinc-900 border-zinc-800 text-zinc-300 hover:text-white'
-                        }`}
-                      >
-                        {label}
-                      </button>
-                    ))}
-                  </div>
-                </fieldset>
-              ))}
-              <fieldset>
-                <legend className="text-[11px] font-semibold text-zinc-400 mb-1.5">Músicas</legend>
-                <div className="grid grid-cols-2 gap-1.5">
-                  {([
-                    [false, 'Todas'],
-                    [true, 'Últimos 30 dias'],
-                  ] as const).map(([value, label]) => (
-                    <button
-                      key={label}
-                      onClick={() => setFilters((f) => ({ ...f, recentReleases: value }))}
-                      aria-pressed={filters.recentReleases === value}
-                      className={`min-h-[40px] rounded-xl text-xs font-semibold border ${
-                        filters.recentReleases === value ? 'bg-athos-600 border-athos-500 text-white' : 'bg-zinc-900 border-zinc-800 text-zinc-300 hover:text-white'
-                      }`}
-                    >
-                      {label}
-                    </button>
-                  ))}
-                </div>
-              </fieldset>
-              <div className="flex justify-between gap-2 pt-1">
-                <button
-                  onClick={() => setFilters((f) => ({ ...NO_FILTERS, now: f.now }))}
-                  className="min-h-[40px] px-3 text-xs text-zinc-400 hover:text-white"
-                >
-                  Limpar filtros
-                </button>
-                <button
-                  onClick={() => setFiltersOpen(false)}
-                  className="min-h-[40px] px-4 rounded-xl bg-athos-600 hover:bg-athos-500 text-white text-xs font-bold"
-                >
-                  Ver no mapa
-                </button>
-              </div>
-            </div>
-          )}
-
-          {(filters.now || secondaryCount > 0) && filteredProjects.length + filteredEvents.length === 0 && !filtersOpen && (
-            <div role="status" className="basis-full flex items-center gap-2 px-3 py-2 rounded-xl bg-black/90 border border-athos-900/60 text-xs text-athos-100">
-              {filters.now ? 'Nada acontecendo agora nem começando nas próximas horas.' : 'Nada com esses filtros.'}
-              <button onClick={() => setFilters(NO_FILTERS)} className="min-h-[32px] px-2 font-bold text-white underline underline-offset-2">
-                Ver tudo
-              </button>
-            </div>
-          )}
-
-          <div className={`${activePinProject || activeStateSector ? 'flex' : 'hidden sm:flex'} items-center gap-2 px-3.5 py-2 rounded-xl bg-black/90 backdrop-blur-md border border-athos-900/60 text-xs text-athos-300 shadow-xl`}>
-            <Compass className="w-3.5 h-3.5 text-athos-400 shrink-0" />
-            <span>
-              {activePinProject
-                ? `${activePinProject.city} (${activePinProject.state})`
-                : hoveredSectorName
-                ? hoveredSectorName
-                : activeStateSector
-                ? `Setor: ${activeStateSector.name} (${activeStateSector.sigla})`
-                : 'Aproxime para ver bairros, ruas e prédios'}
+              <span className="block mt-0.5 text-[15px] text-neutral-900 truncate">{card.line}</span>
+              <span className="block text-[15px] text-neutral-500 truncate">{card.place}</span>
             </span>
-          </div>
-
-          {(activeStateSector || Math.abs(currentZoom - DEFAULT_ZOOM) > 1) && (
-            <button
-              onClick={handleResetView}
-              className="min-h-[36px] px-3 py-1.5 rounded-xl bg-athos-500/15 hover:bg-athos-500/25 border border-athos-400/50 text-xs font-semibold text-athos-300 hover:text-white transition-colors shadow-lg flex items-center gap-1.5"
-            >
-              <RotateCcw className="w-3.5 h-3.5" />
-              <span className="sm:hidden">Ver tudo</span>
-              <span className="hidden sm:inline">Visão DF + Entorno (ESC)</span>
-            </button>
-          )}
-        </div>
-
-        {/* Bottom-Left Tactical Scanner Bar: Cycle Signals Geographically + Live Zoom LOD Telemetry */}
-        <div className="hidden sm:flex absolute bottom-4 left-4 z-20 items-center gap-2">
-          <div className="flex items-center bg-black/90 backdrop-blur-md border border-athos-900/60 rounded-xl p-1 shadow-xl">
-            <button
-              onClick={() => handleCycleSignal('prev')}
-              className="min-w-[38px] min-h-[38px] flex items-center justify-center rounded-lg text-athos-300 hover:text-white hover:bg-athos-950/60 transition-colors"
-              title="Sinal Anterior no Mapa (Tecla [ ou Seta Esquerda)"
-              aria-label="Sinal Anterior no Mapa"
-            >
-              <ChevronLeft className="w-4 h-4" />
-            </button>
-            <div className="px-2.5 text-[11px] text-athos-200 select-none">
-              Explorar Sinais
-            </div>
-            <button
-              onClick={() => handleCycleSignal('next')}
-              className="min-w-[38px] min-h-[38px] flex items-center justify-center rounded-lg text-athos-300 hover:text-white hover:bg-athos-950/60 transition-colors"
-              title="Próximo Sinal no Mapa (Tecla ] ou Seta Direita)"
-              aria-label="Próximo Sinal no Mapa"
-            >
-              <ChevronRight className="w-4 h-4" />
-            </button>
-          </div>
-
-          <div className="px-3 py-2 rounded-xl bg-black/85 backdrop-blur-md border border-athos-900/40 text-[11px] text-zinc-400 tabular-nums select-none">
-            <span className="text-athos-400 font-semibold">{lodLevelLabel}</span>
-            <span className="mx-1.5 text-zinc-700">|</span>
-            <span className="text-athos-200/80">Z:{currentZoom.toFixed(1)}x</span>
-            <span className="mx-1.5 text-zinc-700">|</span>
-            <span>
-              {cursorCoords.lat.toFixed(3)}°, {cursorCoords.lng.toFixed(3)}°
-            </span>
-          </div>
-        </div>
-
-        {/* Right Ergonomic Map Controls (Fitts's Law: >= 44x44px Touch Targets) */}
-        <div className="absolute top-3 right-3 md:top-4 md:right-4 z-20 flex flex-col gap-2">
-          <div className="bg-black/90 backdrop-blur-md border border-athos-900/50 rounded-xl overflow-hidden shadow-xl flex flex-col">
-            <button
-              onClick={handleZoomIn}
-              className="min-w-[44px] min-h-[44px] hover:bg-athos-950/60 text-athos-300 hover:text-white transition-colors border-b border-athos-900/40 flex items-center justify-center"
-              title="Aproximar Zoom (Revelar Ruas e Prédios)"
-              aria-label="Aproximar Zoom"
-            >
-              <Plus className="w-4 h-4" />
-            </button>
-            <button
-              onClick={handleZoomOut}
-              className="min-w-[44px] min-h-[44px] hover:bg-athos-950/60 text-athos-300 hover:text-white transition-colors flex items-center justify-center"
-              title="Afastar Zoom"
-              aria-label="Afastar Zoom"
-            >
-              <Minus className="w-4 h-4" />
-            </button>
-          </div>
-
-          <button
-            onClick={handleToggleUrbanStreetZoom}
-            className={`hidden sm:flex min-w-[44px] min-h-[44px] bg-black/90 hover:bg-athos-950/60 backdrop-blur-md border rounded-xl shadow-xl transition-all items-center justify-center ${
-              currentZoom >= 13.5
-                ? 'border-athos-400 text-athos-300'
-                : 'border-athos-900/50 text-athos-400 hover:text-white'
-            }`}
-            title={
-              currentZoom >= 13.5
-                ? 'Afastar das ruas'
-                : 'Aproximar até as ruas'
-            }
-            aria-label="Alternar Zoom de Ruas e Prédios"
-          >
-            <Building2 className="w-4 h-4" />
           </button>
-
           <button
-            onClick={handleResetView}
-            className="min-w-[44px] min-h-[44px] bg-black/90 hover:bg-athos-950/60 backdrop-blur-md border border-athos-900/50 rounded-xl text-athos-400 hover:text-white shadow-xl transition-all flex items-center justify-center"
-            title="Recentrar no DF + Entorno (ESC)"
-            aria-label="Recentrar Visão Geral do Brasil"
+            onClick={card.close}
+            aria-label="Fechar"
+            className="w-11 h-11 mr-1 self-start mt-1 flex items-center justify-center text-neutral-500 hover:text-neutral-900 shrink-0"
           >
-            <RotateCcw className="w-4 h-4" />
-          </button>
-
-          <button
-            onClick={() => setShowCitiesMesh(!showCitiesMesh)}
-            className={`hidden sm:flex min-w-[44px] min-h-[44px] bg-black/90 hover:bg-athos-950/60 backdrop-blur-md border rounded-xl shadow-xl transition-all items-center justify-center ${
-              showCitiesMesh
-                ? 'border-athos-500/60 text-athos-400'
-                : 'border-athos-900/40 text-zinc-500'
-            }`}
-            title={showCitiesMesh ? 'Ocultar Malha de Municípios' : 'Mostrar Malha de Municípios'}
-            aria-label="Alternar Malha de Municípios"
-          >
-            <Grid className="w-4 h-4" />
-          </button>
-
-          <button
-            onClick={() => setShowReticle(!showReticle)}
-            className={`hidden sm:flex min-w-[44px] min-h-[44px] bg-black/90 hover:bg-athos-950/60 backdrop-blur-md border rounded-xl shadow-xl transition-all items-center justify-center ${
-              showReticle
-                ? 'border-athos-500/60 text-athos-400'
-                : 'border-athos-900/40 text-zinc-500'
-            }`}
-            title={showReticle ? 'Ocultar Mira Central' : 'Mostrar Mira Central'}
-            aria-label="Alternar Mira Tática"
-          >
-            <Crosshair className="w-4 h-4" />
-          </button>
-
-          <button
-            onClick={() => setIsFullscreen(!isFullscreen)}
-            className="hidden sm:flex min-w-[44px] min-h-[44px] bg-black/90 hover:bg-athos-950/60 backdrop-blur-md border border-athos-900/50 rounded-xl text-athos-400 hover:text-white shadow-xl transition-all items-center justify-center"
-            title={isFullscreen ? 'Sair da Tela Cheia' : 'Expandir Mapa em Tela Cheia'}
-            aria-label="Alternar Tela Cheia do Mapa"
-          >
-            {isFullscreen ? <Minimize2 className="w-4 h-4" /> : <Maximize2 className="w-4 h-4" />}
+            <X className="w-5 h-5" />
           </button>
         </div>
-
-        {/* Floating Project Card on Pin Click (Only Music & Evaluations — Zero Followers/Likes/Numbers) */}
-        {activePinProject && (
-          <div
-            onClick={(e) => e.stopPropagation()}
-            className={`absolute bottom-2 left-2 right-2 md:bottom-4 md:left-auto md:right-4 md:w-[430px] bg-black/95 backdrop-blur-xl border border-athos-500/60 p-3 md:p-4 rounded-2xl z-30 animate-in slide-in-from-bottom-3 duration-200 ${sheetExpanded ? 'max-h-[66%] md:max-h-[85%] overflow-y-auto overscroll-contain' : ''}`}
-          >
-            {/* Handle: tap to expand / collapse the panel over the map */}
-            <button
-              onClick={() => setSheetExpanded((v) => !v)}
-              aria-expanded={sheetExpanded}
-              aria-label={sheetExpanded ? 'Mostrar menos' : 'Mostrar mais detalhes'}
-              className="w-full -mt-1 mb-1.5 min-h-[20px] flex items-center justify-center"
-            >
-              <span aria-hidden="true" className="w-10 h-1 rounded-full bg-zinc-700" />
-            </button>
-            {/* Unboxed Metadata Header + Urban Zoom & Prev/Next Signal Switcher */}
-            <div className="flex items-center justify-between gap-2 pb-2 md:pb-2.5 mb-2.5 md:mb-3 border-b border-zinc-800/80">
-              <div className="flex flex-1 min-w-0 items-center gap-1.5 text-xs text-zinc-400">
-                <MapPin className="w-3.5 h-3.5 text-athos-400 shrink-0" />
-                <span className="text-zinc-100 font-semibold truncate">
-                  {activePinProject.city}, {activePinProject.state || activePinProject.country}
-                </span>
-                <span className="hidden sm:inline truncate text-athos-300">{activePinProject.genre}</span>
-              </div>
-
-              <div className="flex items-center gap-0.5 md:gap-1 shrink-0">
-                <button
-                  onClick={() =>
-                    flyToProjectPin(activePinProject, currentZoom >= 14 ? 9.5 : 16)
-                  }
-                  className="min-w-[36px] sm:min-w-0 px-2 min-h-[36px] sm:min-h-[28px] flex items-center justify-center gap-1 text-[10px] font-semibold text-athos-300 bg-athos-500/10 hover:bg-athos-500/25 border border-athos-500/40 rounded-lg transition-colors whitespace-nowrap"
-                  title="Aproximar para ver as ruas ao redor deste lançamento"
-                  aria-label={currentZoom >= 14 ? 'Visão Bairros' : 'Ruas & Prédios'}
-                >
-                  <Building2 className="w-3.5 h-3.5 sm:w-3 sm:h-3" />
-                  <span className="hidden sm:inline">{currentZoom >= 14 ? 'Visão Bairros' : 'Ruas & Prédios'}</span>
-                </button>
-                <button
-                  onClick={() => handleCycleSignal('prev')}
-                  className="min-w-[32px] min-h-[32px] flex items-center justify-center text-zinc-400 hover:text-athos-300 rounded-lg hover:bg-zinc-900 transition-colors"
-                  title="Sinal Anterior"
-                  aria-label="Sinal Anterior"
-                >
-                  <ChevronLeft className="w-4 h-4" />
-                </button>
-                <button
-                  onClick={() => handleCycleSignal('next')}
-                  className="min-w-[32px] min-h-[32px] flex items-center justify-center text-zinc-400 hover:text-athos-300 rounded-lg hover:bg-zinc-900 transition-colors"
-                  title="Próximo Sinal"
-                  aria-label="Próximo Sinal"
-                >
-                  <ChevronRight className="w-4 h-4" />
-                </button>
-                <button
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    setActivePinProject(null);
-                  }}
-                  className="min-w-[32px] min-h-[32px] flex items-center justify-center text-zinc-400 hover:text-white rounded-lg hover:bg-zinc-900 transition-colors"
-                  aria-label="Fechar prévia do projeto"
-                >
-                  <X className="w-4 h-4" />
-                </button>
-              </div>
-            </div>
-
-            {/* The artist's stop (like a bus stop in DF no Ponto): their releases are the lines that pass here */}
-            <div className="flex items-center gap-3">
-              {/* The same light pin as on the map */}
-              <span
-                aria-hidden="true"
-                className="w-14 h-14 rounded-xl shrink-0 border border-zinc-800 bg-black flex items-center justify-center"
-                dangerouslySetInnerHTML={{ __html: pinMarkup(activePinProject.id, 'idle', 30, 44, 'music') }}
-              />
-              <div className="flex-1 min-w-0">
-                <button
-                  onClick={() => onOpenArtist?.(activePinProject)}
-                  className="block max-w-full text-base font-bold text-white hover:text-athos-300 truncate text-left"
-                >
-                  {activePinProject.artistName}
-                </button>
-                <p className="text-xs text-zinc-400 truncate">
-                  {activePinProject.artistHandle} · {stopLines.length} {stopLines.length === 1 ? 'lançamento' : 'lançamentos'}
-                </p>
-              </div>
-            </div>
-
-            <h5 className="mt-3 mb-2 text-xs font-bold text-zinc-300">
-              {stopLines.length > 1 ? 'Lançamentos, do mais novo para o mais antigo' : 'Lançamento'}
-            </h5>
-            <ul className="space-y-2" aria-label="Lançamentos do artista">
-              {(sheetExpanded ? stopLines : stopLines.slice(0, 1)).map((line, i) => {
-                const playingThis = currentProjectId === line.id && isPlaying;
-                const mins = Math.max(1, Math.round(line.tracks.reduce((s, t) => s + t.durationSec, 0) / 60));
-                const when = new Date(publishedAt(line)).toLocaleDateString('pt-BR', { month: 'long', year: 'numeric' });
-                return (
-                  <li key={line.id} className="p-2.5 rounded-xl bg-zinc-900/70 border border-zinc-800 flex items-center gap-3">
-                    <button onClick={() => onSelectProject(line)} className="flex flex-1 min-w-0 items-center gap-3 text-left group" aria-label={`Abrir ${line.title}`}>
-                      <img
-                        src={line.coverArt}
-                        alt=""
-                        referrerPolicy="no-referrer"
-                        className="w-12 h-12 rounded-lg object-cover shrink-0 border border-zinc-800"
-                      />
-                      <span className="flex-1 min-w-0">
-                        <span className="flex items-center gap-1.5">
-                          <span className="px-1.5 py-0.5 rounded-md bg-athos-600 text-white text-[11px] font-extrabold tabular-nums">
-                            {line.catalogNumber}
-                          </span>
-                          {i === 0 && line.mapStatus !== 'archived' && (
-                            <span className="text-[10px] font-semibold text-athos-300 whitespace-nowrap">No mapa agora</span>
-                          )}
-                        </span>
-                        <span className="block text-sm font-semibold text-white group-hover:text-athos-300 truncate mt-0.5">{line.title}</span>
-                        <span className="block text-[11px] text-zinc-400 truncate">
-                          {when} · {line.tracks.length} {line.tracks.length === 1 ? 'faixa' : 'faixas'} · {mins} min
-                        </span>
-                      </span>
-                      <ChevronRight className="w-4 h-4 text-zinc-500 shrink-0" aria-hidden="true" />
-                    </button>
-                    <button
-                      onClick={() => onPlayProject(line)}
-                      aria-label={playingThis ? `Pausar ${line.title}` : `Ouvir ${line.title}`}
-                      className="w-10 h-10 rounded-full bg-athos-600 hover:bg-athos-500 text-white flex items-center justify-center shrink-0"
-                    >
-                      {playingThis ? <Pause className="w-4 h-4" /> : <Play className="w-4 h-4 fill-current translate-x-0.5" />}
-                    </button>
-                  </li>
-                );
-              })}
-            </ul>
-
-            {/* Primary & Secondary Actions (>= 44px height) */}
-            <div className="grid grid-cols-2 gap-2 md:gap-2.5 mt-3">
-              <button
-                onClick={() => onSelectProject(activePinProject)}
-                className="min-h-[44px] flex items-center justify-center gap-2 px-3 bg-zinc-900 hover:bg-zinc-800 text-zinc-100 text-xs font-semibold rounded-xl border border-zinc-800 transition-colors active:scale-95"
-              >
-                <Disc3 className="w-4 h-4 text-athos-400" />
-                <span>Abrir lançamento</span>
-              </button>
-
-              <button
-                onClick={() => setSheetExpanded((v) => !v)}
-                aria-expanded={sheetExpanded}
-                className="min-h-[44px] flex items-center justify-center gap-2 px-3 bg-athos-600 hover:bg-athos-500 text-white text-xs font-bold rounded-xl transition-colors active:scale-95"
-              >
-                <span>
-                  {sheetExpanded
-                    ? 'Mostrar menos'
-                    : stopLines.length > 1
-                      ? `Mais antigos (${stopLines.length - 1})`
-                      : 'Mais detalhes'}
-                </span>
-                {sheetExpanded ? <ChevronDown className="w-4 h-4" /> : <ChevronUp className="w-4 h-4" />}
-              </button>
-            </div>
-
-            {sheetExpanded && (
-              <div className="mt-4 space-y-4 animate-in fade-in duration-200">
-                {activePinProject.description && (
-                  <p className="text-sm text-zinc-300 leading-relaxed">{activePinProject.description}</p>
-                )}
-
-                <div className="grid grid-cols-2 gap-2">
-                  {onSupport && (
-                    <button
-                      onClick={() => onSupport(activePinProject)}
-                      className="min-h-[44px] flex items-center justify-center gap-2 px-3 bg-ipe hover:brightness-110 text-black text-xs font-bold rounded-xl"
-                    >
-                      <Heart className="w-4 h-4" /> Apoiar com Pix
-                    </button>
-                  )}
-                  {onToggleLibrary && (
-                    <button
-                      onClick={() => onToggleLibrary(activePinProject.id)}
-                      aria-pressed={libraryProjectIds.includes(activePinProject.id)}
-                      className="min-h-[44px] flex items-center justify-center gap-2 px-3 bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 text-zinc-100 text-xs font-semibold rounded-xl"
-                    >
-                      <Library className="w-4 h-4 text-athos-300" />
-                      {libraryProjectIds.includes(activePinProject.id) ? 'Na biblioteca' : 'Biblioteca'}
-                    </button>
-                  )}
-                </div>
-
-                <button
-                  onClick={() => onOpenArtist?.(activePinProject)}
-                  className="w-full min-h-[44px] flex items-center justify-center gap-2 text-xs font-semibold text-athos-200 hover:text-white"
-                >
-                  Página do artista <ExternalLink className="w-3.5 h-3.5" />
-                </button>
-              </div>
-            )}
-          </div>
-        )}
-
-        {/* Event card on pin click */}
-        {activePinEvent && (
-          <div
-            onClick={(e) => e.stopPropagation()}
-            className={`absolute bottom-2 left-2 right-2 md:bottom-4 md:left-auto md:right-4 md:w-[430px] bg-black/95 backdrop-blur-xl border border-athos-500/60 p-3 md:p-4 rounded-2xl z-30 animate-in slide-in-from-bottom-3 duration-200 ${sheetExpanded ? 'max-h-[66%] md:max-h-[85%] overflow-y-auto overscroll-contain' : ''}`}
-          >
-            {/* Handle: tap to expand / collapse the panel over the map */}
-            <button
-              onClick={() => setSheetExpanded((v) => !v)}
-              aria-expanded={sheetExpanded}
-              aria-label={sheetExpanded ? 'Mostrar menos' : 'Mostrar mais detalhes'}
-              className="w-full -mt-1 mb-1.5 min-h-[20px] flex items-center justify-center"
-            >
-              <span aria-hidden="true" className="w-10 h-1 rounded-full bg-zinc-700" />
-            </button>
-            <div className="flex items-center justify-between gap-2 pb-2 md:pb-2.5 mb-2.5 md:mb-3 border-b border-zinc-800/80">
-              <div className="flex flex-1 min-w-0 items-center gap-1.5 text-xs text-zinc-400">
-                <CalendarDays className="w-3.5 h-3.5 text-athos-400 shrink-0" />
-                <span className="text-zinc-100 font-semibold truncate">
-                  {isEventHappening(activePinEvent) ? 'Acontecendo agora' : eventSchedule(activePinEvent)}
-                </span>
-              </div>
-              <button
-                onClick={(e) => {
-                  e.stopPropagation();
-                  setActivePinEvent(null);
-                }}
-                className="min-w-[36px] min-h-[36px] flex items-center justify-center text-zinc-400 hover:text-white rounded-lg hover:bg-zinc-900 transition-colors"
-                aria-label="Fechar evento"
-              >
-                <X className="w-4 h-4" />
-              </button>
-            </div>
-
-            {/* The event's station (like a metro station): next editions are the departures, the line-up the lines that stop here */}
-            <div className="flex items-center gap-3">
-              {/* The flyer, or the same light pin as on the map */}
-              {activePinEvent.flyerUrl ? (
-                <img
-                  src={activePinEvent.flyerUrl}
-                  alt=""
-                  className="w-14 h-14 rounded-xl object-cover shrink-0 border border-zinc-800 cursor-pointer"
-                  onClick={() => onOpenEvent?.(activePinEvent)}
-                />
-              ) : (
-                <span
-                  aria-hidden="true"
-                  className="w-14 h-14 rounded-xl shrink-0 border border-zinc-800 bg-black flex items-center justify-center"
-                  dangerouslySetInnerHTML={{ __html: pinMarkup(activePinEvent.id, 'idle', 30, 44, 'event') }}
-                />
-              )}
-              <div className="flex-1 min-w-0">
-                <button
-                  onClick={() => onOpenEvent?.(activePinEvent)}
-                  className="block max-w-full text-base font-bold text-white hover:text-athos-300 truncate text-left"
-                >
-                  {activePinEvent.title}
-                </button>
-                <p className="text-xs text-zinc-400 truncate">
-                  {activePinEvent.venueName}, {activePinEvent.city} · {activePinEvent.genre}
-                </p>
-              </div>
-            </div>
-
-            <h5 className="mt-3 mb-1.5 text-xs font-bold text-zinc-300">Próximas datas</h5>
-            <ul className="rounded-xl bg-zinc-900/70 border border-zinc-800 divide-y divide-zinc-800" aria-label="Próximas datas do evento">
-              {stationDepartures.slice(0, sheetExpanded ? 4 : 2).map((occ, i) => {
-                const { day, hours } = departureText(occ);
-                const happening = i === 0 && isEventHappening(activePinEvent);
-                return (
-                  <li key={occ.startsAt} className="px-3 min-h-[44px] flex items-center gap-3">
-                    <Clock className="w-4 h-4 text-athos-400 shrink-0" aria-hidden="true" />
-                    <span className="flex-1 min-w-0 truncate text-sm font-semibold text-white">{day}</span>
-                    <span className="text-sm text-zinc-300 tabular-nums whitespace-nowrap">{hours}</span>
-                    {happening && <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-athos-500 text-white">AGORA</span>}
-                  </li>
-                );
-              })}
-            </ul>
-
-            {stationLines.length > 0 && (
-              <>
-                <h5 className="mt-3 mb-1.5 text-xs font-bold text-zinc-300">Line-up</h5>
-                <div className="flex flex-wrap gap-1.5" aria-label="Quem se apresenta">
-                  {stationLines.map((name, i) => {
-                    // A name that is an artist on the map opens their stop
-                    const stop = projects.find((p) => isOnMap(p) && p.artistName.trim().toLowerCase() === name.toLowerCase());
-                    const content = (
-                      <>
-                        <span aria-hidden="true" className={`w-2.5 h-2.5 rounded-full shrink-0 ${LINE_COLORS[i % LINE_COLORS.length]}`} />
-                        <span className="truncate">{name}</span>
-                      </>
-                    );
-                    const chip = 'min-h-[32px] max-w-full px-2.5 rounded-lg bg-zinc-900 border border-zinc-800 text-xs font-semibold text-zinc-100 flex items-center gap-1.5';
-                    return stop ? (
-                      <button key={name} onClick={() => flyToProjectPin(stop, 7.5)} className={`${chip} hover:border-athos-500`} title={`Ver ${name} no mapa`}>
-                        {content}
-                        <ChevronRight className="w-3.5 h-3.5 text-zinc-500 shrink-0" aria-hidden="true" />
-                      </button>
-                    ) : (
-                      <span key={name} className={chip}>
-                        {content}
-                      </span>
-                    );
-                  })}
-                </div>
-              </>
-            )}
-
-            <p className={`mt-2.5 text-xs font-bold ${activePinEvent.entry === 'free' ? 'text-athos-400' : 'text-zinc-100'}`}>
-              {activePinEvent.entry === 'free' ? 'Entrada gratuita' : activePinEvent.priceText || 'Entrada paga'}
-            </p>
-
-            <div className="grid grid-cols-2 gap-2 md:gap-2.5 mt-3 md:mt-4">
-              <a
-                href={directionsUrl(activePinEvent)}
-                target="_blank"
-                rel="noreferrer"
-                className="min-h-[44px] flex items-center justify-center gap-2 px-3 bg-zinc-900 hover:bg-zinc-800 text-zinc-100 text-xs font-semibold rounded-xl border border-zinc-800 transition-colors active:scale-95"
-              >
-                <MapPin className="w-4 h-4 text-athos-400" />
-                <span>Como chegar</span>
-              </a>
-              <button
-                onClick={() => setSheetExpanded((v) => !v)}
-                aria-expanded={sheetExpanded}
-                className="min-h-[44px] flex items-center justify-center gap-2 px-3 bg-athos-600 hover:bg-athos-500 text-white text-xs font-bold rounded-xl transition-colors active:scale-95"
-              >
-                <span>{sheetExpanded ? 'Menos detalhes' : 'Mais detalhes'}</span>
-                {sheetExpanded ? <ChevronDown className="w-4 h-4" /> : <ChevronUp className="w-4 h-4" />}
-              </button>
-            </div>
-
-            {sheetExpanded && (
-              <div className="mt-4 space-y-3 animate-in fade-in duration-200">
-                {activePinEvent.flyerUrl && (
-                  <img src={activePinEvent.flyerUrl} alt={`Flyer de ${activePinEvent.title}`} className="w-full max-h-72 object-contain rounded-xl bg-black border border-zinc-800" />
-                )}
-                <ul className="space-y-2 text-sm text-zinc-200">
-                  <li className="flex gap-2.5">
-                    <CalendarDays className="w-4 h-4 mt-0.5 text-athos-400 shrink-0" />
-                    <span>{eventWhen(activePinEvent)}</span>
-                  </li>
-                  <li className="flex gap-2.5">
-                    <MapPin className="w-4 h-4 mt-0.5 text-athos-400 shrink-0" />
-                    <span>
-                      {activePinEvent.venueName}
-                      {activePinEvent.address ? `, ${activePinEvent.address}` : ''}, {activePinEvent.city} ({activePinEvent.state})
-                    </span>
-                  </li>
-                </ul>
-                {activePinEvent.description && (
-                  <p className="text-sm text-zinc-300 leading-relaxed whitespace-pre-line">{activePinEvent.description}</p>
-                )}
-                <p className="text-xs text-zinc-400">Organização: {activePinEvent.organizerName}</p>
-                {activePinEvent.ticketUrl && /^https?:\/\//i.test(activePinEvent.ticketUrl) && (
-                  <a
-                    href={activePinEvent.ticketUrl}
-                    target="_blank"
-                    rel="noreferrer nofollow"
-                    className="w-full min-h-[44px] flex items-center justify-center gap-2 px-3 bg-athos-600 hover:bg-athos-500 text-white text-xs font-bold rounded-xl"
-                  >
-                    <ExternalLink className="w-4 h-4" /> {activePinEvent.entry === 'paid' ? 'Comprar ingresso' : 'Fazer inscrição'}
-                  </a>
-                )}
-                <button
-                  onClick={() => onOpenEvent?.(activePinEvent)}
-                  className="w-full min-h-[44px] flex items-center justify-center gap-2 text-xs font-semibold text-athos-200 hover:text-white"
-                >
-                  Página do evento, organização e denúncia <ExternalLink className="w-3.5 h-3.5" />
-                </button>
-              </div>
-            )}
-          </div>
-        )}
-      </div>
+      )}
     </div>
   );
 };
-

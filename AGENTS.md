@@ -13,8 +13,6 @@ A TN1 é um coletivo e **gravadora** do DF e Entorno que lança projetos em **m�
 
 Tudo no app é apoio à venda e ao disco; o mapa não é o principal. **2027 é só para os artistas do coletivo**; abrir para outros fica para o fim de 2027 ou 2028.
 
-**O código ainda segue a ideia anterior** (mapa aberto a qualquer artista). Ver "Onde paramos".
-
 ## Como trabalhar com o usuário
 
 - Responder em português simples, sem jargão. A pessoa decide o produto e não é programadora; costuma ditar, então nomes podem vir trocados ("FAQ" é o FAC, Fundo de Apoio à Cultura do DF).
@@ -26,9 +24,9 @@ Tudo no app é apoio à venda e ao disco; o mapa não é o principal. **2027 é 
 
 1. **O físico vem primeiro**, e o álbum é uma obra inteira, na ordem do artista.
 2. **Mais calma, não mais pressa:** sem feed infinito, autoplay infinito, notificação para prender ou pontos. Não é um jogo.
-3. **Sem disputa:** sem seguidores, curtidas ou contagem de plays à vista; nada ordenado por popularidade. Estrelas nunca no mapa.
-4. **Só o coletivo publica no mapa.** Não criar nada que deixe qualquer pessoa postar.
-5. **O artista decide se a música toca no app.** Não supor que ela é sempre aberta nem sempre trancada.
+3. **Sem disputa:** sem seguidores, curtidas ou contagem de plays à vista; nada ordenado por popularidade. Avaliações, notas e Top 5 foram retirados: não recriar.
+4. **Só o coletivo publica no mapa.** Vale na tela (`src/lib/team.ts`) e em `firestore.rules`. Não criar nada que deixe qualquer pessoa postar.
+5. **O app não toca música.** O disco leva para o Spotify (`listenUrl`), onde o artista ganha a audição. Não recriar player; um trecho curto é possível, se o usuário pedir.
 6. **Só DF e Entorno** por enquanto.
 7. **Divulgação paga no mapa** ocupa o mesmo espaço das outras. Antes de programar a cobrança, decidir com o usuário como avisar que é paga (ver `tn1/decisoes.md`). Também em aberto: divisão da venda (ponto de partida: 5% para o app), envio do CD, e um lançamento ativo por artista (hoje o código aplica).
 8. **Um código por cópia de CD, que vale uma vez.**
@@ -36,7 +34,9 @@ Tudo no app é apoio à venda e ao disco; o mapa não é o principal. **2027 é 
 
 ## Visual do app
 
-- Preto, azul Athos (`athos-*`) e Helvetica; as cores ficam em `src/index.css`. Amarelo ipê (`ipe`) só no Pix e nas avaliações.
+- **Limpo e objetivo, inspirado no [untitled]:** fundo branco, texto quase preto, cinza no secundário, sem bordas nem caixas, capas grandes com canto bem arredondado (`rounded-3xl`). A cor vem das capas.
+- Botão principal preto, secundário cinza claro (`neutral-100`). Uma ação principal por tela. Antes de pôr um botão novo, ver se dá para não pôr.
+- Azul Athos (`athos-*`) só em detalhes e no mapa, que continua preto e azul. Amarelo ipê (`ipe`) só no Pix. Helvetica.
 - Esfera = música; triângulo invertido = evento; luz azul levemente pixelada.
 - Os textos **não usam** palavras de ônibus e metrô (parada, estação, linha, rota, partida), mesmo que documentos antigos usem.
 - Tem que funcionar no celular; botões com pelo menos 44 px de altura.
@@ -48,9 +48,9 @@ Tudo no app é apoio à venda e ao disco; o mapa não é o principal. **2027 é 
 |---|---|
 | `npm run dev` | App em localhost:3000. **Com o `.env.local`, aponta para o Firebase real (`tn1-app`)** |
 | `npm run emulators` + `npm run dev:emu` | Desenvolver com banco local, sem tocar no real (precisa de Java) |
-| `npx vite --port=3001 --mode demo` | Modo demonstração, sem banco |
+| `npx vite --port=3001 --mode demo` | Modo demonstração, sem banco. Abrir com `?equipe=1` mostra as ferramentas da equipe neste navegador (`?equipe=0` esconde) |
 | `npm run lint` e `npm test` | Tipos e testes; rodar os dois antes de dizer que terminou |
-| `npm run test:rules` | Regras de um lançamento ativo; precisa dos emuladores ligados |
+| `npm run test:rules` | Regras do banco (equipe, um lançamento ativo); precisa dos emuladores ligados |
 | `npm run deploy:demo` | Publica em https://tn1-app.web.app. **Só quando o usuário pedir** |
 
 ## Onde fica cada coisa
@@ -59,20 +59,23 @@ React 19, TypeScript, Vite, Tailwind 4, Leaflet + MapLibre, Firebase. Não há s
 
 | Assunto | Arquivos |
 |---|---|
-| Mapa, pinos, busca, filtros | `src/components/RegionalMapSearch.tsx` (mais de 2.200 linhas: buscar o trecho, não ler inteiro), `src/utils/pin.ts`, `mapSearch.ts`, `mapFilters.ts`, `tacticalVectorLayer.ts` |
+| Menu (Loja, Meus discos, Mapa; escanear no topo) | `TopNav.tsx`; disco e artista usam `PageBar.tsx` (voltar) |
+| Início: a Loja | `ShopView.tsx` (só vitrine, sem compra); grade de capas em `DiscGrid.tsx` |
+| Quem é da equipe | `src/lib/team.ts`; com banco, é a coleção `admins` |
+| Mapa, pinos, busca | `src/components/RegionalMapSearch.tsx` (mais de 1.100 linhas: buscar o trecho, não ler inteiro), `src/utils/pin.ts`, `mapSearch.ts`, `tacticalVectorLayer.ts` |
 | Região permitida | `src/config/region.ts` e `inRegion` em `firestore.rules` (mudar os dois juntos) |
-| Publicar música | `NewProjectModal.tsx`, `src/utils/releaseValidation.ts` |
+| Publicar disco | `NewProjectModal.tsx`, `src/utils/releaseValidation.ts`, `duration.ts` |
 | Página do lançamento e do artista | `ProjectDetailView.tsx`, `ArtistPageView.tsx` |
 | Um ativo por artista | `src/lib/activeRelease.ts` (banco), `src/utils/activeReleases.ts` (tela) |
 | Eventos | `NewEventModal.tsx`, `EventDetailModal.tsx`, `src/types/events.ts` |
 | CD e códigos | `CdScanView.tsx`, `CdScanner.tsx`, `CdCodesModal.tsx`, `src/lib/cdStore.ts`, `src/utils/cdCodes.ts` |
 | Pix | `SupportPixModal.tsx`, `src/utils/pix.ts` |
-| Tocador | `AudioPlayerBottomBar.tsx`, `src/utils/audioEngine.ts` |
-| Perfil e biblioteca | `UserProfileView.tsx` |
+| Link do Spotify | `src/utils/listen.ts` |
+| Meus discos e códigos da equipe | `UserProfileView.tsx` |
 | Contas e moderação | `src/lib/auth.tsx`, `AccountModals.tsx`, `ModerationPanel.tsx` |
 | Ler e gravar no banco | `src/lib/persistence.ts`, `src/lib/firebase.ts`, `firestore.rules`, `storage.rules` |
 | Sem banco (navegador) | `src/lib/localReleases.ts`, `src/lib/cdStore.ts` |
-| Dados de exemplo | `src/data/` |
+| Discos do coletivo | `src/data/tn1Discs.ts` (não há dados de exemplo) |
 
 Os componentes sem pasta indicada ficam em `src/components/`.
 
@@ -87,9 +90,12 @@ Os componentes sem pasta indicada ficam em `src/components/`.
 
 ## Onde paramos (22/12/2026)
 
-- **Já programado:** mapa com música e eventos, busca, filtros, publicar, página do artista, Pix, perfil, avaliações, moderação, e o CD (gerar códigos, escanear, biblioteca).
-- **Não bate com a direção nova:** qualquer artista publica música e qualquer conta cadastra evento (telas e `firestore.rules`).
-- **Ainda não existe:** lojinha, vídeos e extras do disco, publicação só pela equipe.
+- **Telas refeitas do zero em 22/12,** a partir de imagens do [untitled] mandadas pelo usuário. Saíram player, salvos, filtros do mapa e todos os discos e eventos de exemplo. Imagens em `telas-atuais/`.
+- **Já programado:** Loja (vitrine), página do disco, scanner, códigos de CD, Meus discos, página do artista, mapa com discos e eventos, Pix, denúncias.
+- **Ainda não existe:** compra na Loja, vídeos do disco, editar um disco já publicado, foto do artista.
+- **Primeiro disco real:** *Braxília*, do Arbage (`src/data/tn1Discs.ts`). Faltam link do Spotify, texto, créditos, data, vídeos, bio, preço e quantidade de cópias: não inventar. Cópias do áudio em `material/` (fora do Git), sem uso no app.
+- **Próximo passo:** completar o Braxília e incluir os outros discos do coletivo.
+- **As regras novas do banco não foram publicadas** no Firebase; o banco real ainda não está em uso.
 - **Ordem proposta** (`tn1/proximos-passos.md`): banco real e conta da equipe; scanner com resgate no servidor e página do disco; lojinha; mapa com curadoria.
 - **Git:** trabalho na branch `feat/regiao-df-entorno`; a principal é `main`.
 
@@ -100,6 +106,7 @@ Os componentes sem pasta indicada ficam em `src/components/`.
 - `tn1/proximos-passos.md`: lista do que falta.
 - `tn1/manifesto.md`: princípios.
 - `tn1/piloto-df.md`: arquivado (edição do mês e prêmio); não usar como plano.
+- `tn1/prompt-visual.md`: arquivado (o visual já foi escolhido).
 - `tn1/satelite-hub.md`: ideias ainda não aprovadas.
 - `tn1/resumo-para-compartilhar.md`: resumo para colar no ChatGPT ou no Gemini.
 

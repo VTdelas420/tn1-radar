@@ -21,7 +21,7 @@ O disco é feito para durar e pede que alguém pare para ouvir. A TN1 cria o amb
 1. **Scanner:** cada CD tem um código próprio, que vale uma vez e abre os extras: informações, vídeos e coisas sobre o artista.
 2. **Lojinha:** comprar os CDs direto pelo app.
 3. **Mapa:** o jornal do coletivo, com artes da região, artistas, eventos e projetos físicos. Só a equipe publica, e vai atrás de quem merece aparecer. É um apoio, não o principal.
-4. **Perfil:** os CDs que a pessoa tem, com os extras. A música toca no app ou não, conforme o artista.
+4. **Perfil:** os CDs que a pessoa tem, com os extras. A música fica no Spotify, com link na página do disco.
 
 O caminho: a pessoa escaneia o disco, vê os extras, descobre a cena e encontra outro CD na lojinha.
 
@@ -51,7 +51,7 @@ O caminho: a pessoa escaneia o disco, vê os extras, descobre a cena e encontra 
 
 ## Situação do app
 
-- Demonstração: https://tn1-app.web.app, ainda da versão anterior, com o mapa aberto e sem banco de dados.
-- **Pronto:** mapa do DF e Entorno, busca, eventos, página do artista, Pix, perfil, geração e leitura dos códigos de CD.
-- **Falta:** banco real, resgate do código no servidor, página do disco com extras, lojinha e publicação só pela equipe.
+- Demonstração: https://tn1-app.web.app, sem banco de dados (pode estar numa versão anterior).
+- **Pronto:** vitrine dos discos, geração e leitura dos códigos de CD, mapa do DF e Entorno com publicação só pela equipe, página do artista, Pix e perfil com os discos.
+- **Falta:** banco real, resgate do código no servidor, página do disco com extras e a compra na lojinha.
 - **Tecnologia:** React, TypeScript, Vite, Tailwind, MapLibre e Firebase.

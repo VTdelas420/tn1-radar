@@ -146,34 +146,6 @@ export function calculateGeoDistanceKm(
 }
 
 /**
- * Calculates Reprised community rating metrics
- */
-export function calculateReprisedRating(ratings: number[]): {
-  average: number;
-  count: number;
-  starBreakdown: Record<number, number>;
-} {
-  if (!ratings.length) {
-    return { average: 0, count: 0, starBreakdown: { 5: 0, 4: 0, 3: 0, 2: 0, 1: 0 } };
-  }
-
-  const sum = ratings.reduce((acc, r) => acc + r, 0);
-  const average = Number((sum / ratings.length).toFixed(1));
-
-  const breakdown: Record<number, number> = { 5: 0, 4: 0, 3: 0, 2: 0, 1: 0 };
-  ratings.forEach((r) => {
-    const rounded = Math.min(5, Math.max(1, Math.round(r)));
-    breakdown[rounded] = (breakdown[rounded] || 0) + 1;
-  });
-
-  return {
-    average,
-    count: ratings.length,
-    starBreakdown: breakdown,
-  };
-}
-
-/**
  * Formats BRL currency neatly
  */
 export function formatBrl(amount: number): string {

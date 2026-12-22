@@ -79,7 +79,7 @@ export function searchMap(
     kind: 'artist',
     id: `artist:${artistKey(p)}`,
     label: p.artistName,
-    sub: `${p.genre} em ${p.city}`,
+    sub: p.genre ? `${p.genre} em ${p.city}` : p.city,
     release: p,
   }));
 

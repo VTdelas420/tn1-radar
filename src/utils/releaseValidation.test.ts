@@ -2,7 +2,6 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   validateCoverDimensions,
-  formatAudioFileSize,
   resolveBrazilCoordinates,
   spreadOverlappingProjects,
   DF_ADMINISTRATIVE_REGIONS,
@@ -25,12 +24,6 @@ test('validateCoverDimensions rejects dimensions exceeding 3000x3000 px', () => 
   const resHeightOver = validateCoverDimensions(2500, 3400);
   assert.equal(resHeightOver.valid, false);
   assert.match(resHeightOver.error || '', /3000x3000 px/);
-});
-
-test('formatAudioFileSize formats bytes into KB and MB cleanly', () => {
-  assert.equal(formatAudioFileSize(512), '500.0 KB'.replace('500.0 KB', '512 B'));
-  assert.equal(formatAudioFileSize(1024 * 500), '500.0 KB');
-  assert.equal(formatAudioFileSize(1024 * 1024 * 12.5), '12.5 MB');
 });
 
 test('resolveBrazilCoordinates preserves valid coordinates and resolves DF administrative regions', () => {

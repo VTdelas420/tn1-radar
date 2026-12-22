@@ -1,21 +1,18 @@
 import { addDoc, collection, deleteDoc, doc, getDoc, getDocs, setDoc, updateDoc } from 'firebase/firestore';
 import { getDownloadURL, ref, uploadBytes } from 'firebase/storage';
 import { db, storage, ensureSignedIn, isFirebaseEnabled } from './firebase';
-import type { MusicProject, ReprisedReview } from '../types/music';
+import type { MusicProject } from '../types/music';
 import { isEventVisible, nextStart, type CityEvent } from '../types/events';
 import type { AccountProfile } from './auth';
 import { commitActiveRelease } from './activeRelease';
 import { resolveActiveReleases } from '../utils/activeReleases';
 
-/** Files picked in the "Novo Lançamento" modal, uploaded when the release is saved. */
+/** File picked in the "Novo Lançamento" modal, uploaded when the release is saved. */
 export interface ReleaseFiles {
   cover?: File;
-  /** Same order as project.tracks; undefined for tracks without an uploaded file. */
-  tracks: (File | undefined)[];
 }
 
 const PROJECTS = 'projects';
-const REVIEWS = 'reviews';
 const REPORTS = 'reports';
 const ADMINS = 'admins';
 const EVENTS = 'events';
@@ -31,10 +28,10 @@ async function uploadFile(path: string, file: File): Promise<string> {
 }
 
 /**
- * Uploads cover + audio to Storage and writes the release to Firestore.
+ * Uploads the cover to Storage and writes the release to Firestore.
  * The new release becomes the artist's one active release on the map and their
  * previous one is archived (kept on their page), in a single transaction.
- * Returns the project with permanent URLs in place of the temporary blob: URLs,
+ * Returns the project with the permanent cover URL in place of the temporary blob: one,
  * plus the id of the release that was archived.
  */
 export async function publishProject(
@@ -52,76 +49,30 @@ export async function publishProject(
       ? ''
       : project.coverArt;
 
-  const tracks = await Promise.all(
-    project.tracks.map(async (track, idx) => {
-      const file = files.tracks[idx];
-      if (!file) return { ...track, audioUrl: track.audioUrl?.startsWith('blob:') ? undefined : track.audioUrl };
-      const audioUrl = await uploadFile(`${base}/${idx + 1}-${safeName(file.name)}`, file);
-      return { ...track, audioUrl };
-    })
-  );
-
-  // Reviews live in their own collection so anyone can add one without rewriting the release.
-  const stored = { ...project, coverArt, tracks, reviews: [], ownerUid: uid, createdAt: Date.now(), mapStatus: 'active' as const };
+  const stored = { ...project, coverArt, ownerUid: uid, createdAt: Date.now(), mapStatus: 'active' as const };
   const archivedId = await commitActiveRelease(db!, uid, stored);
   // Keep ownerUid on the in-memory copy too (support modal and profile use it)
-  return { stored: { ...stored, reviews: project.reviews }, archivedId };
-}
-
-export async function saveReview(review: ReprisedReview): Promise<void> {
-  if (!isFirebaseEnabled) return;
-  const uid = await ensureSignedIn();
-  if (!uid) throw new Error('Entre na sua conta para continuar.');
-  await setDoc(doc(db!, REVIEWS, review.id), { ...review, ownerUid: uid, createdAt: Date.now() });
-}
-
-function withReviews(project: MusicProject, extra: ReprisedReview[]): MusicProject {
-  if (extra.length === 0) return project;
-  const known = new Set(project.reviews.map((r) => r.id));
-  const reviews = [...extra.filter((r) => !known.has(r.id)), ...project.reviews];
-  const averageRating = Number(
-    (reviews.reduce((acc, r) => acc + r.rating, 0) / reviews.length).toFixed(1)
-  );
-  return {
-    ...project,
-    reviews,
-    stats: { ...project.stats, averageRating, totalReviewsCount: reviews.length },
-  };
+  return { stored, archivedId };
 }
 
 /**
- * Loads saved releases and reviews and merges them with the built-in demo releases.
+ * Loads saved releases and merges them with the collective's built-in discs.
  * Saved releases come first (newest first).
  */
 export async function loadCatalog(seed: MusicProject[]): Promise<MusicProject[]> {
   if (!isFirebaseEnabled) return seed;
   await ensureSignedIn();
 
-  const [projectSnap, reviewSnap] = await Promise.all([
-    getDocs(collection(db!, PROJECTS)),
-    getDocs(collection(db!, REVIEWS)),
-  ]);
+  const projectSnap = await getDocs(collection(db!, PROJECTS));
 
-  // Releases/reviews hidden by moderation never reach the map
+  // Releases hidden by moderation never reach the map
   const saved = projectSnap.docs
     .map((d) => d.data() as MusicProject & { createdAt?: number; hidden?: boolean })
     .filter((p) => !p.hidden)
     .sort((a, b) => (b.createdAt ?? 0) - (a.createdAt ?? 0));
 
-  const reviewsByProject = new Map<string, ReprisedReview[]>();
-  reviewSnap.docs
-    .map((d) => d.data() as ReprisedReview & { createdAt?: number; hidden?: boolean })
-    .filter((r) => !r.hidden)
-    .sort((a, b) => (b.createdAt ?? 0) - (a.createdAt ?? 0))
-    .forEach((r) => {
-      const list = reviewsByProject.get(r.projectId) ?? [];
-      list.push(r);
-      reviewsByProject.set(r.projectId, list);
-    });
-
   const savedIds = new Set(saved.map((p) => p.id));
-  const all = resolveActiveReleases([...saved, ...seed.filter((p) => !savedIds.has(p.id))]);
-  return all.map((p) => withReviews({ ...p, reviews: p.reviews ?? [] }, reviewsByProject.get(p.id) ?? []));
+  return resolveActiveReleases([...saved, ...seed.filter((p) => !savedIds.has(p.id))]);
 }
 
 // ---------- Events ----------
@@ -141,17 +92,16 @@ export async function publishEvent(event: CityEvent, flyer?: File): Promise<City
   return stored;
 }
 
-/** Saved events that have not ended yet, merged with the demo events, soonest first. */
-export async function loadEvents(seed: CityEvent[]): Promise<CityEvent[]> {
+/** Saved events that have not ended yet, soonest first. */
+export async function loadEvents(): Promise<CityEvent[]> {
   const now = Date.now();
-  if (!isFirebaseEnabled) return seed.filter((e) => isEventVisible(e, now));
+  if (!isFirebaseEnabled) return [];
   await ensureSignedIn();
   const snap = await getDocs(collection(db!, EVENTS));
   const saved = snap.docs
     .map((d) => d.data() as CityEvent & { hidden?: boolean })
     .filter((e) => !e.hidden);
-  const ids = new Set(saved.map((e) => e.id));
-  return [...saved, ...seed.filter((e) => !ids.has(e.id))]
+  return saved
     .filter((e) => isEventVisible(e, now))
     .sort((a, b) => nextStart(a, now) - nextStart(b, now));
 }
@@ -191,7 +141,7 @@ export async function fetchPublicProfile(uid: string): Promise<AccountProfile | 
 
 // ---------- Moderation ----------
 
-export type ReportTarget = 'project' | 'review' | 'event';
+export type ReportTarget = 'project' | 'event';
 
 export interface ContentReport {
   id: string;
@@ -203,7 +153,7 @@ export interface ContentReport {
   createdAt: number;
 }
 
-/** Any signed-in account can report a release or a review. */
+/** Any signed-in account can report a release or an event. */
 export async function reportContent(
   targetType: ReportTarget,
   targetId: string,
@@ -242,9 +192,9 @@ export async function listReports(): Promise<ContentReport[]> {
     .sort((a, b) => b.createdAt - a.createdAt);
 }
 
-/** Hides the reported release, review or event for everyone and closes the report. */
+/** Hides the reported release or event for everyone and closes the report. */
 export async function hideReportedContent(report: ContentReport): Promise<void> {
-  const col = report.targetType === 'project' ? PROJECTS : report.targetType === 'event' ? EVENTS : REVIEWS;
+  const col = report.targetType === 'project' ? PROJECTS : EVENTS;
   await updateDoc(doc(db!, col, report.targetId), { hidden: true, hiddenAt: Date.now() });
   await deleteDoc(doc(db!, REPORTS, report.id));
 }

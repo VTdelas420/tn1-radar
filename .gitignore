@@ -12,3 +12,5 @@ emulator-data/
 *-debug.log
 .firebase/
 .claude/
+# Discs' audio for local preview: never in Git or in the published build
+/material/

@@ -47,7 +47,7 @@ export const isUsingEmulators = isFirebaseEnabled && import.meta.env.VITE_USE_EM
 
 /**
  * Returns the signed-in user's id, or null for visitors. Browsing needs no
- * account; publishing, reviewing and reporting do (see src/lib/auth.tsx).
+ * account; publishing and reporting do (see src/lib/auth.tsx).
  */
 export async function ensureSignedIn(): Promise<string | null> {
   if (!auth) return null;

@@ -1,6 +1,6 @@
 {
-  "name": "TN1 Radar // Mapa Musical do DF e Entorno",
-  "description": "Plataforma focada em projetos musicais independentes pelo Brasil com streaming lossless, mapa radar geográfico sem algoritmos, pagamentos diretos via Pix e avaliações Reprised.",
+  "name": "TN1 Radar: a música que você pode segurar",
+  "description": "O app da TN1, gravadora de Brasília: escaneie o seu CD, veja os extras do disco e descubra a cena do DF e Entorno.",
   "requestFramePermissions": [],
   "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
 }

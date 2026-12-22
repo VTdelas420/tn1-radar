@@ -6,7 +6,6 @@ import {
   calculateInstallments,
   calculateGeoDistanceKm,
   validateBrazilianPayoutDestination,
-  calculateReprisedRating,
   formatBrl,
 } from './monetization';
 
@@ -58,14 +57,6 @@ test('validateBrazilianPayoutDestination verifies Pix and Brazilian bank details
     validateBrazilianPayoutDestination('picpay', '@marina_produtora').valid,
     true
   );
-});
-
-test('calculateReprisedRating aggregates review scores correctly', () => {
-  const result = calculateReprisedRating([5, 4, 5, 4, 5]);
-  assert.equal(result.average, 4.6);
-  assert.equal(result.count, 5);
-  assert.equal(result.starBreakdown[5], 3);
-  assert.equal(result.starBreakdown[4], 2);
 });
 
 test('formatBrl formats numbers in Brazilian Real format', () => {
