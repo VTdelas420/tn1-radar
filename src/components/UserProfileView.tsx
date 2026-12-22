@@ -70,7 +70,6 @@ export const UserProfileView: React.FC<UserProfileViewProps> = ({
           caption={(p) => `${p.artistName}${copyOf(p.id)}`}
           onSelect={setLinksOf}
           canSelect={(p) => projectLinks(p).length > 0}
-          plain
         />
       )}
       {missing.length > 0 && (

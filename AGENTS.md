@@ -96,7 +96,7 @@ Os componentes sem pasta indicada ficam em `src/components/`.
 - **Telas refeitas do zero em 22/12,** a partir de imagens do [untitled] mandadas pelo usuário. Saíram player, salvos, filtros do mapa e todos os discos e eventos de exemplo. Imagens em `telas-atuais/`.
 - **Já programado:** Loja (vitrine), página do disco, scanner, códigos de CD, Meus discos, conta do visitante (guarda os discos), página do artista, mapa com discos e eventos, Pix, denúncias.
 - **Ainda não existe:** compra na Loja, editar um disco já publicado, foto do artista.
-- **Primeiro disco real:** *Braxília*, do Arbage (`src/data/tn1Discs.ts`). Faltam link do Spotify, texto, créditos, data, vídeos, bio, preço e quantidade de cópias: não inventar. Cópias do áudio em `material/` (fora do Git), sem uso no app.
+- **Primeiro disco real:** *Braxília*, do Arbage (`src/data/tn1Discs.ts`). Já tem Spotify, YouTube Music e YouTube. Faltam texto, créditos, data exata, vídeos, bio, preço e quantidade de cópias: não inventar. Cópias do áudio em `material/` (fora do Git), sem uso no app.
 - **Segundo disco:** *Pirâmide*, do Malcher (2025). Fica em Samambaia; a lista de faixas não é necessária. Faltam links, créditos, preço e se os CDs já existem.
 - **Preço de R$ 20 e botão Comprar são só vitrine** (`TEST_PRICE_BRL`, em `tn1Discs.ts`): tocar avisa que as vendas ainda não abriram. Trocar pelo preço real antes de vender.
 - **Teste em Meus discos:** o Braxília aparece para todo mundo sem código (`LIBRARY_SAMPLE_ID`, em `tn1Discs.ts`). Tirar antes de vender CDs.

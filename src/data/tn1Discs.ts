@@ -30,7 +30,7 @@ export const TN1_DISCS: MusicProject[] = [
     artistName: 'Arbage',
     artistHandle: '',
     artistBio: '',
-    releaseDate: '',
+    releaseDate: '2026',
     createdAt: Date.parse('2026-12-22'),
     genre: '',
     subgenre: '',
@@ -52,8 +52,11 @@ export const TN1_DISCS: MusicProject[] = [
       durationSec,
       trackNumber: i + 1,
     })),
-    // listenUrl: the Spotify link goes here; links: ['…'] takes YouTube and the others.
-    // Without them the buttons stay hidden and the cover in "Meus discos" opens nothing
+    listenUrl: 'https://open.spotify.com/album/5q1lif1zVJ5ulC0ojZHZT7',
+    links: [
+      'https://music.youtube.com/playlist?list=OLAK5uy_kYLiWCZ1aK0LqhtV7Co-8sjsNzcdR4l0U',
+      'https://www.youtube.com/playlist?list=OLAK5uy_lYPpHnMHkXJVxGGnIXPJG6P-AXgcs-4uk',
+    ],
     cd: { status: 'have', copies: 0 },
     artwork: {
       arrow,
