@@ -5,6 +5,7 @@ import { eventWhen, isEventHappening, isEventVisible, nextStart, type CityEvent 
 import type { AccountProfile } from '../lib/auth';
 import { fetchPublicProfile } from '../lib/persistence';
 import { newestFirst } from '../utils/activeReleases';
+import { discFacts } from '../utils/discFacts';
 import { DiscGrid } from './DiscGrid';
 import { iconButton, PageBar, ShareButton } from './PageBar';
 
@@ -139,7 +140,7 @@ export const ArtistPageView: React.FC<ArtistPageViewProps> = ({
         <section aria-label="Discos">
           <DiscGrid
             discs={releases}
-            caption={(p) => `${p.tracks.length} ${p.tracks.length === 1 ? 'faixa' : 'faixas'}`}
+            caption={discFacts}
             onSelect={onSelectProject}
           />
         </section>

@@ -1,14 +1,15 @@
 import React, { useEffect, useState } from 'react';
 import { useEscape } from '../lib/useEscape';
-import { X, Mail, Music, Headphones, MapPin } from 'lucide-react';
-import { authErrorMessage, useAuth, type AccountRole, type AuthReason } from '../lib/auth';
+import { X, Mail, MapPin } from 'lucide-react';
+import { authErrorMessage, useAuth, type AuthReason } from '../lib/auth';
 import { ENTORNO_CITIES, REGION_LOCATIONS, REGION_NAME } from '../config/region';
 
 const REASON_TEXT: Record<AuthReason, string> = {
   publish: 'Entre para publicar seu lançamento no mapa.',
   event: 'Entre para divulgar um evento no mapa.',
   report: 'Entre para denunciar um conteúdo.',
-  generic: 'Ver os discos e o mapa não exige conta.',
+  cd: 'O disco fica guardado na sua conta e aparece em qualquer celular em que você entrar.',
+  generic: 'Seus discos ficam guardados na sua conta e aparecem em qualquer celular.',
 };
 
 const inputClass =
@@ -34,7 +35,7 @@ const Shell: React.FC<{ title: string; subtitle?: string; onClose: () => void; c
           <h2 className="text-lg font-bold text-ink">{title}</h2>
           {subtitle && <p className="text-xs text-muted mt-1">{subtitle}</p>}
         </div>
-        <button onClick={onClose} aria-label="Fechar" className="p-2 -m-2 text-muted hover:text-ink">
+        <button onClick={onClose} aria-label="Fechar" className="w-11 h-11 -m-2 shrink-0 flex items-center justify-center text-muted hover:text-ink">
           <X className="w-5 h-5" />
         </button>
       </div>
@@ -76,7 +77,7 @@ const LoginModal: React.FC<{ reason: AuthReason }> = ({ reason }) => {
         type="button"
         disabled={busy}
         onClick={() => run(signInWithGoogle)}
-        className="w-full min-h-[48px] flex items-center justify-center gap-2.5 rounded-2xl bg-panel border border-line text-ink font-semibold text-sm hover:bg-zinc-200 disabled:opacity-60"
+        className="w-full min-h-[48px] flex items-center justify-center gap-2.5 rounded-2xl bg-control border border-line text-ink font-semibold text-sm hover:bg-control-hover disabled:opacity-60"
       >
         <svg viewBox="0 0 24 24" className="w-5 h-5" aria-hidden="true">
           <path fill="#4285F4" d="M23.5 12.3c0-.8-.1-1.6-.2-2.3H12v4.4h6.5a5.6 5.6 0 0 1-2.4 3.7v3h3.9c2.3-2.1 3.5-5.2 3.5-8.8z" />
@@ -131,10 +132,10 @@ const LoginModal: React.FC<{ reason: AuthReason }> = ({ reason }) => {
         </button>
       </form>
 
-      <div className="mt-4 flex items-center justify-between text-xs">
+      <div className="mt-4 flex items-center justify-between text-sm">
         <button
           type="button"
-          className="text-athos-300 hover:text-ink"
+          className="min-h-[44px] text-athos-300 hover:text-ink"
           onClick={() => {
             setMode(mode === 'signin' ? 'signup' : 'signin');
             setError(null);
@@ -146,7 +147,7 @@ const LoginModal: React.FC<{ reason: AuthReason }> = ({ reason }) => {
         {mode === 'signin' && (
           <button
             type="button"
-            className="text-muted hover:text-ink"
+            className="min-h-[44px] text-muted hover:text-ink"
             onClick={() => {
               if (!email.trim()) {
                 setError('Digite seu e-mail acima para receber o link.');
@@ -166,11 +167,11 @@ const LoginModal: React.FC<{ reason: AuthReason }> = ({ reason }) => {
   );
 };
 
+/** The artist's public page. Visitors have no profile to fill in, only the account with their discs. */
 const ProfileSetupModal: React.FC<{ forceArtist: boolean }> = ({ forceArtist }) => {
   const { user, profile, saveProfile, closeProfileSetup, signOut } = useAuth();
   const [name, setName] = useState(profile?.name ?? user?.displayName ?? '');
   const [handle, setHandle] = useState(profile?.handle ?? '');
-  const [role, setRole] = useState<AccountRole>(forceArtist ? 'artist' : profile?.role ?? 'listener');
   const [place, setPlace] = useState(
     profile?.city ? `${profile.city}|${profile.state}` : 'Brasília (Plano Piloto)|DF'
   );
@@ -179,10 +180,6 @@ const ProfileSetupModal: React.FC<{ forceArtist: boolean }> = ({ forceArtist }) 
   const [pixKey, setPixKey] = useState(profile?.pixKey ?? '');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-
-  useEffect(() => {
-    if (forceArtist) setRole('artist');
-  }, [forceArtist]);
 
   // Suggest a handle from the name the first time
   useEffect(() => {
@@ -213,18 +210,14 @@ const ProfileSetupModal: React.FC<{ forceArtist: boolean }> = ({ forceArtist }) 
       await saveProfile({
         name: name.trim().slice(0, 80),
         handle: cleanHandle,
-        role,
-        ...(role === 'artist'
-          ? {
-              city,
-              state,
-              bio: bio.trim().slice(0, 600),
-              ...(pixKey.trim() ? { pixKey: pixKey.trim().slice(0, 77) } : {}),
-              links: Object.fromEntries(
-                Object.entries(links).filter(([, v]) => typeof v === 'string' && v.trim())
-              ) as typeof links,
-            }
-          : {}),
+        role: 'artist',
+        city,
+        state,
+        bio: bio.trim().slice(0, 600),
+        ...(pixKey.trim() ? { pixKey: pixKey.trim().slice(0, 77) } : {}),
+        links: Object.fromEntries(
+          Object.entries(links).filter(([, v]) => typeof v === 'string' && v.trim())
+        ) as typeof links,
       });
     } catch (err) {
       console.error(err);
@@ -256,33 +249,9 @@ const ProfileSetupModal: React.FC<{ forceArtist: boolean }> = ({ forceArtist }) 
       onClose={closeProfileSetup}
     >
       <form className="space-y-3.5" onSubmit={submit}>
-        <div className="grid grid-cols-2 gap-2">
-          {(
-            [
-              ['listener', 'Ouvinte', Headphones],
-              ['artist', 'Artista', Music],
-            ] as const
-          ).map(([value, label, Icon]) => (
-            <button
-              key={value}
-              type="button"
-              onClick={() => setRole(value)}
-              disabled={forceArtist && value === 'listener'}
-              aria-pressed={role === value}
-              className={`min-h-[52px] rounded-2xl border flex items-center justify-center gap-2 text-sm font-semibold transition-colors disabled:opacity-40 ${
-                role === value
-                  ? 'bg-athos-950 border-action text-athos-300'
-                  : 'bg-control border-line text-muted hover:text-ink'
-              }`}
-            >
-              <Icon className="w-4 h-4" /> {label}
-            </button>
-          ))}
-        </div>
-
         <div>
           <label className="text-xs font-medium text-ink block mb-1.5">
-            {role === 'artist' ? 'Nome artístico *' : 'Seu nome *'}
+            Nome artístico *
           </label>
           <input value={name} onChange={(e) => setName(e.target.value)} className={inputClass} required />
         </div>
@@ -299,8 +268,6 @@ const ProfileSetupModal: React.FC<{ forceArtist: boolean }> = ({ forceArtist }) 
           </div>
         </div>
 
-        {role === 'artist' && (
-          <>
             <div>
               <label className="text-xs font-medium text-ink flex items-center gap-1.5 mb-1.5">
                 <MapPin className="w-3.5 h-3.5 text-athos-300" /> Sua RA ou cidade *
@@ -352,8 +319,6 @@ const ProfileSetupModal: React.FC<{ forceArtist: boolean }> = ({ forceArtist }) 
               {linkField('youtube', 'YouTube', 'https://youtube.com/…')}
               {linkField('spotify', 'Spotify', 'https://open.spotify.com/…')}
             </div>
-          </>
-        )}
 
         {error && <p className="text-xs text-red-400">{error}</p>}
         <button

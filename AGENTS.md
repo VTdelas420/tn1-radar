@@ -52,7 +52,8 @@ Tudo no app é apoio à venda e ao disco; o mapa não é o principal. **2027 é 
 | `npx vite --port=3001 --mode demo` | Modo demonstração, sem banco. Abrir com `?equipe=1` mostra as ferramentas da equipe neste navegador (`?equipe=0` esconde) |
 | `npm run lint` e `npm test` | Tipos e testes; rodar os dois antes de dizer que terminou |
 | `npm run test:rules` | Regras do banco (equipe, um lançamento ativo); precisa dos emuladores ligados |
-| `npm run deploy:demo` | Publica em https://tn1-app.web.app. **Só quando o usuário pedir** |
+| `npm run deploy` | Publica o app com login e as regras do banco. **Só depois de ligar o login no painel do Firebase, e quando o usuário pedir** |
+| `npm run deploy:demo` | Publica sem login em https://tn1-app.web.app. **Só quando o usuário pedir** |
 
 ## Onde fica cada coisa
 
@@ -61,7 +62,7 @@ React 19, TypeScript, Vite, Tailwind 4, Leaflet + MapLibre, Firebase. Não há s
 | Assunto | Arquivos |
 |---|---|
 | Logo oficial (só no topo) | `Tn1Logo.tsx` |
-| Menu (Loja, Meus discos, Mapa; escanear no topo) | `TopNav.tsx`; disco e artista usam `PageBar.tsx` (voltar) |
+| Menu (Loja, Mapa); no topo à direita, escanear e perfil (Meus discos) | `TopNav.tsx`; disco e artista usam `PageBar.tsx` (voltar) |
 | Início: a Loja | `ShopView.tsx` (só vitrine, sem compra); grade de capas em `DiscGrid.tsx` |
 | Quem é da equipe | `src/lib/team.ts`; com banco, é a coleção `admins` |
 | Mapa, pinos, busca | `src/components/RegionalMapSearch.tsx` (mais de 1.100 linhas: buscar o trecho, não ler inteiro), `src/utils/pin.ts`, `mapSearch.ts`, `tacticalVectorLayer.ts` |
@@ -70,7 +71,7 @@ React 19, TypeScript, Vite, Tailwind 4, Leaflet + MapLibre, Firebase. Não há s
 | Página do lançamento e do artista | `ProjectDetailView.tsx`, `ArtistPageView.tsx` |
 | Um ativo por artista | `src/lib/activeRelease.ts` (banco), `src/utils/activeReleases.ts` (tela) |
 | Eventos | `NewEventModal.tsx`, `EventDetailModal.tsx`, `src/types/events.ts` |
-| CD e códigos | `CdScanView.tsx`, `CdScanner.tsx`, `CdCodesModal.tsx`, `src/lib/cdStore.ts`, `src/utils/cdCodes.ts` |
+| CD e códigos | `CdScanView.tsx`, `CdScanner.tsx`, `CdCodesModal.tsx`, `src/lib/cdStore.ts` (navegador), `cdCloud.ts` (conta), `src/utils/cdCodes.ts` |
 | Pix | `SupportPixModal.tsx`, `src/utils/pix.ts` |
 | Links (Spotify, YouTube…) | `src/utils/listen.ts`; no disco, `listenUrl` e `links` |
 | Meus discos e códigos da equipe | `UserProfileView.tsx` |
@@ -86,20 +87,21 @@ Os componentes sem pasta indicada ficam em `src/components/`.
 - Nunca mostrar nem gravar no Git o conteúdo do `.env.local`.
 - Todo recurso precisa funcionar com e sem Firebase (`isFirebaseEnabled`, `isDemoMode`).
 - Mudou um dado salvo no banco? Conferir `firestore.rules` junto.
-- **Os códigos de CD ainda ficam só no navegador**, mesmo com Firebase: não servem para CDs de verdade até o resgate ir para o servidor. Antes de imprimir, definir `VITE_PUBLIC_URL`, que vai dentro do QR code.
+- **Códigos de CD:** com banco, ficam em `cdCodes` e o disco vai para a conta (`users/{uid}/discs`); as regras garantem que cada código vale uma vez. No modo demonstração ficam só no navegador e não servem para CDs de verdade. Antes de imprimir, definir `VITE_PUBLIC_URL`, que vai dentro do QR code.
 - `public/data/` e `package-lock.json` são enormes: não ler inteiros.
 - Commit, push e publicação só quando o usuário pedir.
 
 ## Onde paramos (22/12/2026)
 
 - **Telas refeitas do zero em 22/12,** a partir de imagens do [untitled] mandadas pelo usuário. Saíram player, salvos, filtros do mapa e todos os discos e eventos de exemplo. Imagens em `telas-atuais/`.
-- **Já programado:** Loja (vitrine), página do disco, scanner, códigos de CD, Meus discos, página do artista, mapa com discos e eventos, Pix, denúncias.
+- **Já programado:** Loja (vitrine), página do disco, scanner, códigos de CD, Meus discos, conta do visitante (guarda os discos), página do artista, mapa com discos e eventos, Pix, denúncias.
 - **Ainda não existe:** compra na Loja, editar um disco já publicado, foto do artista.
 - **Primeiro disco real:** *Braxília*, do Arbage (`src/data/tn1Discs.ts`). Faltam link do Spotify, texto, créditos, data, vídeos, bio, preço e quantidade de cópias: não inventar. Cópias do áudio em `material/` (fora do Git), sem uso no app.
-- **Teste em Meus discos:** no modo demonstração, o Braxília aparece para todo mundo sem código (`LIBRARY_SAMPLE_ID`, em `tn1Discs.ts`). Tirar antes de vender CDs.
+- **Segundo disco:** *Pirâmide*, do Malcher (2025). Faltam faixas, cidade (sem ela não entra no mapa), links, créditos, preço e se os CDs já existem.
+- **Teste em Meus discos:** o Braxília aparece para todo mundo sem código (`LIBRARY_SAMPLE_ID`, em `tn1Discs.ts`). Tirar antes de vender CDs.
 - **Meus discos é só a estante:** o CD escaneado aparece lá, e tocar na capa abre só os links do projeto (`LinksSheet.tsx`: Spotify, YouTube e outros). Sem links, não abre nada. O encarte de folhear foi feito e recusado em 22/12 ("brega"): não recriar. Se algo mais entrar ali, será a música, opcional por artista e só para quem tem o CD; isso depende do banco real, para o áudio não ficar aberto a todos.
-- **Próximo passo:** completar o Braxília e incluir os outros discos do coletivo.
-- **As regras novas do banco não foram publicadas** no Firebase; o banco real ainda não está em uso.
+- **O login está pronto e testado nos emuladores, mas desligado no site** (que ainda é o modo demonstração). Falta o usuário ligar Google e e-mail no Firebase Authentication; depois `npm run deploy` e criar `admins/{uid}` da equipe no painel.
+- **Perfis:** o visitante só tem a conta com os discos, sem página; a página do artista é montada pela equipe.
 - **Ordem proposta** (`tn1/proximos-passos.md`): banco real e conta da equipe; scanner com resgate no servidor e página do disco; lojinha; mapa com curadoria.
 - **Git:** trabalho na branch `feat/regiao-df-entorno`; a principal é `main`.
 

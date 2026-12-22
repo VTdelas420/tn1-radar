@@ -3,14 +3,14 @@ import { ChevronRight, ScanLine } from 'lucide-react';
 import type { MusicProject } from '../types/music';
 import type { OwnedCd } from '../lib/cdStore';
 import { LIBRARY_SAMPLE_ID } from '../data/tn1Discs';
-import { isDemoMode } from '../lib/firebase';
+import { useAuth } from '../lib/auth';
 import { projectLinks } from '../utils/listen';
 import { DiscGrid } from './DiscGrid';
 import { LinksSheet } from './LinksSheet';
 
 interface UserProfileViewProps {
   projects: MusicProject[];
-  /** CDs redeemed on this browser, newest first */
+  /** CDs in the person's account (or in this browser, without the database), newest first */
   ownedCds: OwnedCd[];
   onOpenScanner: () => void;
   /** The team's releases, to manage their CD codes; undefined when the person is not on the team */
@@ -26,10 +26,11 @@ export const UserProfileView: React.FC<UserProfileViewProps> = ({
   teamReleases,
   onOpenCdCodes,
 }) => {
+  const { enabled, loading, user, openAuth, signOut } = useAuth();
   const [linksOf, setLinksOf] = useState<MusicProject | null>(null);
   const found = ownedCds.map((cd) => ({ cd, project: projects.find((p) => p.id === cd.projectId) }));
   const owned = found.flatMap(({ project }) => project ?? []);
-  const sample = isDemoMode && !owned.some((p) => p.id === LIBRARY_SAMPLE_ID) ? projects.filter((p) => p.id === LIBRARY_SAMPLE_ID) : [];
+  const sample = !owned.some((p) => p.id === LIBRARY_SAMPLE_ID) ? projects.filter((p) => p.id === LIBRARY_SAMPLE_ID) : [];
   const discs = [...owned, ...sample];
   // Discs from before the example catalogue was removed are not real CDs
   const missing = found.filter(({ cd, project }) => !project && !cd.projectTitle.startsWith('[DEMO]'));
@@ -40,7 +41,28 @@ export const UserProfileView: React.FC<UserProfileViewProps> = ({
 
   return (
     <div className="pt-4 space-y-12">
-      <h1 className="text-3xl font-bold text-ink">Meus discos</h1>
+      <div>
+        <h1 className="text-3xl font-bold text-ink">Meus discos</h1>
+        {user && (
+          <p className="mt-1 text-muted flex items-center gap-3">
+            <span className="truncate">{user.displayName || user.email}</span>
+            <button onClick={() => void signOut()} className="min-h-[44px] shrink-0 text-ink underline underline-offset-4">
+              Sair
+            </button>
+          </p>
+        )}
+        {enabled && !loading && !user && (
+          <div className="mt-5 p-5 rounded-3xl bg-panel sm:flex items-center justify-between gap-6">
+            <p className="text-ink">Entre para guardar seus discos e ver todos eles em qualquer celular.</p>
+            <button
+              onClick={() => openAuth('generic')}
+              className="mt-4 sm:mt-0 w-full sm:w-auto shrink-0 min-h-[52px] px-7 rounded-2xl bg-action hover:bg-action-hover text-white font-bold"
+            >
+              Entrar
+            </button>
+          </div>
+        )}
+      </div>
 
       {discs.length > 0 && (
         <DiscGrid

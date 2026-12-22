@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { CdScanner } from './CdScanner';
 import { redeemCode, type OwnedCd, type RedeemResult } from '../lib/cdStore';
+import { useAuth } from '../lib/auth';
 import type { MusicProject } from '../types/music';
 
 interface CdScanViewProps {
@@ -18,7 +19,8 @@ const ERRORS: Record<Exclude<RedeemResult, { ok: true }>['reason'], string> = {
   formato: 'Esse código não está completo. São 12 letras e números, como ABCD-EFGH-JKMN.',
   nao_existe: 'Não encontramos esse código. Confira se digitou igual ao do CD.',
   usado: 'Esse código já foi usado. Cada CD libera o disco uma vez só.',
-  ja_tem: 'Você já tem esse disco. O código não foi gasto e pode ir para outra pessoa.',
+  ja_tem: 'Você já tem esse disco em Meus discos.',
+  falha: 'Não deu para conferir o código agora. Veja se a internet está funcionando e tente de novo.',
 };
 
 const primary = 'w-full min-h-[56px] rounded-2xl bg-action hover:bg-action-hover disabled:opacity-40 text-white font-bold';
@@ -26,6 +28,7 @@ const secondary = 'w-full min-h-[56px] rounded-2xl bg-control hover:bg-control-h
 
 /** "Escanear CD": the QR code (or the typed code) that comes with each CD puts the disc in "Meus discos". */
 export const CdScanView: React.FC<CdScanViewProps> = ({ projects, initialCode, onInitialCodeUsed, onRedeemed, onOpenLibrary }) => {
+  const { loading, requireAccount } = useAuth();
   const [mode, setMode] = useState<'scan' | 'type'>(initialCode ? 'type' : 'scan');
   const [typed, setTyped] = useState(initialCode ?? '');
   const [busy, setBusy] = useState(false);
@@ -37,7 +40,7 @@ export const CdScanView: React.FC<CdScanViewProps> = ({ projects, initialCode, o
   const onInitialUsedRef = useRef(onInitialCodeUsed);
   onInitialUsedRef.current = onInitialCodeUsed;
 
-  const submit = useCallback(async (input: string) => {
+  const redeem = useCallback(async (input: string) => {
     setBusy(true);
     try {
       const res = await redeemCode(input);
@@ -45,20 +48,30 @@ export const CdScanView: React.FC<CdScanViewProps> = ({ projects, initialCode, o
       if (res.ok) onRedeemedRef.current(res.owned);
     } catch (err) {
       console.error('Falha ao resgatar o código:', err);
-      setOutcome({ ok: false, reason: 'nao_existe' });
+      setOutcome({ ok: false, reason: 'falha' });
     } finally {
       setBusy(false);
     }
   }, []);
 
+  // The disc goes to the person's account: without one, the login opens and the code waits, typed in
+  const submit = useCallback(
+    (input: string) => {
+      setTyped(input);
+      setMode('type');
+      requireAccount('cd', () => void redeem(input));
+    },
+    [redeem, requireAccount]
+  );
+
   // The QR link opens straight into the redeem
   useEffect(() => {
-    if (initialCode && !autoTried.current) {
+    if (initialCode && !loading && !autoTried.current) {
       autoTried.current = true;
       submit(initialCode);
       onInitialUsedRef.current?.();
     }
-  }, [initialCode, submit]);
+  }, [initialCode, submit, loading]);
 
   const projectOf = (id?: string) => projects.find((p) => p.id === id);
   const switchMode = (next: 'scan' | 'type') => {

@@ -4,6 +4,8 @@ import cover from '../assets/discos/braxilia/capa.jpg';
 import backCover from '../assets/discos/braxilia/contracapa.jpg';
 import photo from '../assets/discos/braxilia/foto.jpg';
 import arrow from '../assets/discos/braxilia/seta.png';
+import piramideCover from '../assets/discos/piramide/capa.jpg';
+import piramideBack from '../assets/discos/piramide/contracapa.webp';
 import type { MusicProject } from '../types/music';
 
 /** Titles and order as printed on the back cover. */
@@ -56,10 +58,38 @@ export const TN1_DISCS: MusicProject[] = [
       photos: [{ src: photo, alt: 'Pessoa de boina espiando entre colunas de concreto' }],
     },
   },
+  {
+    // Still missing: tracks, city (off the map until then), links, credits, price
+    // and whether its CDs already exist
+    id: 'tn1-piramide',
+    title: 'Pirâmide',
+    slug: 'piramide',
+    artistName: 'Malcher',
+    artistHandle: '',
+    artistBio: '',
+    releaseDate: '2025',
+    genre: '',
+    subgenre: '',
+    city: '',
+    state: 'DF',
+    country: 'Brasil',
+    coordinates: { lat: -15.7801, lng: -47.9292 },
+    coverArt: piramideCover,
+    accentColor: '#0a1cf0',
+    pricingModel: 'free',
+    priceBrl: 0,
+    catalogNumber: '',
+    description: '',
+    linerNotes: '',
+    tags: [],
+    tracks: [],
+    cd: { status: 'have', copies: 0 },
+    artwork: { backCover: piramideBack },
+  },
 ];
 
 /**
- * Test only: the demo site shows this disc in everyone's library without a code, to try
+ * Test only: the site shows this disc in everyone's library without a code, to try
  * how the library looks. Remove before the first CDs are sold.
  */
 export const LIBRARY_SAMPLE_ID = 'tn1-braxilia';

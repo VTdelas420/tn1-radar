@@ -12,10 +12,10 @@ Atualizado em 22/12/2026, com a TN1 como gravadora e o app em volta do disco (ve
 
 ## 2. O disco e o scanner
 
-4. ~~**Código por cópia, com QR code e lista para a gráfica.**~~ Pronto, guardando no navegador.
+4. ~~**Código por cópia, com QR code e lista para a gráfica.**~~ Pronto.
 5. **Resgate no servidor,** numa operação só, para o mesmo código não valer duas vezes.
 6. **Página do disco com extras:** link do Spotify, texto, vídeos e sobre o artista. A tela está pronta; falta o material e a parte de vídeos.
-7. **Os discos na conta da pessoa,** para aparecerem em qualquer celular.
+7. ~~**Os discos na conta da pessoa,** para aparecerem em qualquer celular.~~ Programado; falta ligar o login no Firebase.
 8. **Combinar com a gráfica** onde o código vai e se fica escondido até a compra. Definir antes o endereço público do app (`VITE_PUBLIC_URL`), que vai dentro do QR code.
 
 ## 3. A lojinha

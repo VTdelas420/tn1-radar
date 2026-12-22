@@ -31,7 +31,7 @@ export interface AccountProfile {
 }
 
 /** Why the login window was opened — shown as its subtitle. */
-export type AuthReason = 'publish' | 'event' | 'report' | 'generic';
+export type AuthReason = 'publish' | 'event' | 'report' | 'cd' | 'generic';
 
 interface AuthContextValue {
   enabled: boolean;
@@ -47,8 +47,8 @@ interface AuthContextValue {
   openProfileSetup: (forceArtist?: boolean) => void;
   closeProfileSetup: () => void;
   /**
-   * Runs \`action\` only when the visitor has what it needs; otherwise opens the
-   * login (no account) or profile setup (no profile / not an artist) instead.
+   * Runs `action` once the visitor is signed in, opening the login first when needed.
+   * With `artist`, it also needs an artist profile (visitors never fill one in).
    */
   requireAccount: (reason: AuthReason, action: () => void, opts?: { artist?: boolean }) => void;
   signInWithGoogle: () => Promise<void>;
@@ -75,6 +75,7 @@ export function authErrorMessage(err: unknown): string {
     'auth/popup-blocked': 'O navegador bloqueou a janela do Google. Permita pop-ups e tente de novo.',
     'auth/too-many-requests': 'Muitas tentativas. Espere um pouco e tente de novo.',
     'auth/network-request-failed': 'Sem conexão. Verifique a internet.',
+    'auth/configuration-not-found': 'O login ainda não foi ativado no Firebase.',
     'auth/operation-not-allowed': 'Esse método de login ainda não foi ativado no Firebase.',
   };
   return map[code] ?? 'Não foi possível concluir. Tente de novo.';
@@ -98,6 +99,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         await fbSignOut(auth!);
         return;
       }
+      // Until the profile arrives, nothing decides whether one is missing
+      if (u) setLoading(true);
       setUser(u);
       if (!u) {
         setProfile(null);
@@ -117,31 +120,19 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     });
   }, []);
 
-  // After login: ask for a profile if missing, then resume the pending action
+  // After login: close the window and resume the pending action (the team's need an artist profile)
   useEffect(() => {
     if (loading || !user) return;
-    if (!profile) {
-      // Just logged in through the window (or an action is waiting): ask for the profile once.
-      // If the person closes it, it is not reopened until they try an action again.
-      if (authModal || pending) {
-        setAuthModal(null);
-        if (!profileModal) setProfileModal({ forceArtist: pending?.artist ?? false });
-      }
+    if (authModal) setAuthModal(null);
+    if (!pending) return;
+    if (pending.artist && profile?.role !== 'artist') {
+      if (!profileModal) setProfileModal({ forceArtist: true });
       return;
     }
-    if (pending) {
-      if (pending.artist && profile.role !== 'artist') {
-        if (!profileModal) setProfileModal({ forceArtist: true });
-        return;
-      }
-      const run = pending.action;
-      setPending(null);
-      setAuthModal(null);
-      setProfileModal(null);
-      run();
-    } else if (authModal) {
-      setAuthModal(null);
-    }
+    const run = pending.action;
+    setPending(null);
+    setProfileModal(null);
+    run();
   }, [loading, user, profile, pending, authModal, profileModal]);
 
   const requireAccount = useCallback<AuthContextValue['requireAccount']>(
@@ -151,7 +142,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         return;
       }
       const needsArtist = Boolean(opts?.artist);
-      if (user && profile && (!needsArtist || profile.role === 'artist')) {
+      if (user && (!needsArtist || profile?.role === 'artist')) {
         action();
         return;
       }

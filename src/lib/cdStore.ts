@@ -1,16 +1,13 @@
 import type { MusicProject } from '../types/music';
 import { generateUniqueCodes, parseCode } from '../utils/cdCodes';
+import { cloudCreatePressing, cloudDeletePressing, cloudListCodes, cloudListOwned, cloudRedeem, cloudUndoRedeem } from './cdCloud';
+import { db as cloud, ensureSignedIn } from './firebase';
 
 /**
- * CD codes of the releases, kept in this browser (IndexedDB) until the real
- * database is connected.
+ * CD codes of the releases and the CDs a person has. Each copy has a code that works once.
  *
- * Each CD copy has a one-time code. Redeeming it marks the code as used and
- * puts the release in this browser's library, as "you have the CD".
- *
- * When the database exists, the redeem must move to the server: the code goes
- * from free to used in a single server-side operation, so the same code can't
- * be used twice, not even on two phones at the same time.
+ * With the database on, everything goes to the person's account (cdCloud.ts). Without it
+ * (demo), it stays in this browser (IndexedDB), as below.
  */
 
 export interface CdCopyCode {
@@ -27,7 +24,7 @@ export interface CdCopyCode {
   redeemedAt?: number;
 }
 
-/** A CD this browser has redeemed */
+/** A CD the person has */
 export interface OwnedCd {
   projectId: string;
   projectTitle: string;
@@ -41,7 +38,7 @@ export interface OwnedCd {
 
 export type RedeemResult =
   | { ok: true; owned: OwnedCd }
-  | { ok: false; reason: 'formato' | 'nao_existe' | 'usado' | 'ja_tem'; projectId?: string; projectTitle?: string };
+  | { ok: false; reason: 'formato' | 'nao_existe' | 'usado' | 'ja_tem' | 'falha'; projectId?: string; projectTitle?: string };
 
 const DB_NAME = 'tn1-radar-cd';
 const CODES = 'codes';
@@ -86,6 +83,7 @@ function done(tx: IDBTransaction): Promise<void> {
 
 /** All codes of a release, by pressing and copy number. */
 export async function listCodes(projectId: string): Promise<CdCopyCode[]> {
+  if (cloud) return cloudListCodes(cloud, projectId);
   const db = await openDb();
   const list = await result(db.transaction(CODES).objectStore(CODES).index('projectId').getAll(projectId) as IDBRequest<CdCopyCode[]>);
   return list.sort((a, b) => a.batch - b.batch || a.copy - b.copy);
@@ -93,6 +91,7 @@ export async function listCodes(projectId: string): Promise<CdCopyCode[]> {
 
 /** Generates a new pressing (one code per CD) for a release. */
 export async function createPressing(project: Pick<MusicProject, 'id' | 'title' | 'artistName'>, count: number): Promise<CdCopyCode[]> {
+  if (cloud) return cloudCreatePressing(cloud, project, count);
   const db = await openDb();
   const existing = await result(db.transaction(CODES).objectStore(CODES).getAllKeys() as IDBRequest<string[]>);
   const mine = await listCodes(project.id);
@@ -119,6 +118,7 @@ export async function createPressing(project: Pick<MusicProject, 'id' | 'title' 
 
 /** Deletes a pressing, only while none of its codes has been used. */
 export async function deletePressing(projectId: string, batch: number): Promise<boolean> {
+  if (cloud) return cloudDeletePressing(cloud, projectId, batch);
   const list = (await listCodes(projectId)).filter((c) => c.batch === batch);
   if (list.some((c) => c.redeemedAt)) return false;
   const db = await openDb();
@@ -136,6 +136,11 @@ export async function deletePressing(projectId: string, batch: number): Promise<
 export async function redeemCode(input: string): Promise<RedeemResult> {
   const code = parseCode(input);
   if (!code) return { ok: false, reason: 'formato' };
+  if (cloud) {
+    const uid = await ensureSignedIn();
+    if (!uid) return { ok: false, reason: 'falha' };
+    return cloudRedeem(cloud, uid, code);
+  }
   const db = await openDb();
   const tx = db.transaction([CODES, OWNED], 'readwrite');
   const codes = tx.objectStore(CODES);
@@ -173,6 +178,7 @@ export async function redeemCode(input: string): Promise<RedeemResult> {
 
 /** Only for testing: frees a used code again and takes the CD out of this browser. */
 export async function undoRedeem(code: string): Promise<void> {
+  if (cloud) return cloudUndoRedeem(cloud, code);
   const db = await openDb();
   const tx = db.transaction([CODES, OWNED], 'readwrite');
   const found = (await result(tx.objectStore(CODES).get(code))) as CdCopyCode | undefined;
@@ -185,8 +191,12 @@ export async function undoRedeem(code: string): Promise<void> {
   await done(tx);
 }
 
-/** CDs this browser has redeemed, newest first. */
+/** CDs of the signed-in account (or of this browser, without the database), newest first. */
 export async function listOwned(): Promise<OwnedCd[]> {
+  if (cloud) {
+    const uid = await ensureSignedIn();
+    return uid ? cloudListOwned(cloud, uid) : [];
+  }
   const db = await openDb();
   const list = await result(db.transaction(OWNED).objectStore(OWNED).getAll() as IDBRequest<OwnedCd[]>);
   return list.sort((a, b) => b.redeemedAt - a.redeemedAt);

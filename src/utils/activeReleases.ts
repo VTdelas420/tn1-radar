@@ -66,6 +66,7 @@ export function activateRelease<T extends MusicProject>(projects: T[], release: 
   return [{ ...release, mapStatus: 'active' }, ...others];
 }
 
-export function isOnMap(p: Pick<MusicProject, 'mapStatus'>): boolean {
-  return p.mapStatus !== 'archived';
+/** On the map: the artist's current release, once we know where it is from. */
+export function isOnMap(p: Pick<MusicProject, 'mapStatus' | 'city'>): boolean {
+  return p.mapStatus !== 'archived' && p.city !== '';
 }

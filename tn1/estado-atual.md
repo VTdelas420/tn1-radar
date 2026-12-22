@@ -5,12 +5,12 @@ Demonstração: https://tn1-app.web.app (versão antiga até a próxima publica�
 
 ## As telas
 
-Fundo preto, logo da TN1, capas grandes e poucos botões, no espírito do [untitled]. O menu (três riscos) tem **Loja, Meus discos e Mapa**. No topo ficam sempre o botão de **escanear** e o de **Meus discos**.
+Fundo preto, logo da TN1, capas grandes e poucos botões, no espírito do [untitled]. O menu (três riscos) tem **Loja e Mapa**. No topo ficam sempre o botão de **escanear** e o **perfil** (Meus discos e a conta).
 
 - **Loja:** as capas dos discos com CD. É vitrine: ainda não vende.
 - **Página do disco:** capa que vira, "Ouvir no Spotify" (só quando há link), "Já tenho este CD" e um texto curto. O que está vazio não aparece.
 - **Escanear CD:** câmera, foto ou código digitado. Avisa quando o código não existe, já foi usado, ou quando a pessoa já tem o disco (o código não é gasto).
-- **Meus discos:** a estante dos CDs escaneados neste navegador. Tocar na capa mostra os links do projeto; sem links, não abre nada.
+- **Meus discos:** a estante dos CDs da pessoa. Com o banco ligado, ficam na conta dela e aparecem em qualquer celular; no modo demonstração, só neste navegador. Tocar na capa mostra os links do projeto; sem links, não abre nada.
 - **Página do artista:** nome, bio, links, Pix (se houver chave), discos e próximos eventos.
 - **Mapa:** ocupa a tela toda. Tem busca, aproximar, afastar e os pinos. Esfera = disco, triângulo invertido = evento. Tocar no pino abre um cartão; tocar no cartão abre a página. Limitado ao DF e Entorno.
 
@@ -39,4 +39,4 @@ A câmera só abre em https ou no localhost; fora disso, ler de uma foto e digit
 
 ## Ainda não está ligado
 
-- O banco real (login, regras publicadas, conta da equipe) e o armazenamento de imagens. Até lá, discos publicados, códigos e resgates ficam só no navegador onde foram feitos.
+- Ligar no site o banco real (o login já está programado e testado; falta ativar no painel do Firebase, publicar as regras e criar a conta da equipe) e o armazenamento de imagens. Até lá, discos publicados, códigos e resgates ficam só no navegador onde foram feitos.

@@ -68,7 +68,7 @@ export default function App() {
     }
   };
   const [focusedEventId, setFocusedEventId] = useState<string | null>(null);
-  const openNewEvent = () => account.requireAccount('event', () => setIsNewEventOpen(true));
+  const openNewEvent = () => account.requireAccount('event', () => setIsNewEventOpen(true), { artist: true });
 
   useEffect(() => {
     let cancelled = false;
@@ -87,7 +87,7 @@ export default function App() {
   }, []);
   const [selectedProject, setSelectedProject] = useState<MusicProject | null>(null);
 
-  // CDs: codes redeemed in this browser, the code that came in a QR link, and the codes screen of a release
+  // CDs: the ones this person has, the code that came in a QR link, and the codes screen of a release
   const [ownedCds, setOwnedCds] = useState<OwnedCd[]>([]);
   const [initialCdCode, setInitialCdCode] = useState<string | undefined>(() =>
     opensRedeemLink() ? new URLSearchParams(location.search).get('codigo') ?? undefined : undefined
@@ -97,13 +97,19 @@ export default function App() {
   const refreshOwnedCds = () =>
     listOwned()
       .then(setOwnedCds)
-      .catch((err) => console.error('Falha ao ler os CDs deste navegador:', err));
+      .catch((err) => console.error('Falha ao ler os discos da pessoa:', err));
 
   // Releases published without the database stay in this browser (with their files)
   const [localReleaseIds, setLocalReleaseIds] = useState<string[]>([]);
 
+  // Signing in brings the person's discs; signing out takes them off the screen
+  const signedInUid = account.user?.uid;
   useEffect(() => {
-    refreshOwnedCds();
+    setOwnedCds([]);
+    if (!account.loading) refreshOwnedCds();
+  }, [signedInUid, account.loading]);
+
+  useEffect(() => {
     if (opensRedeemLink()) history.replaceState(null, '', '/');
     if (isFirebaseEnabled) return;
     let cancelled = false;

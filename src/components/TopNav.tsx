@@ -1,16 +1,22 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { CalendarPlus, Disc3, LogIn, LogOut, MapPin, Menu, Pencil, Plus, ScanLine, Shield, Store, User, X } from 'lucide-react';
+import { CalendarPlus, MapPin, Menu, Pencil, Plus, ScanLine, Shield, Store, User, X } from 'lucide-react';
 import { useAuth } from '../lib/auth';
 import { iconButton } from './PageBar';
 import { Tn1Logo } from './Tn1Logo';
 
 export type AppTab = 'shop' | 'cd' | 'map' | 'profile';
 
-const AREAS: { id: AppTab; label: string; Icon: typeof MapPin }[] = [
-  { id: 'shop', label: 'Loja', Icon: Store },
-  { id: 'profile', label: 'Meus discos', Icon: Disc3 },
-  { id: 'map', label: 'Mapa', Icon: MapPin },
+const AREAS: { id: AppTab; label: string; about: string; Icon: typeof MapPin }[] = [
+  { id: 'shop', label: 'Loja', about: 'Adquira os CDs da TN1', Icon: Store },
+  { id: 'map', label: 'Mapa', about: 'Artistas, discos e eventos do DF', Icon: MapPin },
 ];
+
+/** Moves the blue light of `.glow` (index.css) to where the mouse is */
+const followMouse = (e: React.PointerEvent<HTMLElement>) => {
+  const box = e.currentTarget.getBoundingClientRect();
+  e.currentTarget.style.setProperty('--glow-x', `${e.clientX - box.left}px`);
+  e.currentTarget.style.setProperty('--glow-y', `${e.clientY - box.top}px`);
+};
 
 interface TopNavProps {
   activeTab: AppTab;
@@ -24,7 +30,7 @@ interface TopNavProps {
   onOpenMyPage?: () => void;
 }
 
-/** One bar for the whole app: the menu, the name, and the two things people do most (scan, see their discs). */
+/** One bar for the whole app: the menu, the name, the scanner and the person's profile (their discs and account). */
 export const TopNav: React.FC<TopNavProps> = ({
   activeTab,
   setActiveTab,
@@ -34,7 +40,7 @@ export const TopNav: React.FC<TopNavProps> = ({
   onOpenModeration,
   onOpenMyPage,
 }) => {
-  const { enabled, user, profile, isAdmin, openAuth, openProfileSetup, signOut } = useAuth();
+  const { enabled, user, profile, isAdmin, openProfileSetup } = useAuth();
   const [open, setOpen] = useState(false);
   const menuButton = useRef<HTMLButtonElement>(null);
 
@@ -57,13 +63,10 @@ export const TopNav: React.FC<TopNavProps> = ({
         ]
       : []),
     ...(isAdmin ? [{ label: 'Denúncias', Icon: Shield, run: onOpenModeration }] : []),
-    ...(enabled && !user ? [{ label: 'Entrar', Icon: LogIn, run: () => openAuth('generic') }] : []),
     ...(onOpenMyPage ? [{ label: 'Minha página', Icon: User, run: onOpenMyPage }] : []),
-    ...(enabled && user
-      ? [
-          { label: profile ? 'Editar perfil' : 'Criar perfil', Icon: Pencil, run: () => openProfileSetup(false) },
-          { label: 'Sair', Icon: LogOut, run: () => void signOut() },
-        ]
+    // Only the team fills in an artist page; the visitor's account is behind the person icon
+    ...(enabled && user && isTeam
+      ? [{ label: profile ? 'Editar perfil' : 'Criar perfil', Icon: Pencil, run: () => openProfileSetup(false) }]
       : []),
   ];
   // The map fills the whole screen, so the bar floats over it
@@ -82,7 +85,8 @@ export const TopNav: React.FC<TopNavProps> = ({
             onClick={() => setOpen((v) => !v)}
             aria-label={open ? 'Fechar menu' : 'Abrir menu'}
             aria-expanded={open}
-            className={iconButton}
+            onPointerMove={followMouse}
+            className={`${iconButton} glow`}
           >
             {open ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6" />}
           </button>
@@ -93,33 +97,50 @@ export const TopNav: React.FC<TopNavProps> = ({
           >
             <Tn1Logo className="h-3.5" />
           </button>
+          {/* The other screens have their name as a title */}
+          {overMap && <span aria-hidden="true" className="ml-1.5 pl-3 border-l border-line font-bold text-ink">Mapa</span>}
 
           {open && (
             <>
               <div className="fixed inset-0 z-40" onClick={() => setOpen(false)} aria-hidden="true" />
               <nav
                 aria-label="Menu"
-                className="absolute left-0 top-full z-50 w-64 py-2 rounded-3xl bg-panel shadow-[0_12px_48px_rgba(0,0,0,0.6)]"
+                className="absolute left-0 top-full z-50 w-[min(20rem,calc(100vw-2rem))] p-2 rounded-3xl bg-panel shadow-[0_12px_48px_rgba(0,0,0,0.6)]"
               >
-                {AREAS.map(({ id, label, Icon }) => (
-                  <button
-                    key={id}
-                    onClick={pick(() => setActiveTab(id))}
-                    aria-current={activeTab === id ? 'page' : undefined}
-                    className={`w-full min-h-[60px] px-6 flex items-center gap-4 text-left text-lg text-ink hover:bg-control ${
-                      activeTab === id ? 'font-bold' : ''
-                    }`}
-                  >
-                    <Icon className="w-6 h-6" /> {label}
-                  </button>
-                ))}
+                {AREAS.map(({ id, label, about, Icon }) => {
+                  const here = activeTab === id;
+                  return (
+                    <button
+                      key={id}
+                      onClick={pick(() => setActiveTab(id))}
+                      onPointerMove={followMouse}
+                      aria-current={here ? 'page' : undefined}
+                      className="glow group w-full min-h-[72px] px-3 rounded-2xl flex items-center gap-4 text-left text-ink"
+                    >
+                      <span
+                        className={`w-12 h-12 shrink-0 rounded-2xl flex items-center justify-center text-white transition-colors ${
+                          here ? 'bg-action' : 'bg-control group-hover:bg-action'
+                        }`}
+                      >
+                        <Icon className="w-6 h-6" />
+                      </span>
+                      <span className="min-w-0">
+                        <span className="block text-lg leading-tight font-bold">{label}</span>
+                        <span className={`block mt-0.5 text-sm ${here ? 'text-athos-300' : 'text-muted'}`}>
+                          {here ? 'Você está aqui' : about}
+                        </span>
+                      </span>
+                    </button>
+                  );
+                })}
                 {small.length > 0 && (
                   <div className="mt-2 pt-2 border-t border-line">
                     {small.map(({ label, Icon, run }) => (
                       <button
                         key={label}
                         onClick={pick(run)}
-                        className="w-full min-h-[48px] px-6 flex items-center gap-4 text-left text-[15px] text-ink hover:bg-control hover:text-ink"
+                        onPointerMove={followMouse}
+                        className="glow w-full min-h-[48px] px-6 rounded-2xl flex items-center gap-4 text-left text-[15px] text-ink"
                       >
                         <Icon className="w-5 h-5 mx-0.5" /> {label}
                       </button>
@@ -142,9 +163,10 @@ export const TopNav: React.FC<TopNavProps> = ({
           </button>
           <button
             onClick={() => setActiveTab('profile')}
-            aria-label="Meus discos"
+            onPointerMove={followMouse}
+            aria-label="Meu perfil"
             aria-current={activeTab === 'profile' ? 'page' : undefined}
-            className={iconButton}
+            className={`${iconButton} glow ${activeTab === 'profile' ? 'bg-control' : ''}`}
           >
             <User className="w-6 h-6" />
           </button>

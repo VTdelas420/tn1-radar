@@ -2,6 +2,13 @@
 
 Registro das decisões tomadas, com o motivo. A mais recente fica em cima.
 
+## 22/12/2026 (menu e perfil)
+
+- **O menu tem só Loja e Mapa; os discos ficam no perfil,** no ícone de pessoa do topo, junto com a conta. *Motivo:* Meus discos aparecia em dois lugares.
+- **O visitante tem conta, que guarda os discos dele.** *Motivo:* entrar em qualquer celular e ainda ter os discos. Substitui a ideia, do mesmo dia, de o visitante não ter perfil. Ver a Loja e o mapa continua sem conta; o login só é pedido ao guardar um disco.
+- **A página do artista é cadastrada pela equipe.**
+- **Cada tela diz onde a pessoa está:** título na Loja e "Você está aqui" no menu.
+
 ## 22/12/2026 (cor e cápsula)
 
 - **O app é preto,** com o logo oficial e o azul da TN1. *Motivo:* o usuário comparou cinza, preto e azul e preferiu o preto, que combina com o mapa. Substitui o fundo branco.

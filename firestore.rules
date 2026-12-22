@@ -98,6 +98,49 @@ service cloud.firestore {
       allow delete: if signedIn() && request.auth.uid == uid;
     }
 
+    // ---- the CDs of an account: only its owner sees them ----
+    // A disc only enters together with the code that pays for it, and a code only leaves
+    // with its disc (both in the same write), so each code works once.
+    function codePath(code) {
+      return /databases/$(database)/documents/cdCodes/$(code);
+    }
+    match /users/{uid}/discs/{projectId} {
+      allow read: if signedIn() && (request.auth.uid == uid || isAdmin());
+      allow create: if signedIn() && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(
+          ['projectId', 'projectTitle', 'artistName', 'code', 'batch', 'copy', 'of', 'redeemedAt'])
+        && request.resource.data.projectId == projectId
+        && request.resource.data.code is string
+        && !('redeemedBy' in get(codePath(request.resource.data.code)).data)
+        && getAfter(codePath(request.resource.data.code)).data.redeemedBy == uid
+        && get(codePath(request.resource.data.code)).data.projectId == projectId
+        && get(codePath(request.resource.data.code)).data.copy == request.resource.data.copy;
+      allow update: if false;
+      // the team frees a code again after a test
+      allow delete: if isAdmin();
+    }
+
+    // ---- cdCodes/{code}: one per CD copy, made by the team ----
+    match /cdCodes/{code} {
+      // whoever has the code can look it up; only the team lists them
+      allow get: if signedIn();
+      allow list: if isAdmin();
+      allow create: if isAdmin()
+        && code.matches('^[2-9A-HJKMNP-Z]{12}$')
+        && request.resource.data.code == code
+        && request.resource.data.projectId is string
+        && !('redeemedBy' in request.resource.data)
+        && !('redeemedAt' in request.resource.data);
+      allow update: if signedIn()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['redeemedAt', 'redeemedBy'])
+        && ((!('redeemedBy' in resource.data)
+            && request.resource.data.redeemedBy == request.auth.uid
+            && request.resource.data.redeemedAt is number
+            && getAfter(/databases/$(database)/documents/users/$(request.auth.uid)/discs/$(resource.data.projectId)).data.code == code)
+          || (isAdmin() && !('redeemedBy' in request.resource.data) && !('redeemedAt' in request.resource.data)));
+      allow delete: if isAdmin() && !('redeemedBy' in resource.data);
+    }
+
     // ---- admins/{uid}: created by hand in the Firebase console ----
     match /admins/{uid} {
       allow read: if signedIn() && request.auth.uid == uid;

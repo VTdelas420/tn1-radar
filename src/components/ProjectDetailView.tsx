@@ -5,6 +5,7 @@ import type { OwnedCd } from '../lib/cdStore';
 import { isFirebaseEnabled } from '../lib/firebase';
 import { reportContent } from '../lib/persistence';
 import type { MusicProject } from '../types/music';
+import { discFacts } from '../utils/discFacts';
 import { listenLink } from '../utils/listen';
 import { formatBrl } from '../utils/monetization';
 import { iconButton, PageBar, ShareButton } from './PageBar';
@@ -28,11 +29,7 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({ project, o
 
   const art = project.artwork;
   const listen = listenLink(project);
-  const totalSec = project.tracks.reduce((sum, t) => sum + t.durationSec, 0);
-  const facts = [
-    `${project.tracks.length} ${project.tracks.length === 1 ? 'faixa' : 'faixas'}`,
-    totalSec > 0 && `${Math.max(1, Math.round(totalSec / 60))} min`,
-  ].filter(Boolean);
+  const facts = discFacts(project);
 
   const sendReport = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -102,7 +99,7 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({ project, o
             >
               {project.artistName}
             </button>{' '}
-            · {facts.join(' · ')}
+            {facts && `· ${facts}`}
           </p>
 
           <div className="mt-6 space-y-3">

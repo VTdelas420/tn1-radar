@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom';
 import QRCode from 'qrcode';
 import { Disc3, FileDown, Printer, RotateCcw, Trash2, X } from 'lucide-react';
 import { createPressing, deletePressing, listCodes, undoRedeem, type CdCopyCode } from '../lib/cdStore';
+import { isFirebaseEnabled } from '../lib/firebase';
 import { formatCode, redeemLink } from '../utils/cdCodes';
 import { useEscape } from '../lib/useEscape';
 import type { MusicProject } from '../types/music';
@@ -43,10 +44,17 @@ export const CdCodesModal: React.FC<CdCodesModalProps> = ({ project, onClose, on
   const [count, setCount] = useState(String(project.cd ? project.cd.copies || '' : 100));
   const [busy, setBusy] = useState(false);
   const [printBatch, setPrintBatch] = useState<number | null>(null);
+  const [failed, setFailed] = useState(false);
   const base = publicBaseUrl();
   const isLocalBase = /localhost|127\.0\.0\.1|\[::1\]/.test(base);
 
-  const reload = () => listCodes(project.id).then(setCodes);
+  const reload = () =>
+    listCodes(project.id)
+      .then(setCodes)
+      .catch((err) => {
+        console.error('Falha ao ler os códigos:', err);
+        setFailed(true);
+      });
   useEffect(() => {
     reload();
   }, [project.id]);
@@ -77,9 +85,13 @@ export const CdCodesModal: React.FC<CdCodesModalProps> = ({ project, onClose, on
   const generate = async () => {
     if (!validCount) return;
     setBusy(true);
+    setFailed(false);
     try {
       await createPressing(project, n);
       await reload();
+    } catch (err) {
+      console.error('Falha ao gerar os códigos:', err);
+      setFailed(true);
     } finally {
       setBusy(false);
     }
@@ -165,7 +177,12 @@ export const CdCodesModal: React.FC<CdCodesModalProps> = ({ project, onClose, on
                 gráfica, o app precisa estar publicado no endereço certo (VITE_PUBLIC_URL).
               </p>
             )}
-            <p className="text-xs text-muted">Por enquanto os códigos ficam guardados só neste navegador.</p>
+            {failed && (
+              <p role="alert" className="text-sm text-red-400">
+                Não deu para falar com o banco de dados. Tente de novo.
+              </p>
+            )}
+            {!isFirebaseEnabled && <p className="text-xs text-muted">Por enquanto os códigos ficam guardados só neste navegador.</p>}
           </section>
 
           {batches.map(([batch, list]) => {
@@ -241,7 +258,7 @@ export const CdCodesModal: React.FC<CdCodesModalProps> = ({ project, onClose, on
                                   await reload();
                                   onChanged?.();
                                 }}
-                                title="Só para testes: libera o código de novo e tira o disco deste aparelho"
+                                title="Só para testes: libera o código de novo e tira o disco de quem usou"
                               >
                                 <RotateCcw className="w-3.5 h-3.5" /> Liberar de novo
                               </button>
