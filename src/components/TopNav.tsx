@@ -126,9 +126,7 @@ export const TopNav: React.FC<TopNavProps> = ({
                       </span>
                       <span className="min-w-0">
                         <span className="block text-lg leading-tight font-bold">{label}</span>
-                        <span className={`block mt-0.5 text-sm ${here ? 'text-athos-300' : 'text-muted'}`}>
-                          {here ? 'Você está aqui' : about}
-                        </span>
+                        <span className="block mt-0.5 text-sm text-muted">{about}</span>
                       </span>
                     </button>
                   );

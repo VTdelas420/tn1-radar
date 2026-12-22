@@ -39,4 +39,4 @@ A câmera só abre em https ou no localhost; fora disso, ler de uma foto e digit
 
 ## Ainda não está ligado
 
-- Ligar no site o banco real (o login já está programado e testado; falta ativar no painel do Firebase, publicar as regras e criar a conta da equipe) e o armazenamento de imagens. Até lá, discos publicados, códigos e resgates ficam só no navegador onde foram feitos.
+- A conta da equipe no banco real (o login com Google já está no site) e o armazenamento de imagens. Até lá, discos publicados, códigos e resgates ficam só no navegador onde foram feitos.

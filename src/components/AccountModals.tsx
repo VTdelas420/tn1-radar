@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { useEscape } from '../lib/useEscape';
 import { X, Mail, MapPin } from 'lucide-react';
+import { isUsingEmulators } from '../lib/firebase';
 import { authErrorMessage, useAuth, type AuthReason } from '../lib/auth';
 import { ENTORNO_CITIES, REGION_LOCATIONS, REGION_NAME } from '../config/region';
 
@@ -11,6 +12,12 @@ const REASON_TEXT: Record<AuthReason, string> = {
   cd: 'O disco fica guardado na sua conta e aparece em qualquer celular em que você entrar.',
   generic: 'Seus discos ficam guardados na sua conta e aparecem em qualquer celular.',
 };
+
+/**
+ * E-mail and password login. Off on the site until it is turned on in the Firebase console
+ * (Authentication > Sign-in method); the emulators always have it.
+ */
+const EMAIL_LOGIN = isUsingEmulators;
 
 const inputClass =
   'w-full min-h-[44px] px-3.5 py-2 bg-control border border-line rounded-2xl text-ink text-sm placeholder-muted focus:outline-none focus:border-athos-400';
@@ -88,6 +95,8 @@ const LoginModal: React.FC<{ reason: AuthReason }> = ({ reason }) => {
         Continuar com Google
       </button>
 
+      {!EMAIL_LOGIN && error && <p role="alert" className="mt-3 text-sm text-red-400">{error}</p>}
+      {EMAIL_LOGIN && (<>
       <div className="flex items-center gap-3 my-4 text-xs text-muted">
         <div className="h-px flex-1 bg-control" /> ou com e-mail <div className="h-px flex-1 bg-control" />
       </div>
@@ -163,6 +172,7 @@ const LoginModal: React.FC<{ reason: AuthReason }> = ({ reason }) => {
           </button>
         )}
       </div>
+      </>)}
     </Shell>
   );
 };

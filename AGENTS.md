@@ -52,8 +52,8 @@ Tudo no app é apoio à venda e ao disco; o mapa não é o principal. **2027 é 
 | `npx vite --port=3001 --mode demo` | Modo demonstração, sem banco. Abrir com `?equipe=1` mostra as ferramentas da equipe neste navegador (`?equipe=0` esconde) |
 | `npm run lint` e `npm test` | Tipos e testes; rodar os dois antes de dizer que terminou |
 | `npm run test:rules` | Regras do banco (equipe, um lançamento ativo); precisa dos emuladores ligados |
-| `npm run deploy` | Publica o app com login e as regras do banco. **Só depois de ligar o login no painel do Firebase, e quando o usuário pedir** |
-| `npm run deploy:demo` | Publica sem login em https://tn1-app.web.app. **Só quando o usuário pedir** |
+| `npm run deploy` | Publica o app com login e as regras do banco. **Só quando o usuário pedir** |
+| `npm run deploy:demo` | Antigo, sem login: não usar mais, tira o login de https://tn1-app.web.app. **Só quando o usuário pedir** |
 
 ## Onde fica cada coisa
 
@@ -101,7 +101,7 @@ Os componentes sem pasta indicada ficam em `src/components/`.
 - **Preço de R$ 20 e botão Comprar são só vitrine** (`TEST_PRICE_BRL`, em `tn1Discs.ts`): tocar avisa que as vendas ainda não abriram. Trocar pelo preço real antes de vender.
 - **Teste em Meus discos:** o Braxília aparece para todo mundo sem código (`LIBRARY_SAMPLE_ID`, em `tn1Discs.ts`). Tirar antes de vender CDs.
 - **Meus discos é só a estante:** o CD escaneado aparece lá, e tocar na capa abre só os links do projeto (`LinksSheet.tsx`: Spotify, YouTube e outros). Sem links, não abre nada. O encarte de folhear foi feito e recusado em 22/12 ("brega"): não recriar. Se algo mais entrar ali, será a música, opcional por artista e só para quem tem o CD; isso depende do banco real, para o áudio não ficar aberto a todos.
-- **O login está pronto e testado nos emuladores, mas desligado no site** (que ainda é o modo demonstração). Falta o usuário ligar Google e e-mail no Firebase Authentication; depois `npm run deploy` e criar `admins/{uid}` da equipe no painel.
+- **O login com Google está no site** (22/12, `npm run deploy`, com as regras do banco). E-mail e senha seguem desligados no Firebase; quando o usuário ligar, trocar `EMAIL_LOGIN` em `AccountModals.tsx`. Falta criar `admins/{uid}` da equipe no painel, para gerar códigos e publicar.
 - **Perfis:** o visitante só tem a conta com os discos, sem página; a página do artista é montada pela equipe.
 - **Ordem proposta** (`tn1/proximos-passos.md`): banco real e conta da equipe; scanner com resgate no servidor e página do disco; lojinha; mapa com curadoria.
 - **Git:** trabalho na branch `feat/regiao-df-entorno`; a principal é `main`.
