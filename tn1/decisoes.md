@@ -6,6 +6,7 @@ Registro das decisões tomadas, com o motivo. A mais recente fica em cima.
 
 - **O app vai ter player, para quem escaneou o CD.** Cada artista escolhe: só no app, no app e no Spotify, ou sem player. *Motivo:* o trabalho do artista é vender o CD dele, e cada um tem uma situação; e o código precisa abrir algo além de links públicos. Reforça a decisão de 22/12, que deixava a música opcional para mais à frente.
 - **Todo CD abre um vídeo pessoal do artista,** igual para todos. Depois do vídeo vem o disco, com o player se o artista quiser. *Motivo:* o código sempre abre algo íntimo, que não está em outro lugar, mesmo sem player.
+- **O vídeo abre como uma janela mágica:** tela toda preta, o vídeo no meio sem encostar em nada, e só uma seta para seguir. *Motivo:* ficar íntimo.
 - **Em discussão:** a música sair primeiro no CD e só um ou dois meses depois no Spotify.
 - **CD numerado.** O número já existe no código (cópia 3 de 35); o escrito no disco tem que ser o mesmo.
 - **Caixa com vários lançamentos (CDs, livretos, manifestos), talvez por assinatura:** gostamos, mas só quando houver vários artistas e discos.

@@ -1,10 +1,11 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { ArrowUpRight, Pause, Play, SkipBack, SkipForward, Video } from 'lucide-react';
+import { ArrowRight, ArrowUpRight, Pause, Play, SkipBack, SkipForward, Video } from 'lucide-react';
 import type { OwnedCd } from '../lib/cdStore';
 import type { MusicProject, Track } from '../types/music';
 import { playableTracks } from '../utils/discExtras';
 import { formatDuration } from '../utils/duration';
 import { projectLinks } from '../utils/listen';
+import { DiscCover } from './DiscCover';
 import { PageBar } from './PageBar';
 
 interface OwnedDiscViewProps {
@@ -37,7 +38,6 @@ export const OwnedDiscView: React.FC<OwnedDiscViewProps> = ({ project, ownedCd, 
   const [stage, setStage] = useState<'video' | 'disc'>(() =>
     project.artistVideo && !wasSeen(project.id) ? 'video' : 'disc'
   );
-  const [videoFailed, setVideoFailed] = useState(false);
   const tracks = playableTracks(project);
   const links = projectLinks(project);
 
@@ -51,49 +51,17 @@ export const OwnedDiscView: React.FC<OwnedDiscViewProps> = ({ project, ownedCd, 
     setStage('disc');
   };
 
-  if (stage === 'video') {
-    return (
-      <div className="max-w-3xl mx-auto">
-        <PageBar onBack={onBack} />
-        <h1 className="text-3xl font-bold text-ink">{project.artistName}</h1>
-        <p className="mt-1 text-muted">Um vídeo para quem tem o {project.title}.</p>
-        {videoFailed ? (
-          <p role="status" className="mt-6 p-6 rounded-3xl bg-panel text-ink">
-            {import.meta.env.DEV
-              ? 'O vídeo do artista entra aqui. Para testar, ponha um arquivo com o nome video.mp4 na pasta do disco, em material.'
-              : 'O vídeo não abriu agora. Você pode ver depois, na página do disco.'}
-          </p>
-        ) : (
-          <video
-            src={project.artistVideo}
-            autoPlay
-            controls
-            playsInline
-            onEnded={openDisc}
-            onError={() => setVideoFailed(true)}
-            aria-label={`Vídeo de ${project.artistName}`}
-            className="mt-6 w-full max-h-[65dvh] rounded-3xl bg-panel object-contain"
-          />
-        )}
-        <button
-          onClick={openDisc}
-          className="mt-6 w-full min-h-[56px] rounded-2xl bg-action hover:bg-action-hover text-white font-bold"
-        >
-          Ir para o disco
-        </button>
-      </div>
-    );
+  if (stage === 'video' && project.artistVideo) {
+    return <VideoWindow src={project.artistVideo} artistName={project.artistName} onDone={openDisc} />;
   }
 
   return (
     <div className="max-w-5xl mx-auto">
       <PageBar onBack={onBack} />
       <div className="md:grid md:grid-cols-2 md:gap-14 md:items-start md:pt-4">
-        <img
-          src={project.coverArt}
-          alt={`Capa de ${project.title}`}
-          className="w-full max-w-md mx-auto md:max-w-none aspect-square object-cover rounded-3xl bg-control"
-        />
+        <div className="relative max-w-md mx-auto md:max-w-none md:mx-0">
+          <DiscCover project={project} />
+        </div>
         <div className="mt-8 md:mt-0">
           <h1 className="text-3xl md:text-4xl font-bold text-ink break-words">{project.title}</h1>
           <p className="mt-1 text-muted">
@@ -105,10 +73,7 @@ export const OwnedDiscView: React.FC<OwnedDiscViewProps> = ({ project, ownedCd, 
 
           {project.artistVideo && (
             <button
-              onClick={() => {
-                setVideoFailed(false);
-                setStage('video');
-              }}
+              onClick={() => setStage('video')}
               className="mt-6 w-full min-h-[56px] rounded-2xl bg-control hover:bg-control-hover text-ink font-bold flex items-center justify-center gap-2.5"
             >
               <Video className="w-5 h-5" /> Ver o vídeo de {project.artistName}
@@ -133,6 +98,67 @@ export const OwnedDiscView: React.FC<OwnedDiscViewProps> = ({ project, ownedCd, 
           )}
         </div>
       </div>
+    </div>
+  );
+};
+
+/**
+ * The artist's video alone in the dark, like a small window: nothing touches the edges of the
+ * phone, and only an arrow leads on. Tapping the window pauses and plays.
+ */
+const VideoWindow: React.FC<{ src: string; artistName: string; onDone: () => void }> = ({ src, artistName, onDone }) => {
+  const videoRef = useRef<HTMLVideoElement>(null);
+  const [ready, setReady] = useState(false);
+  const [paused, setPaused] = useState(false);
+  const [failed, setFailed] = useState(false);
+
+  const play = () => {
+    videoRef.current?.play().catch((err: DOMException) => {
+      // The browser may hold a video with sound until the person taps it
+      if (err.name === 'NotAllowedError') setPaused(true);
+    });
+  };
+  useEffect(play, []);
+
+  return (
+    <div className="fixed inset-0 z-50 bg-black flex items-center justify-center">
+      {failed ? (
+        <p role="status" className="max-w-[72vw] text-center text-muted">
+          O vídeo não abriu agora. Você pode ver depois, na página do disco.
+        </p>
+      ) : (
+        <button
+          onClick={() => (videoRef.current?.paused ? play() : videoRef.current?.pause())}
+          aria-label={`${paused ? 'Tocar' : 'Pausar'} o vídeo de ${artistName}`}
+          className={`relative transition-[opacity,scale] duration-1000 ease-out ${
+            ready || paused ? 'opacity-100 scale-100' : 'opacity-0 scale-95'
+          }`}
+        >
+          <video
+            ref={videoRef}
+            src={src}
+            playsInline
+            onLoadedData={() => setReady(true)}
+            onPlay={() => setPaused(false)}
+            onPause={() => setPaused(true)}
+            onEnded={onDone}
+            onError={() => setFailed(true)}
+            className="block max-w-[min(72vw,40rem)] max-h-[60dvh]"
+          />
+          {paused && (
+            <span className="absolute inset-0 flex items-center justify-center bg-black/40">
+              <Play className="w-10 h-10 fill-current ml-1" />
+            </span>
+          )}
+        </button>
+      )}
+      <button
+        onClick={onDone}
+        aria-label="Ir para o disco"
+        className="absolute left-1/2 -translate-x-1/2 bottom-[max(2.5rem,env(safe-area-inset-bottom))] w-14 h-14 rounded-full flex items-center justify-center text-muted hover:text-ink"
+      >
+        <ArrowRight className="w-7 h-7" />
+      </button>
     </div>
   );
 };

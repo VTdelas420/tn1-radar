@@ -8,6 +8,7 @@ import type { MusicProject } from '../types/music';
 import { discFacts } from '../utils/discFacts';
 import { listenLink } from '../utils/listen';
 import { formatBrl } from '../utils/monetization';
+import { DiscCover } from './DiscCover';
 import { iconButton, PageBar, ShareButton } from './PageBar';
 
 interface ProjectDetailViewProps {
@@ -22,7 +23,6 @@ interface ProjectDetailViewProps {
 /** A disc: the cover (it flips), the CD, where to listen, and a few words. */
 export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({ project, onBack, onOpenArtist, ownedCd, onOpenScanner }) => {
   const { requireAccount } = useAuth();
-  const [showBack, setShowBack] = useState(false);
   const [askedToBuy, setAskedToBuy] = useState(false);
   const [reportOpen, setReportOpen] = useState(false);
   const [reason, setReason] = useState('');
@@ -60,35 +60,8 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({ project, o
       </PageBar>
 
       <div className="md:grid md:grid-cols-2 md:gap-14 md:items-start md:pt-4">
-        {/* The back cover peeks out from behind; tapping swaps the two */}
         <div className="relative max-w-md mx-auto md:max-w-none md:mx-0 md:sticky md:top-24">
-          {art?.backCover ? (
-            <button
-              onClick={() => setShowBack((v) => !v)}
-              aria-label={showBack ? 'Ver a capa' : 'Ver a contracapa'}
-              className="relative block w-full aspect-[100/92] rounded-3xl"
-            >
-              {[
-                { src: project.coverArt, alt: `Capa de ${project.title}`, front: !showBack },
-                { src: art.backCover, alt: `Contracapa de ${project.title}`, front: showBack },
-              ].map(({ src, alt, front }) => (
-                <img
-                  key={src}
-                  src={src}
-                  alt={front ? alt : ''}
-                  className={`absolute left-0 top-0 h-full aspect-square object-cover rounded-3xl transition-all duration-500 ease-in-out ${
-                    front ? 'z-10 shadow-[6px_0_24px_rgba(0,0,0,0.6)]' : 'translate-x-[12%] scale-[0.93] brightness-75'
-                  }`}
-                />
-              ))}
-            </button>
-          ) : (
-            <img
-              src={project.coverArt}
-              alt={`Capa de ${project.title}`}
-              className="w-full aspect-square object-cover rounded-3xl bg-control"
-            />
-          )}
+          <DiscCover project={project} />
         </div>
 
         <div className="mt-8 md:mt-0">

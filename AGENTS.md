@@ -68,7 +68,7 @@ React 19, TypeScript, Vite, Tailwind 4, Leaflet + MapLibre, Firebase. Não há s
 | Mapa, pinos, busca | `src/components/RegionalMapSearch.tsx` (mais de 1.100 linhas: buscar o trecho, não ler inteiro), `src/utils/pin.ts`, `mapSearch.ts`, `tacticalVectorLayer.ts` |
 | Região permitida | `src/config/region.ts` e `inRegion` em `firestore.rules` (mudar os dois juntos) |
 | Publicar disco | `NewProjectModal.tsx`, `src/utils/releaseValidation.ts`, `duration.ts` |
-| Página do lançamento e do artista | `ProjectDetailView.tsx`, `ArtistPageView.tsx` |
+| Página do lançamento e do artista | `ProjectDetailView.tsx`, `ArtistPageView.tsx`; capa com contracapa em `DiscCover.tsx` |
 | Um ativo por artista | `src/lib/activeRelease.ts` (banco), `src/utils/activeReleases.ts` (tela) |
 | Eventos | `NewEventModal.tsx`, `EventDetailModal.tsx`, `src/types/events.ts` |
 | CD e códigos | `CdScanView.tsx`, `CdScanner.tsx`, `CdCodesModal.tsx`, `src/lib/cdStore.ts` (navegador), `cdCloud.ts` (conta), `src/utils/cdCodes.ts` |
@@ -102,7 +102,7 @@ Os componentes sem pasta indicada ficam em `src/components/`.
 - **Preço de R$ 25 e botão Comprar são só vitrine** (`TEST_PRICE_BRL`, em `tn1Discs.ts`): tocar avisa que as vendas ainda não abriram. Trocar pelo preço real antes de vender.
 - **Teste em Meus discos:** o Braxília aparece para todo mundo sem código (`LIBRARY_SAMPLE_ID`, em `tn1Discs.ts`). Tirar antes de vender CDs.
 - **Meus discos:** tocar na capa abre o vídeo do artista (sozinho só na primeira vez) e depois o disco com o player. Disco sem vídeo nem player abre só os links (`LinksSheet.tsx`). O encarte de folhear foi recusado ("brega"): não recriar.
-- **O player é só teste no computador** (28/12): o servidor de desenvolvimento lê `material/<disco>/` (1.m4a…, video.mp4), fora do Git e do site. Falta guardar os arquivos no Firebase Storage (plano Blaze, pede cartão) com regra que confere `users/{uid}/discs/{projectId}`, e a tela da equipe para enviar vídeo e músicas.
+- **No site (28/12), o vídeo do Braxília está aberto a todos:** é um trailer, vai junto com o app (`src/assets/discos/braxilia/video.mp4`, 6 MB; o original tem 42 MB). A tela do vídeo é toda preta, com o vídeo no meio e uma seta. **O player é só teste no computador:** o servidor de desenvolvimento lê `material/<disco>/` (1.m4a…), fora do Git e do site. Falta guardar vídeos e músicas no Firebase Storage (plano Blaze, pede cartão) com regra que confere `users/{uid}/discs/{projectId}`, e a tela da equipe para enviar os arquivos.
 - **O login com Google está no site** (22/12, `npm run deploy`, com as regras do banco). E-mail e senha seguem desligados no Firebase; quando o usuário ligar, trocar `EMAIL_LOGIN` em `AccountModals.tsx`. Falta criar `admins/{uid}` da equipe no painel, para gerar códigos e publicar.
 - **Perfis:** o visitante só tem a conta com os discos, sem página; a página do artista é montada pela equipe.
 - **Ordem proposta** (`tn1/proximos-passos.md`): banco real e conta da equipe; scanner com resgate no servidor e página do disco; lojinha; mapa com curadoria.

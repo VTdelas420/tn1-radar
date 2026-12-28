@@ -4,6 +4,7 @@ import cover from '../assets/discos/braxilia/capa.jpg';
 import backCover from '../assets/discos/braxilia/contracapa.jpg';
 import photo from '../assets/discos/braxilia/foto.jpg';
 import arrow from '../assets/discos/braxilia/seta.png';
+import braxiliaVideo from '../assets/discos/braxilia/video.mp4';
 import piramideCover from '../assets/discos/piramide/capa.jpg';
 import piramideBack from '../assets/discos/piramide/contracapa.webp';
 import type { MusicProject } from '../types/music';
@@ -12,8 +13,8 @@ import type { MusicProject } from '../types/music';
 const TEST_PRICE_BRL = 25;
 
 /**
- * Test only: files of the private `material/` folder, served by the dev server on this
- * computer (vite.config.ts). A published build has none of this, so there is no player there.
+ * Test only: songs of the private `material/` folder, served by the dev server on this
+ * computer (vite.config.ts). A published build has none of them, so there is no player there.
  */
 const material = (file: string): string | undefined => (import.meta.env.DEV ? `/material/${file}` : undefined);
 
@@ -60,7 +61,7 @@ export const TN1_DISCS: MusicProject[] = [
       audio: material(`braxilia/${i + 1}.m4a`),
     })),
     player: true,
-    artistVideo: material('braxilia/video.mp4'),
+    artistVideo: braxiliaVideo,
     listenUrl: 'https://open.spotify.com/album/5q1lif1zVJ5ulC0ojZHZT7',
     links: [
       'https://music.youtube.com/playlist?list=OLAK5uy_kYLiWCZ1aK0LqhtV7Co-8sjsNzcdR4l0U',
