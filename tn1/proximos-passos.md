@@ -16,13 +16,14 @@ Atualizado em 22/12/2026, com a TN1 como gravadora e o app em volta do disco (ve
 5. **Resgate no servidor,** numa operação só, para o mesmo código não valer duas vezes.
 6. **Página do disco com extras:** link do Spotify, texto, vídeos e sobre o artista. A tela está pronta; falta o material e a parte de vídeos.
 7. ~~**Os discos na conta da pessoa,** para aparecerem em qualquer celular.~~ No site, com login do Google.
+   - **Vídeo do artista e player para quem tem o CD:** a tela está pronta e testada no computador (28/12). Falta o armazenamento do Firebase, com as regras conferindo se a pessoa tem o disco, e a equipe poder enviar os arquivos.
 8. **Combinar com a gráfica** onde o código vai e se fica escondido até a compra. Definir antes o endereço público do app (`VITE_PUBLIC_URL`), que vai dentro do QR code.
 
 ## 3. A lojinha
 
-9. **Decidir as regras:** quem envia, frete e retirada em mãos. A divisão da venda pode esperar (ponto de partida: 5% para o app).
-10. **Vitrine:** pronta com os discos; faltam preço e estoque.
-11. **Pagamento** por um intermediário (Mercado Pago, Stripe ou similar), que confirma a compra e cobra uma taxa por venda.
+9. ~~**Decidir as regras.**~~ Decidido em 28/12: R$ 25, só Pix, R$ 5 fixos para a TN1 e o resto para o artista; a TN1 fabrica e entrega, primeiro no DF (ver `decisoes.md`).
+10. **Vitrine:** pronta com os discos; falta o estoque.
+11. **Pagamento** por um intermediário (Mercado Pago ou similar), só Pix, que confirma a compra e cobra uma taxa por venda.
 12. **Pedidos:** a equipe vê o que foi vendido e o que falta enviar.
 
 ## 4. O mapa, jornal do coletivo

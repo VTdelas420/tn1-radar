@@ -9,7 +9,13 @@ import piramideBack from '../assets/discos/piramide/contracapa.webp';
 import type { MusicProject } from '../types/music';
 
 /** Placeholder so the shop looks like one; the real price is still to be decided. */
-const TEST_PRICE_BRL = 20;
+const TEST_PRICE_BRL = 25;
+
+/**
+ * Test only: files of the private `material/` folder, served by the dev server on this
+ * computer (vite.config.ts). A published build has none of this, so there is no player there.
+ */
+const material = (file: string): string | undefined => (import.meta.env.DEV ? `/material/${file}` : undefined);
 
 /** Titles and order as printed on the back cover. */
 const BRAXILIA_TRACKS: [title: string, durationSec: number][] = [
@@ -51,7 +57,10 @@ export const TN1_DISCS: MusicProject[] = [
       title,
       durationSec,
       trackNumber: i + 1,
+      audio: material(`braxilia/${i + 1}.m4a`),
     })),
+    player: true,
+    artistVideo: material('braxilia/video.mp4'),
     listenUrl: 'https://open.spotify.com/album/5q1lif1zVJ5ulC0ojZHZT7',
     links: [
       'https://music.youtube.com/playlist?list=OLAK5uy_kYLiWCZ1aK0LqhtV7Co-8sjsNzcdR4l0U',

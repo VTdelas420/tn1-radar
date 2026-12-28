@@ -5,6 +5,8 @@ export interface Track {
   title: string;
   durationSec: number;
   trackNumber: number;
+  /** The song's file, only for people who have the CD */
+  audio?: string;
 }
 
 export interface MusicProject {
@@ -34,7 +36,7 @@ export interface MusicProject {
   linerNotes: string;
   tags: string[];
   tracks: Track[];
-  /** Where to listen (Spotify); the app has no player */
+  /** Where anyone can listen (Spotify) */
   listenUrl?: string;
   /** Other places the project is on (YouTube, Bandcamp…), shown to who has the CD */
   links?: string[];
@@ -53,6 +55,10 @@ export interface MusicProject {
    * listener's library.
    */
   cd?: ReleaseCd;
+  /** The artist's personal video, the first thing the CD's code opens */
+  artistVideo?: string;
+  /** The artist chose to have the music in the app, for people who have the CD */
+  player?: boolean;
   /** The disc's own art, shown on its page */
   artwork?: ReleaseArtwork;
 }

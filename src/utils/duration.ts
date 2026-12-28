@@ -1,3 +1,7 @@
+/** 205 → "3:25" */
+export const formatDuration = (seconds: number): string =>
+  `${Math.floor(seconds / 60)}:${String(Math.floor(seconds % 60)).padStart(2, '0')}`;
+
 /** "3:25" → 205. Empty → 0 (unknown). Anything else → null. */
 export function parseDuration(text: string): number | null {
   const t = text.trim();

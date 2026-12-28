@@ -4,6 +4,7 @@ import type { MusicProject } from '../types/music';
 import type { OwnedCd } from '../lib/cdStore';
 import { LIBRARY_SAMPLE_ID } from '../data/tn1Discs';
 import { useAuth } from '../lib/auth';
+import { hasExtras } from '../utils/discExtras';
 import { projectLinks } from '../utils/listen';
 import { DiscGrid } from './DiscGrid';
 import { LinksSheet } from './LinksSheet';
@@ -13,16 +14,19 @@ interface UserProfileViewProps {
   /** CDs in the person's account (or in this browser, without the database), newest first */
   ownedCds: OwnedCd[];
   onOpenScanner: () => void;
+  /** Opens the disc's page, with the artist's video and the player */
+  onOpenDisc: (project: MusicProject) => void;
   /** The team's releases, to manage their CD codes; undefined when the person is not on the team */
   teamReleases?: MusicProject[];
   onOpenCdCodes: (project: MusicProject) => void;
 }
 
-/** "Meus discos": the CDs this person has, kept there; a cover opens the project's links, when it has any. The team also reaches the CD codes from here. */
+/** "Meus discos": the CDs this person has, kept there; a cover opens the disc's video and player, or just the project's links when that is all it has. The team also reaches the CD codes from here. */
 export const UserProfileView: React.FC<UserProfileViewProps> = ({
   projects,
   ownedCds,
   onOpenScanner,
+  onOpenDisc,
   teamReleases,
   onOpenCdCodes,
 }) => {
@@ -68,8 +72,8 @@ export const UserProfileView: React.FC<UserProfileViewProps> = ({
         <DiscGrid
           discs={discs}
           caption={(p) => `${p.artistName}${copyOf(p.id)}`}
-          onSelect={setLinksOf}
-          canSelect={(p) => projectLinks(p).length > 0}
+          onSelect={(p) => (hasExtras(p) ? onOpenDisc(p) : setLinksOf(p))}
+          canSelect={(p) => hasExtras(p) || projectLinks(p).length > 0}
         />
       )}
       {missing.length > 0 && (

@@ -3,6 +3,7 @@ import { CdScanner } from './CdScanner';
 import { redeemCode, type OwnedCd, type RedeemResult } from '../lib/cdStore';
 import { useAuth } from '../lib/auth';
 import type { MusicProject } from '../types/music';
+import { hasExtras } from '../utils/discExtras';
 
 interface CdScanViewProps {
   projects: MusicProject[];
@@ -13,6 +14,8 @@ interface CdScanViewProps {
   onRedeemed: (owned: OwnedCd) => void;
   /** To "Meus discos", where the disc is kept */
   onOpenLibrary: () => void;
+  /** The disc's page, with the artist's video and the player */
+  onOpenDisc: (project: MusicProject) => void;
 }
 
 const ERRORS: Record<Exclude<RedeemResult, { ok: true }>['reason'], string> = {
@@ -27,7 +30,7 @@ const primary = 'w-full min-h-[56px] rounded-2xl bg-action hover:bg-action-hover
 const secondary = 'w-full min-h-[56px] rounded-2xl bg-control hover:bg-control-hover text-ink font-bold';
 
 /** "Escanear CD": the QR code (or the typed code) that comes with each CD puts the disc in "Meus discos". */
-export const CdScanView: React.FC<CdScanViewProps> = ({ projects, initialCode, onInitialCodeUsed, onRedeemed, onOpenLibrary }) => {
+export const CdScanView: React.FC<CdScanViewProps> = ({ projects, initialCode, onInitialCodeUsed, onRedeemed, onOpenLibrary, onOpenDisc }) => {
   const { loading, requireAccount } = useAuth();
   const [mode, setMode] = useState<'scan' | 'type'>(initialCode ? 'type' : 'scan');
   const [typed, setTyped] = useState(initialCode ?? '');
@@ -91,9 +94,15 @@ export const CdScanView: React.FC<CdScanViewProps> = ({ projects, initialCode, o
           {owned.artistName} · cópia {owned.copy} de {owned.of}
         </p>
         <div className="mt-7 space-y-3">
-          <button onClick={onOpenLibrary} className={primary}>
-            Ver em Meus discos
-          </button>
+          {project && hasExtras(project) ? (
+            <button onClick={() => onOpenDisc(project)} className={primary}>
+              Abrir o disco
+            </button>
+          ) : (
+            <button onClick={onOpenLibrary} className={primary}>
+              Ver em Meus discos
+            </button>
+          )}
           <button onClick={() => switchMode('scan')} className={secondary}>
             Escanear outro CD
           </button>

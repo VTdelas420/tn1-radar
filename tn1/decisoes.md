@@ -2,11 +2,34 @@
 
 Registro das decisões tomadas, com o motivo. A mais recente fica em cima.
 
+## 28/12/2026 (o que o código do CD abre)
+
+- **O app vai ter player, para quem escaneou o CD.** Cada artista escolhe: só no app, no app e no Spotify, ou sem player. *Motivo:* o trabalho do artista é vender o CD dele, e cada um tem uma situação; e o código precisa abrir algo além de links públicos. Reforça a decisão de 22/12, que deixava a música opcional para mais à frente.
+- **Todo CD abre um vídeo pessoal do artista,** igual para todos. Depois do vídeo vem o disco, com o player se o artista quiser. *Motivo:* o código sempre abre algo íntimo, que não está em outro lugar, mesmo sem player.
+- **Em discussão:** a música sair primeiro no CD e só um ou dois meses depois no Spotify.
+- **CD numerado.** O número já existe no código (cópia 3 de 35); o escrito no disco tem que ser o mesmo.
+- **Caixa com vários lançamentos (CDs, livretos, manifestos), talvez por assinatura:** gostamos, mas só quando houver vários artistas e discos.
+- **Sem botão de pedido na Loja por enquanto.** *Motivo:* os CDs ainda não estão sendo divulgados; a ideia está sendo trabalhada.
+
+## 28/12/2026 (fabricação e venda dos CDs)
+
+- **A TN1 fabrica, vende pela Loja, embala e envia.** *Motivo:* o artista lança o projeto sem se preocupar com a venda.
+- **O artista paga a fabricação de cada leva de 35 CDs** (o que cabe na área da impressão UV), e só faz outra se quiser. *Motivo:* ele recebe mais por venda e decide com o dinheiro na mão; a TN1 não tem prejuízo se não vender, nem guarda dinheiro de ninguém.
+- **A TN1 fica com R$ 5 por CD, valor fixo, e o resto é do artista** (uns R$ 19,75). *Motivo:* o CD tem que valer a pena para o artista, e a TN1 cresce pela quantidade de projetos.
+- **Preço de partida: R$ 25.** O CD custa uns R$ 7,90 para fabricar, com o acrílico a R$ 1.
+- **O coletivo faz uma vaquinha de uns R$ 79 na primeira compra,** porque os pacotes custam R$ 355 e o artista paga R$ 276. *Motivo:* o que sobra é material e serve para as próximas levas.
+- **Só Pix.** *Motivo:* o cartão cobra quase R$ 1 a mais por CD.
+- **Um formato só no início:** CD em caixa de acrílico, com encarte e contracapa. Nada de personalizado por enquanto; um ziplock por fora, como charme, é ideia para depois. *Motivo:* muita variação deixa a produção complexa logo no começo.
+- **O objetivo é espalhar a mídia física, não o lucro da TN1.** O CD tem que valer a pena para o artista e render o que as plataformas digitais não pagam. A TN1 fica com pouco por venda, só o bastante para se manter (app, Claude, material), e cresce pela quantidade de projetos. *Motivo:* impactar o máximo de pessoas e virar um centro de fabricação da cena, com CDs e embalagens personalizadas mais para a frente.
+- **A venda começa regional, no DF e Entorno:** entrega em evento, no metrô, por Uber Moto e retirada em lugares parceiros (tabacarias e outros pontos que o público frequenta). O correio fica para quem é de outro estado. *Motivo:* o público de início é daqui, e o frete deixaria o CD caro.
+- **Os primeiros CDs são do próprio coletivo.** *Motivo:* testar tudo em casa antes de abrir para outros artistas.
+- **Em aberto:** confirmar os orçamentos (encarte, contracapa), o imposto e o frete antes de fechar o preço. Contas em https://claude.ai/artifact/MzhAwoK6evhk74MuevoZBj
+
 ## 22/12/2026 (menu e perfil)
 
 - **O menu tem só Loja e Mapa; os discos ficam no perfil,** no ícone de pessoa do topo, junto com a conta. *Motivo:* Meus discos aparecia em dois lugares.
 - **O visitante tem conta, que guarda os discos dele.** *Motivo:* entrar em qualquer celular e ainda ter os discos. Substitui a ideia, do mesmo dia, de o visitante não ter perfil. Ver a Loja e o mapa continua sem conta; o login só é pedido ao guardar um disco.
-- **A Loja mostra preço e botão Comprar, mesmo sem venda.** R$ 20 é provisório. *Motivo:* a pessoa precisa entender que é uma loja. Ao tocar, o app avisa que as vendas ainda não abriram.
+- **A Loja mostra preço e botão Comprar, mesmo sem venda.** R$ 20 é provisório (passou para R$ 25 em 28/12). *Motivo:* a pessoa precisa entender que é uma loja. Ao tocar, o app avisa que as vendas ainda não abriram.
 - **A página do artista é cadastrada pela equipe.**
 - **Cada tela diz onde a pessoa está:** título na Loja e ícone azul na opção atual do menu (o texto "Você está aqui" foi retirado: a cor já basta).
 
@@ -61,7 +84,7 @@ O coletivo prefere não mostrar quem pagou. O Código de Defesa do Consumidor (a
 
 ### Em aberto (22/12)
 
-- **Quem envia o CD comprado** (a TN1 ou o artista), o frete e a retirada em mãos.
+- ~~**Quem envia o CD comprado.**~~ Decidido em 28/12: a TN1. Seguem em aberto o frete e a retirada em mãos.
 - **Quem não tem o CD ouve alguma coisa?** Por exemplo, um trecho antes de comprar.
 - **"Um lançamento ativo por artista"** continua valendo com a curadoria?
 

@@ -26,9 +26,9 @@ Tudo no app é apoio à venda e ao disco; o mapa não é o principal. **2027 é 
 2. **Mais calma, não mais pressa:** sem feed infinito, autoplay infinito, notificação para prender ou pontos. Não é um jogo.
 3. **Sem disputa:** sem seguidores, curtidas ou contagem de plays à vista; nada ordenado por popularidade. Avaliações, notas e Top 5 foram retirados: não recriar.
 4. **Só o coletivo publica no mapa.** Vale na tela (`src/lib/team.ts`) e em `firestore.rules`. Não criar nada que deixe qualquer pessoa postar.
-5. **O app não toca música.** O disco leva para o Spotify (`listenUrl`), onde o artista ganha a audição. Player só como opção do artista para quem tem o CD, e só depois do banco real; um trecho curto é possível, se o usuário pedir.
+5. **O código do CD abre o vídeo do artista e, se ele quiser, o player.** O vídeo é para todo CD; a música é opcional (só no app, no app e no Spotify, ou sem player). Sem o CD, o disco leva ao Spotify (`listenUrl`), se estiver lá. O player segue a ordem do artista e para no fim do disco. Vídeo e áudio não podem ficar abertos a todos.
 6. **Só DF e Entorno** por enquanto.
-7. **Divulgação paga no mapa** ocupa o mesmo espaço das outras. Antes de programar a cobrança, decidir com o usuário como avisar que é paga (ver `tn1/decisoes.md`). Também em aberto: divisão da venda (ponto de partida: 5% para o app), envio do CD, e um lançamento ativo por artista (hoje o código aplica).
+7. **Divulgação paga no mapa** ocupa o mesmo espaço das outras. Antes de programar a cobrança, decidir com o usuário como avisar que é paga (ver `tn1/decisoes.md`). A venda está decidida (R$ 25, só Pix, R$ 5 fixos para a TN1 e o resto para o artista, que paga cada leva de 35 CDs; ver `tn1/decisoes.md`, 28/12). Também em aberto: um lançamento ativo por artista (hoje o código aplica).
 8. **Um código por cópia de CD, que vale uma vez.**
 9. Edição do mês, prêmio, votação e audições **saíram do plano**. Não propor.
 
@@ -73,6 +73,7 @@ React 19, TypeScript, Vite, Tailwind 4, Leaflet + MapLibre, Firebase. Não há s
 | Eventos | `NewEventModal.tsx`, `EventDetailModal.tsx`, `src/types/events.ts` |
 | CD e códigos | `CdScanView.tsx`, `CdScanner.tsx`, `CdCodesModal.tsx`, `src/lib/cdStore.ts` (navegador), `cdCloud.ts` (conta), `src/utils/cdCodes.ts` |
 | Pix | `SupportPixModal.tsx`, `src/utils/pix.ts` |
+| Vídeo do artista e player (de quem tem o CD) | `OwnedDiscView.tsx`, `src/utils/discExtras.ts`; no disco, `artistVideo`, `player` e `tracks[].audio` |
 | Links (Spotify, YouTube…) | `src/utils/listen.ts`; no disco, `listenUrl` e `links` |
 | Meus discos e códigos da equipe | `UserProfileView.tsx` |
 | Contas e moderação | `src/lib/auth.tsx`, `AccountModals.tsx`, `ModerationPanel.tsx` |
@@ -98,9 +99,10 @@ Os componentes sem pasta indicada ficam em `src/components/`.
 - **Ainda não existe:** compra na Loja, editar um disco já publicado, foto do artista.
 - **Primeiro disco real:** *Braxília*, do Arbage (`src/data/tn1Discs.ts`). Já tem Spotify, YouTube Music e YouTube. Faltam texto, créditos, data exata, vídeos, bio, preço e quantidade de cópias: não inventar. Cópias do áudio em `material/` (fora do Git), sem uso no app.
 - **Segundo disco:** *Pirâmide*, do Malcher (2025). Fica em Samambaia; a lista de faixas não é necessária. Faltam links, créditos, preço e se os CDs já existem.
-- **Preço de R$ 20 e botão Comprar são só vitrine** (`TEST_PRICE_BRL`, em `tn1Discs.ts`): tocar avisa que as vendas ainda não abriram. Trocar pelo preço real antes de vender.
+- **Preço de R$ 25 e botão Comprar são só vitrine** (`TEST_PRICE_BRL`, em `tn1Discs.ts`): tocar avisa que as vendas ainda não abriram. Trocar pelo preço real antes de vender.
 - **Teste em Meus discos:** o Braxília aparece para todo mundo sem código (`LIBRARY_SAMPLE_ID`, em `tn1Discs.ts`). Tirar antes de vender CDs.
-- **Meus discos é só a estante:** o CD escaneado aparece lá, e tocar na capa abre só os links do projeto (`LinksSheet.tsx`: Spotify, YouTube e outros). Sem links, não abre nada. O encarte de folhear foi feito e recusado em 22/12 ("brega"): não recriar. Se algo mais entrar ali, será a música, opcional por artista e só para quem tem o CD; isso depende do banco real, para o áudio não ficar aberto a todos.
+- **Meus discos:** tocar na capa abre o vídeo do artista (sozinho só na primeira vez) e depois o disco com o player. Disco sem vídeo nem player abre só os links (`LinksSheet.tsx`). O encarte de folhear foi recusado ("brega"): não recriar.
+- **O player é só teste no computador** (28/12): o servidor de desenvolvimento lê `material/<disco>/` (1.m4a…, video.mp4), fora do Git e do site. Falta guardar os arquivos no Firebase Storage (plano Blaze, pede cartão) com regra que confere `users/{uid}/discs/{projectId}`, e a tela da equipe para enviar vídeo e músicas.
 - **O login com Google está no site** (22/12, `npm run deploy`, com as regras do banco). E-mail e senha seguem desligados no Firebase; quando o usuário ligar, trocar `EMAIL_LOGIN` em `AccountModals.tsx`. Falta criar `admins/{uid}` da equipe no painel, para gerar códigos e publicar.
 - **Perfis:** o visitante só tem a conta com os discos, sem página; a página do artista é montada pela equipe.
 - **Ordem proposta** (`tn1/proximos-passos.md`): banco real e conta da equipe; scanner com resgate no servidor e página do disco; lojinha; mapa com curadoria.
@@ -114,6 +116,7 @@ Os componentes sem pasta indicada ficam em `src/components/`.
 - `tn1/manifesto.md`: princípios.
 - `tn1/piloto-df.md`: arquivado (edição do mês e prêmio); não usar como plano.
 - `tn1/prompt-visual.md`: arquivado (o visual já foi escolhido).
+- `tn1/ideias-pesquisa.md`: casos parecidos e ideias de venda, ainda não aprovadas.
 - `tn1/satelite-hub.md`: ideias ainda não aprovadas.
 - `tn1/resumo-para-compartilhar.md`: resumo para colar no ChatGPT ou no Gemini.
 
