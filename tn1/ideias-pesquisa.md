@@ -40,6 +40,6 @@ Passar de etapa quando o resultado aparecer, não pela data.
 
 | Etapa | O que fazer | Passa quando |
 |---|---|---|
-| 1. Provar | *Braxília* e *Pirâmide*, venda na mão, Pix conferido por uma pessoa | cada disco vender 14 CDs, que pagam uma leva inteira |
+| 1. Provar | *Braxília* e *Pirâmide*, venda pelo app, entrega na mão | cada disco vender 18 CDs, que pagam uma leva inteira |
 | 2. Repetir | Outros discos do coletivo, lugares parceiros, caixa com 3 CDs, venda pelo app | uns 40 CDs por mês (R$ 200 para a TN1) |
 | 3. Abrir | Artistas de fora, fabricação como serviço, editais | — |

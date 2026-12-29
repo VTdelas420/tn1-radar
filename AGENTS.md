@@ -28,7 +28,7 @@ Tudo no app é apoio à venda e ao disco; o mapa não é o principal. **2027 é 
 4. **Só o coletivo publica no mapa.** Vale na tela (`src/lib/team.ts`) e em `firestore.rules`. Não criar nada que deixe qualquer pessoa postar.
 5. **O código do CD abre o vídeo do artista e, se ele quiser, o player.** O vídeo é para todo CD; a música é opcional (só no app, no app e no Spotify, ou sem player). Sem o CD, o disco leva ao Spotify (`listenUrl`), se estiver lá. O player segue a ordem do artista e para no fim do disco. Vídeo e áudio não podem ficar abertos a todos.
 6. **Só DF e Entorno** por enquanto.
-7. **Divulgação paga no mapa** ocupa o mesmo espaço das outras. Antes de programar a cobrança, decidir com o usuário como avisar que é paga (ver `tn1/decisoes.md`). A venda está decidida (R$ 25, só Pix, R$ 5 fixos para a TN1 e o resto para o artista, que paga cada leva de 35 CDs; ver `tn1/decisoes.md`, 28/12). Também em aberto: um lançamento ativo por artista (hoje o código aplica).
+7. **Divulgação paga no mapa** ocupa o mesmo espaço das outras. Antes de programar a cobrança, decidir com o usuário como avisar que é paga (ver `tn1/decisoes.md`). A venda está decidida (R$ 25, só Pix e só pelo app: R$ 20 do artista e R$ 5 da TN1; o artista paga R$ 10 por CD, no mínimo 35; ver `tn1/decisoes.md`, 28/12). Também em aberto: um lançamento ativo por artista (hoje o código aplica).
 8. **Um código por cópia de CD, que vale uma vez.**
 9. Edição do mês, prêmio, votação e audições **saíram do plano**. Não propor.
 

@@ -2,6 +2,17 @@
 
 Registro das decisões tomadas, com o motivo. A mais recente fica em cima.
 
+## 28/12/2026 (modelo de venda, versão nova)
+
+Troca a parte de dinheiro da seção "fabricação e venda dos CDs", mais abaixo. Texto completo em https://claude.ai/artifact/W4eaPP77mg5dzdpwC91cyn
+
+- **O artista paga R$ 10 por CD, no mínimo 35: R$ 350 por leva.** A sobra da fabricação é da TN1 (uns R$ 74, com o CD a R$ 7,90). *Motivo:* número redondo, e a TN1 ganha um pouco também na fabricação.
+- **De cada venda de R$ 25, R$ 20 são do artista e R$ 5 da TN1.** Ele recupera o dinheiro em 18 vendas e lucra R$ 350 se vender os 35.
+- **Toda venda passa pelo app;** o artista divulga e não vende em mãos. A TN1 é a ponte e não garante vender a leva toda, e isso entra no combinado por escrito.
+- **Só Pix no início,** com a parte de cada um caindo na hora, se der para dividir sozinho. Cartão fica para depois.
+- **Meta: CD a R$ 5.** Hoje a conta dá R$ 7,90.
+- **Em aberto:** quem paga a taxa do Pix (a planilha supõe a TN1), divisão automática ou repasse à mão, e o que fazer com os CDs que sobrarem.
+
 ## 28/12/2026 (o que o código do CD abre)
 
 - **O app vai ter player, para quem escaneou o CD.** Cada artista escolhe: só no app, no app e no Spotify, ou sem player. *Motivo:* o trabalho do artista é vender o CD dele, e cada um tem uma situação; e o código precisa abrir algo além de links públicos. Reforça a decisão de 22/12, que deixava a música opcional para mais à frente.
@@ -15,10 +26,10 @@ Registro das decisões tomadas, com o motivo. A mais recente fica em cima.
 ## 28/12/2026 (fabricação e venda dos CDs)
 
 - **A TN1 fabrica, vende pela Loja, embala e envia.** *Motivo:* o artista lança o projeto sem se preocupar com a venda.
-- **O artista paga a fabricação de cada leva de 35 CDs** (o que cabe na área da impressão UV), e só faz outra se quiser. *Motivo:* ele recebe mais por venda e decide com o dinheiro na mão; a TN1 não tem prejuízo se não vender, nem guarda dinheiro de ninguém.
-- **A TN1 fica com R$ 5 por CD, valor fixo, e o resto é do artista** (uns R$ 19,75). *Motivo:* o CD tem que valer a pena para o artista, e a TN1 cresce pela quantidade de projetos.
+- **O artista paga cada leva de 35 CDs** (o que cabe na área da impressão UV), e só faz outra se quiser. ~~Paga só o custo.~~ *Motivo:* ele decide com o dinheiro na mão, e a TN1 não tem prejuízo se não vender.
+- **A TN1 fica com R$ 5 por CD, valor fixo, e o resto é do artista** ~~(uns R$ 19,75)~~. *Motivo:* o CD tem que valer a pena para o artista, e a TN1 cresce pela quantidade de projetos.
 - **Preço de partida: R$ 25.** O CD custa uns R$ 7,90 para fabricar, com o acrílico a R$ 1.
-- **O coletivo faz uma vaquinha de uns R$ 79 na primeira compra,** porque os pacotes custam R$ 355 e o artista paga R$ 276. *Motivo:* o que sobra é material e serve para as próximas levas.
+- ~~**O coletivo faz uma vaquinha de uns R$ 79 na primeira compra.**~~ Com R$ 350 por leva, faltam só uns R$ 5 para os pacotes (R$ 355).
 - **Só Pix.** *Motivo:* o cartão cobra quase R$ 1 a mais por CD.
 - **Um formato só no início:** CD em caixa de acrílico, com encarte e contracapa. Nada de personalizado por enquanto; um ziplock por fora, como charme, é ideia para depois. *Motivo:* muita variação deixa a produção complexa logo no começo.
 - **O objetivo é espalhar a mídia física, não o lucro da TN1.** O CD tem que valer a pena para o artista e render o que as plataformas digitais não pagam. A TN1 fica com pouco por venda, só o bastante para se manter (app, Claude, material), e cresce pela quantidade de projetos. *Motivo:* impactar o máximo de pessoas e virar um centro de fabricação da cena, com CDs e embalagens personalizadas mais para a frente.

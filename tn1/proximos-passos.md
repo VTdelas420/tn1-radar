@@ -21,7 +21,7 @@ Atualizado em 22/12/2026, com a TN1 como gravadora e o app em volta do disco (ve
 
 ## 3. A lojinha
 
-9. ~~**Decidir as regras.**~~ Decidido em 28/12: R$ 25, só Pix, R$ 5 fixos para a TN1 e o resto para o artista; a TN1 fabrica e entrega, primeiro no DF (ver `decisoes.md`).
+9. ~~**Decidir as regras.**~~ Decidido em 28/12: R$ 25, só Pix e só pelo app, R$ 20 do artista e R$ 5 da TN1; o artista paga R$ 10 por CD, no mínimo 35; a TN1 fabrica e entrega, primeiro no DF (ver `decisoes.md`).
 10. **Vitrine:** pronta com os discos; falta o estoque.
 11. **Pagamento** por um intermediário (Mercado Pago ou similar), só Pix, que confirma a compra e cobra uma taxa por venda.
 12. **Pedidos:** a equipe vê o que foi vendido e o que falta enviar.
