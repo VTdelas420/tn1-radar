@@ -5,6 +5,8 @@ import backCover from '../assets/discos/braxilia/contracapa.jpg';
 import photo from '../assets/discos/braxilia/foto.jpg';
 import arrow from '../assets/discos/braxilia/seta.png';
 import braxiliaVideo from '../assets/discos/braxilia/video.mp4';
+import savitaCover from '../assets/discos/1999mxtp/capa.jpg';
+import savitaBack from '../assets/discos/1999mxtp/contracapa.jpg';
 import piramideCover from '../assets/discos/piramide/capa.jpg';
 import piramideBack from '../assets/discos/piramide/contracapa.webp';
 import { OPEN_TEST } from '../config/phase';
@@ -44,6 +46,16 @@ const PIRAMIDE_TRACKS: [title: string, durationSec: number][] = [
   ['Robôs', 378],
 ];
 
+/** Titles and order as printed on the back cover. */
+const SAVITA_1999_TRACKS: [title: string, durationSec: number][] = [
+  ['Quanto Vale?', 119],
+  ['AGL Freestyle', 124],
+  ['Festac ’77', 100],
+  ['Subversão Brasileira', 208],
+  ['Nós', 229],
+  ['Tá Paz Meu Véi', 123],
+];
+
 const tracksOf = (folder: string, tracks: [title: string, durationSec: number][]) =>
   tracks.map(([title, durationSec], i) => ({
     id: `${folder}-${i + 1}`,
@@ -55,6 +67,39 @@ const tracksOf = (folder: string, tracks: [title: string, durationSec: number][]
   }));
 
 export const TN1_DISCS: MusicProject[] = [
+  {
+    // Still missing: links, and whether its CDs already exist
+    id: 'tn1-1999mxtp',
+    ...DISC_NAMES.savita1999,
+    artistHandle: '',
+    releaseDate: '2027-02-02',
+    createdAt: Date.parse('2026-12-30'),
+    genre: '',
+    subgenre: '',
+    city: 'Águas Lindas de Goiás',
+    state: 'GO',
+    country: 'Brasil',
+    coordinates: { lat: -15.7617, lng: -48.2817 },
+    coverArt: savitaCover,
+    accentColor: '#6b3f48',
+    pricingModel: 'free',
+    priceBrl: PRICE_BRL,
+    catalogNumber: '',
+    description: '',
+    linerNotes: '',
+    credits: [
+      ['Letras e vozes', 'Savita'],
+      ['Produção', 'Guilean (1 e 2), DB (3), Savita (4), Desanta (5), DJ Flexin’ (6)'],
+      ['Captação de áudio', 'Savita'],
+      ['Mixagem e masterização', 'Noze The Boy'],
+      ['Arte', 'Torvic'],
+    ],
+    tags: [],
+    tracks: tracksOf('1999mxtp', SAVITA_1999_TRACKS),
+    player: true,
+    cd: { status: 'have', copies: 0 },
+    artwork: { backCover: savitaBack },
+  },
   {
     id: 'tn1-braxilia',
     ...DISC_NAMES.braxilia,
@@ -118,4 +163,4 @@ export const TN1_DISCS: MusicProject[] = [
 ];
 
 /** Test phase only: these discs are in everyone's library without a code, so anyone can see how it works. */
-export const LIBRARY_SAMPLE_IDS = OPEN_TEST ? ['tn1-braxilia', 'tn1-piramide'] : [];
+export const LIBRARY_SAMPLE_IDS = OPEN_TEST ? ['tn1-1999mxtp', 'tn1-braxilia', 'tn1-piramide'] : [];

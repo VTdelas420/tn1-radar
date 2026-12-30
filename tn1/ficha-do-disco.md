@@ -49,12 +49,13 @@ O que mandar para o Claude publicar um CD no app. Copie, preencha e mande junto 
 
 ## O que falta dos discos que já estão no app
 
-| | Braxília (Arbage) | Pirâmide (Malcher) |
-|---|---|---|
-| Data exata | falta (só 2026) | falta (só 2025) |
-| Cópias prontas | falta | falta (e se os CDs já existem) |
-| Vídeo do artista | tem um trailer | falta |
-| Texto do projeto | falta | falta |
-| Créditos | faltam | faltam |
-| Links | tem | faltam |
-| Foto, texto e links do artista | faltam | faltam |
+| | Braxília (Arbage) | Pirâmide (Malcher) | 1999mxtp (Savita) |
+|---|---|---|---|
+| Cidade | tem | tem | tem |
+| Data exata | falta (só 2026) | falta (só 2025) | 02/02/2027 |
+| Cópias prontas | falta | falta (e se os CDs já existem) | falta (e se os CDs já existem) |
+| Vídeo do artista | tem um trailer | falta | falta |
+| Texto do projeto | falta | falta | falta |
+| Créditos | faltam | faltam | tem |
+| Links | tem | faltam | faltam |
+| Foto, texto e links do artista | faltam | faltam | faltam |

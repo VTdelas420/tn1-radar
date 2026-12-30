@@ -63,7 +63,7 @@ export const ArtistPageView: React.FC<ArtistPageViewProps> = ({ name, path, proj
       </header>
 
       <section aria-label="Discos">
-        <DiscGrid discs={releases} caption={discFacts} onSelect={onSelectProject} />
+        <DiscGrid discs={releases} caption={(disc) => discFacts(disc)} onSelect={onSelectProject} />
       </section>
     </div>
   );

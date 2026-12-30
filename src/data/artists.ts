@@ -14,6 +14,6 @@ export interface ArtistInfo {
   links?: string[];
 }
 
-const ARTISTS: ArtistInfo[] = [{ name: 'Arbage' }, { name: 'Malcher' }];
+const ARTISTS: ArtistInfo[] = [{ name: 'Arbage' }, { name: 'Malcher' }, { name: 'Savita' }];
 
 export const artistInfo = (name: string): ArtistInfo | undefined => ARTISTS.find((a) => artistKey(a.name) === artistKey(name));
