@@ -4,6 +4,7 @@ import { useAuth } from '../lib/auth';
 import type { OwnedCd } from '../lib/cdStore';
 import { isFirebaseEnabled } from '../lib/firebase';
 import { reportContent } from '../lib/persistence';
+import { dropsPromise } from '../types/artistDrops';
 import type { MusicProject } from '../types/music';
 import { discFacts } from '../utils/discFacts';
 import { listenLink } from '../utils/listen';
@@ -16,11 +17,13 @@ interface ProjectDetailViewProps {
   onOpenArtist: () => void;
   /** This browser has the CD of this release (redeemed code) */
   ownedCd?: OwnedCd;
+  /** The artist has already left something on the map for who has their disc */
+  artistOnMap: boolean;
   onOpenScanner: () => void;
 }
 
 /** A disc: the cover (it flips), the CD, where to listen, and a few words. */
-export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({ project, onBack, onOpenArtist, ownedCd, onOpenScanner }) => {
+export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({ project, onBack, onOpenArtist, ownedCd, artistOnMap, onOpenScanner }) => {
   const { requireAccount } = useAuth();
   const [showBack, setShowBack] = useState(false);
   const [askedToBuy, setAskedToBuy] = useState(false);
@@ -107,6 +110,7 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({ project, o
             <div className="mt-6">
               <p className="text-3xl font-bold text-ink">{formatBrl(project.priceBrl)}</p>
               <p className="text-[15px] text-muted">CD físico</p>
+              {artistOnMap && <p className="mt-4 text-ink leading-relaxed">{dropsPromise(project.artistName)}</p>}
               {/* Shop front only: there is no checkout yet, and the button says so when tapped */}
               {askedToBuy ? (
                 <p role="status" className="mt-4 p-4 rounded-2xl bg-panel text-ink">

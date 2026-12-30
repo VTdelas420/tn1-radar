@@ -4,14 +4,14 @@ Lido no começo de toda conversa. Confie nele em vez de reler o projeto inteiro;
 
 ## O projeto
 
-A TN1 é um coletivo e **gravadora** do DF e Entorno que lança projetos em **mídia física**: "a música que você pode segurar". O disco é o centro, e o app existe em volta dele (decisão de 22/12/2026):
+A TN1 é um coletivo e **gravadora** do DF e Entorno que lança projetos em **mídia física**: "a música que você pode segurar". O disco é a obra e a chave; o mapa é o principal do app, onde ela abre (decisão de 30/12/2026):
 
 1. **Scanner:** o código do CD abre os extras do projeto (informações, vídeos, o artista).
 2. **Lojinha:** comprar o CD sem depender de mensagem no Instagram.
-3. **Mapa:** o jornal do coletivo, com artistas, lançamentos, eventos e projetos físicos escolhidos por ele.
+3. **Mapa, um só e sem abas:** todos veem os discos da TN1, os pontos de retirada e a curadoria do coletivo. Quem tem um disco vê também o que aquele artista deixa, se ele quiser deixar, incluindo faixas que abrem no lugar.
 4. **Perfil:** os CDs que a pessoa tem, com os extras de cada um.
 
-Tudo no app é apoio à venda e ao disco; o mapa não é o principal. **2027 é só para os artistas do coletivo**; abrir para outros fica para o fim de 2027 ou 2028.
+O mapa faz a pessoa voltar e descobrir coisas novas. CD vendido fora do app não tem a parte digital. **2027 é só para os artistas do coletivo**; abrir para outros fica para o fim de 2027 ou 2028.
 
 ## Como trabalhar com o usuário
 
@@ -25,10 +25,10 @@ Tudo no app é apoio à venda e ao disco; o mapa não é o principal. **2027 é 
 1. **O físico vem primeiro**, e o álbum é uma obra inteira, na ordem do artista.
 2. **Mais calma, não mais pressa:** sem feed infinito, autoplay infinito, notificação para prender ou pontos. Não é um jogo.
 3. **Sem disputa:** sem seguidores, curtidas ou contagem de plays à vista; nada ordenado por popularidade. Avaliações, notas e Top 5 foram retirados: não recriar.
-4. **Só o coletivo publica no mapa.** Vale na tela (`src/lib/team.ts`) e em `firestore.rules`. Não criar nada que deixe qualquer pessoa postar.
-5. **O app não toca música.** O disco leva para o Spotify (`listenUrl`), onde o artista ganha a audição. Player só como opção do artista para quem tem o CD, e só depois do banco real; um trecho curto é possível, se o usuário pedir.
+4. **O que aparece para todos no mapa, só o coletivo publica** (`src/lib/team.ts` e `firestore.rules`). O artista com obra na TN1 deixa pontos pela conta dele, sem passar pela equipe, vistos só por quem tem um disco dele; é opcional. Visitante não posta.
+5. **O app não toca música** (exceção decidida em 30/12, ainda não programada: a faixa que abre no lugar, para quem tem o disco). O disco leva para o Spotify (`listenUrl`), onde o artista ganha a audição. Player só como opção do artista para quem tem o CD, e só depois do banco real; um trecho curto é possível, se o usuário pedir.
 6. **Só DF e Entorno** por enquanto.
-7. **Divulgação paga no mapa** ocupa o mesmo espaço das outras. Antes de programar a cobrança, decidir com o usuário como avisar que é paga (ver `tn1/decisoes.md`). Também em aberto: divisão da venda (ponto de partida: 5% para o app), envio do CD, e um lançamento ativo por artista (hoje o código aplica).
+7. **Divulgação paga no mapa** ocupa o mesmo espaço das outras. Antes de programar a cobrança, decidir com o usuário como avisar que é paga (ver `tn1/decisoes.md`). A venda é de R$ 25: R$ 20 para o artista e R$ 5 para o coletivo (28/12). Também em aberto: um lançamento ativo por artista (hoje o código aplica).
 8. **Um código por cópia de CD, que vale uma vez.**
 9. Edição do mês, prêmio, votação e audições **saíram do plano**. Não propor.
 
@@ -71,6 +71,7 @@ React 19, TypeScript, Vite, Tailwind 4, Leaflet + MapLibre, Firebase. Não há s
 | Página do lançamento e do artista | `ProjectDetailView.tsx`, `ArtistPageView.tsx` |
 | Um ativo por artista | `src/lib/activeRelease.ts` (banco), `src/utils/activeReleases.ts` (tela) |
 | Eventos | `NewEventModal.tsx`, `EventDetailModal.tsx`, `src/types/events.ts` |
+| O que o artista deixa no mapa | `src/types/artistDrops.ts` (quem vê), `src/lib/artistDrops.ts` (navegador), `NewDropModal.tsx`, `DropSheet.tsx` |
 | CD e códigos | `CdScanView.tsx`, `CdScanner.tsx`, `CdCodesModal.tsx`, `src/lib/cdStore.ts` (navegador), `cdCloud.ts` (conta), `src/utils/cdCodes.ts` |
 | Pix | `SupportPixModal.tsx`, `src/utils/pix.ts` |
 | Links (Spotify, YouTube…) | `src/utils/listen.ts`; no disco, `listenUrl` e `links` |
@@ -103,7 +104,9 @@ Os componentes sem pasta indicada ficam em `src/components/`.
 - **Meus discos é só a estante:** o CD escaneado aparece lá, e tocar na capa abre só os links do projeto (`LinksSheet.tsx`: Spotify, YouTube e outros). Sem links, não abre nada. O encarte de folhear foi feito e recusado em 22/12 ("brega"): não recriar. Se algo mais entrar ali, será a música, opcional por artista e só para quem tem o CD; isso depende do banco real, para o áudio não ficar aberto a todos.
 - **O login com Google está no site** (22/12, `npm run deploy`, com as regras do banco). E-mail e senha seguem desligados no Firebase; quando o usuário ligar, trocar `EMAIL_LOGIN` em `AccountModals.tsx`. Falta criar `admins/{uid}` da equipe no painel, para gerar códigos e publicar.
 - **Perfis:** o visitante só tem a conta com os discos, sem página; a página do artista é montada pela equipe.
-- **Ordem proposta** (`tn1/proximos-passos.md`): banco real e conta da equipe; scanner com resgate no servidor e página do disco; lojinha; mapa com curadoria.
+- **O que o artista deixa no mapa (30/12): só no modo demonstração,** com foto, vídeo (link) e recado, por enquanto publicado pela equipe (vai passar para a conta do artista). Aparece para quem tem um disco dele. **Falta o banco:** a trava em `firestore.rules`, a conta do artista e o envio de imagens; com Firebase ligado, a função fica desligada. Ainda não foi visto no mapa de verdade nem passou por `npm run lint` completo.
+- **Decidido em 30/12, ainda não programado:** faixa do lugar, pontos de retirada do CD e regiões dos fãs para o artista (`tn1/decisoes.md`).
+- **O que fazer agora, passo a passo: `tn1/para-o-code.md`.** Ler antes de programar.
 - **Git:** trabalho na branch `feat/regiao-df-entorno`; a principal é `main`.
 
 ## Documentos (abrir só se a tarefa pedir)

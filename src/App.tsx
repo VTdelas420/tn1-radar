@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { isFirebaseEnabled, isUsingEmulators } from './lib/firebase';
 import { deleteEvent, loadCatalog, loadEvents, publishEvent, publishProject, updateEvent, type ReleaseFiles } from './lib/persistence';
 import { ArtistPageView, type ArtistRef } from './components/ArtistPageView';
@@ -24,6 +24,10 @@ import { CdScanView } from './components/CdScanView';
 import { CdCodesModal } from './components/CdCodesModal';
 import { createPressing, listOwned, type OwnedCd } from './lib/cdStore';
 import { loadLocalReleases, saveLocalRelease } from './lib/localReleases';
+import { deleteDrop, loadDrops, saveDrop } from './lib/artistDrops';
+import { hasDrops, visibleDrops, type ArtistDrop } from './types/artistDrops';
+import { NewDropModal } from './components/NewDropModal';
+import { DropSheet } from './components/DropSheet';
 
 /** The QR code of each CD opens …/resgatar?codigo=…, which goes straight to "Escanear CD". */
 const opensRedeemLink = () => location.pathname === '/resgatar';
@@ -98,6 +102,25 @@ export default function App() {
     listOwned()
       .then(setOwnedCds)
       .catch((err) => console.error('Falha ao ler os discos da pessoa:', err));
+
+  // What artists leave on the map. Demo only: with the database on, nothing is loaded
+  // until firestore.rules can refuse it to who has no disc by the artist.
+  const [drops, setDrops] = useState<ArtistDrop[]>([]);
+  const [selectedDrop, setSelectedDrop] = useState<ArtistDrop | null>(null);
+  const [isNewDropOpen, setIsNewDropOpen] = useState(false);
+  const myDrops = useMemo(() => visibleDrops(drops, ownedCds), [drops, ownedCds]);
+  useEffect(() => {
+    if (isFirebaseEnabled) return;
+    let cancelled = false;
+    loadDrops()
+      .then((list) => {
+        if (!cancelled) setDrops(list);
+      })
+      .catch((err) => console.error('Falha ao carregar o que os artistas deixaram no mapa:', err));
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   // Releases published without the database stay in this browser (with their files)
   const [localReleaseIds, setLocalReleaseIds] = useState<string[]>([]);
@@ -201,6 +224,7 @@ export default function App() {
         isTeam={isTeam}
         onOpenNewProject={openNewProject}
         onOpenNewEvent={openNewEvent}
+        onOpenNewDrop={isFirebaseEnabled ? undefined : () => setIsNewDropOpen(true)}
         onOpenModeration={() => setIsModerationOpen(true)}
         onOpenMyPage={
           account.profile?.role === 'artist'
@@ -223,6 +247,7 @@ export default function App() {
             onBack={() => setSelectedProject(null)}
             onOpenArtist={() => openArtist(artistOfProject(selectedProject))}
             ownedCd={ownedCdByProject[selectedProject.id]}
+            artistOnMap={hasDrops(drops, selectedProject.artistName)}
             onOpenScanner={() => openScanner()}
           />
         ) : selectedArtist ? (
@@ -253,6 +278,8 @@ export default function App() {
             onClearFocusedProject={() => setFocusedMapProjectId(null)}
             events={events}
             onOpenEvent={(ev) => setSelectedEvent(ev)}
+            drops={myDrops}
+            onOpenDrop={setSelectedDrop}
             focusedEventId={focusedEventId}
             onClearFocusedEvent={() => setFocusedEventId(null)}
           />
@@ -330,6 +357,54 @@ export default function App() {
           event={selectedEvent}
           onClose={() => setSelectedEvent(null)}
           onOpenOrganizer={() => openArtist({ uid: selectedEvent.ownerUid, name: selectedEvent.organizerName })}
+        />
+      )}
+
+      {selectedDrop && (
+        <DropSheet
+          drop={selectedDrop}
+          onClose={() => setSelectedDrop(null)}
+          onDelete={
+            isTeam
+              ? () => {
+                  const gone = selectedDrop;
+                  setSelectedDrop(null);
+                  deleteDrop(gone.id)
+                    .then(() => {
+                      setDrops((prev) => prev.filter((d) => d.id !== gone.id));
+                      setSyncStatus({ kind: 'saved', message: 'Tirado do mapa.' });
+                    })
+                    .catch((err) => {
+                      console.error('Falha ao tirar do mapa:', err);
+                      setSyncStatus({ kind: 'error', message: 'Não deu para tirar do mapa. Tente de novo.' });
+                    });
+                }
+              : undefined
+          }
+        />
+      )}
+
+      {isTeam && isNewDropOpen && (
+        <NewDropModal
+          artists={projects
+            .filter((p, i) => projects.findIndex((other) => other.artistName === p.artistName) === i)
+            .map((p) => ({ name: p.artistName, city: p.city, state: p.state }))}
+          onClose={() => setIsNewDropOpen(false)}
+          onSave={(drop, files) => {
+            setIsNewDropOpen(false);
+            saveDrop(drop, files)
+              .then((stored) => {
+                setDrops((prev) => [stored, ...prev]);
+                setSelectedProject(null);
+                setSelectedArtist(null);
+                setActiveTab('map');
+                setSyncStatus({ kind: 'saved', message: `No mapa, só para quem tem um disco de ${stored.artistName}.` });
+              })
+              .catch((err) => {
+                console.error('Falha ao deixar no mapa:', err);
+                setSyncStatus({ kind: 'error', message: 'Não deu para guardar. Tente de novo.' });
+              });
+          }}
         />
       )}
 

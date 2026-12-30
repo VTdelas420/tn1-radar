@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { CalendarPlus, MapPin, Menu, Pencil, Plus, ScanLine, Shield, Store, User, X } from 'lucide-react';
+import { CalendarPlus, MapPin, MapPinPlus, Menu, Pencil, Plus, ScanLine, Shield, Store, User, X } from 'lucide-react';
 import { useAuth } from '../lib/auth';
 import { iconButton } from './PageBar';
 import { Tn1Logo } from './Tn1Logo';
@@ -25,6 +25,8 @@ interface TopNavProps {
   isTeam: boolean;
   onOpenNewProject: () => void;
   onOpenNewEvent: () => void;
+  /** Leaving something on the map for an artist (demo only for now) */
+  onOpenNewDrop?: () => void;
   onOpenModeration: () => void;
   /** The signed-in artist's own page */
   onOpenMyPage?: () => void;
@@ -37,6 +39,7 @@ export const TopNav: React.FC<TopNavProps> = ({
   isTeam,
   onOpenNewProject,
   onOpenNewEvent,
+  onOpenNewDrop,
   onOpenModeration,
   onOpenMyPage,
 }) => {
@@ -60,6 +63,7 @@ export const TopNav: React.FC<TopNavProps> = ({
       ? [
           { label: 'Novo disco', Icon: Plus, run: onOpenNewProject },
           { label: 'Novo evento', Icon: CalendarPlus, run: onOpenNewEvent },
+          ...(onOpenNewDrop ? [{ label: 'Deixar algo no mapa', Icon: MapPinPlus, run: onOpenNewDrop }] : []),
         ]
       : []),
     ...(isAdmin ? [{ label: 'Denúncias', Icon: Shield, run: onOpenModeration }] : []),

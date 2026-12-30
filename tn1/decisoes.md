@@ -2,6 +2,46 @@
 
 Registro das decisões tomadas, com o motivo. A mais recente fica em cima.
 
+## 30/12/2026: o disco é a chave, o mapa é onde ela abre
+
+- **O disco é a obra; o mapa é o principal do app.** *Motivo:* o mapa faz as pessoas voltarem e descobrirem coisas novas. Substitui "o mapa não é o principal" (22/12).
+- **O mapa é um só para todos, sem abas.** Ele cresce com os discos: quem tem mais CDs vê mais pontos.
+  - Todos veem os discos da TN1, os pontos de retirada e o que o coletivo coloca (lugares, artistas e eventos).
+  - Quem tem uma obra de um artista vê também tudo o que ele deixa.
+- **O que o artista deixa é dele, e não de um disco.** O ponto mostra a foto de perfil do artista, sem a capa, e não precisa ter ligação com o CD que a pessoa comprou.
+- **O artista posta pela conta dele, sem passar pela equipe.** Quem lançou algo pela TN1 é liberado para isso. A equipe só liga a conta ao artista uma vez.
+- **O artista só deixa algo no mapa se quiser.** *Motivo:* não é obrigação, é uma forma de divulgação.
+- **A frase do disco:** "Com este disco, você vê no mapa o que o Malcher deixa pela cidade." É o extra de comprar o CD, além das faixas, dos vídeos e da bio do projeto. A frase aparece só nos discos de artistas que já deixaram algo.
+- **O CD do artista aparece no mapa para todos; os extras, só para quem adquiriu.** O cartão do disco pode dizer o que a pessoa ganha ao comprar, mas o mapa não mostra onde estão os extras. *Motivo:* o contato exclusivo é o que faz o artista querer a integração. A trava tem que valer nas regras do banco, e não só na tela.
+- **O artista deixa faixas em lugares,** que abrem quando a pessoa com o disco vai até lá. É uma exceção a "o app não toca música".
+- **O disco é o contato permanente entre fã e artista,** e não só um extra com faixas e um vídeo. *Motivo:* é a vantagem de o artista vender pela TN1.
+- **CD vendido fora do app não tem a parte digital.**
+- **Os pontos de retirada do CD aparecem no mapa,** para todos. *Motivo:* quem é da região pega sem frete, e a compra leva a pessoa para o mapa.
+- **O artista vê em que regiões vendeu mais,** para decidir onde fazer show.
+
+### Em aberto (30/12)
+
+- O fã responde ao artista ou só recebe?
+- Quem compra vê as postagens antigas ou só as novas?
+- A região do fã vem de onde: da entrega ou do que ele informar? Mostrar só números somados.
+- Quem não pode ir ao lugar recebe a faixa depois?
+- Quais são os pontos de retirada, em que dias, e quem entrega?
+
+## 28/12/2026: o modelo de venda
+
+- **Lote mínimo de 35 CDs.** O artista paga R$ 10 por CD (R$ 350 por lote), e a TN1 fabrica. Meta de custo: R$ 5 por CD; hoje são cerca de R$ 8.
+- **Preço final de R$ 25:** R$ 20 para o artista e R$ 5 para o coletivo, divididos assim que o Pix cair. *Motivo:* incentiva a venda e não deixa a TN1 responsável por vender tudo. Substitui o ponto de partida de 5% para o app.
+- **A venda é toda pelo app,** sem venda em mãos pelo artista, que direciona o público para lá. A TN1 é a ponte e não garante a venda do lote.
+- **Só Pix no início.** Cartão fica para o futuro.
+- **Entrega na região sem frete,** em pontos combinados. Quem é de fora paga o frete.
+
+### Em aberto (28/12)
+
+- Qual serviço divide o Pix, e quem paga a taxa.
+- Quem paga a embalagem de envio.
+- Caixinha de acrílico ou envelope.
+- O que fazer com os CDs que não venderem.
+
 ## 22/12/2026 (menu e perfil)
 
 - **O menu tem só Loja e Mapa; os discos ficam no perfil,** no ícone de pessoa do topo, junto com a conta. *Motivo:* Meus discos aparecia em dois lugares.
