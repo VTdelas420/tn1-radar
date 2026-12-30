@@ -4,8 +4,8 @@ import type { MusicProject } from '../types/music';
 export function appExtras(disc: MusicProject, copy?: number): string[] {
   return [
     disc.player && 'O disco inteiro para ouvir no app',
-    disc.artistVideo && 'O vídeo do artista',
-    'A área do projeto',
+    disc.artistVideo && 'O trailer do projeto',
+    'As informações do projeto, com os créditos',
     copy && `A cópia número ${copy} guardada na sua conta`,
   ].filter((x): x is string => Boolean(x));
 }

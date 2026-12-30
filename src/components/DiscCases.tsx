@@ -1,13 +1,12 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { ChevronRight, Play } from 'lucide-react';
+import { ChevronRight } from 'lucide-react';
 import type { OwnedCd } from '../lib/cdStore';
 import { withOwnedSongs } from '../lib/songs';
-import { dropsOfDisc, songCount, type ArtistDrop, type DiscClip, type PlaceMusic } from '../types/artistDrops';
+import { dropsOfDisc, noteParts, songCount, type ArtistDrop, type PlaceMusic } from '../types/artistDrops';
 import type { MusicProject } from '../types/music';
 import { playableTracks } from '../utils/discExtras';
 import { ArtistFace } from './ArtistFace';
 import { CaseStage } from './CaseStage';
-import { ClipWindow } from './ClipWindow';
 import { DiscPlayer, TrackList } from './DiscPlayer';
 import { DiscProject } from './DiscProject';
 import { VideoWindow, wasVideoSeen } from './VideoWindow';
@@ -22,6 +21,8 @@ export interface FromArtists {
   onSeen: (ids: string[]) => void;
   /** The point on the map */
   onOpenMusic: (music: PlaceMusic) => void;
+  /** The artist's page, by the name on the disc */
+  onOpenArtist: (artistName: string) => void;
 }
 
 interface DiscCasesProps {
@@ -64,27 +65,24 @@ interface OwnedDiscProps {
   onTurnCase: () => void;
 }
 
-type View = 'songs' | 'project' | 'clips';
+type View = 'songs' | 'project';
 const VIEWS: [View, string][] = [
   ['songs', 'Faixas'],
   ['project', 'Informações'],
-  ['clips', 'Clipes'],
 ];
-const NOTHING = { note: undefined, clips: [], music: [] };
+const NOTHING = { note: undefined, music: [] };
 
-/** The player, the artist's note, the songs, the project's information or the clips, and the artist's video. */
+/** The player, the artist's note, the songs with the trailer, or the project's information. */
 const OwnedDisc: React.FC<OwnedDiscProps> = ({ disc, cd, fromArtists, justScanned, pulse, onTurnCase }) => {
-  const { drops, redeemed, isNew, onSeen, onOpenMusic } = fromArtists;
+  const { drops, redeemed, isNew, onSeen, onOpenMusic, onOpenArtist } = fromArtists;
   // Music got in a place is already the end of the way: nothing more hangs on it
-  const { note, clips, music } = disc.fromMap ? NOTHING : dropsOfDisc(drops, disc, redeemed);
+  const { note, music } = disc.fromMap ? NOTHING : dropsOfDisc(drops, disc, redeemed);
   const [video, setVideo] = useState<'first' | 'again' | null>(() =>
     justScanned && disc.artistVideo && !wasVideoSeen(disc.id) ? 'first' : null
   );
-  const [clip, setClip] = useState<DiscClip | null>(null);
   const [view, setView] = useState<View>(disc.tracks.length > 0 ? 'songs' : 'project');
-  const views = VIEWS.filter(([id]) => (id === 'songs' ? disc.tracks.length > 0 : id === 'project' || clips.length > 0));
-  // The note and the music waiting are in sight as soon as the disc is; the clips, when they open
-  const inSight = [note, ...music, ...(view === 'clips' ? clips : [])].flatMap((d) => d?.id ?? []);
+  // In sight as soon as the disc is
+  const inSight = [note, ...music].flatMap((d) => d?.id ?? []);
   useEffect(() => {
     if (inSight.length > 0) onSeen(inSight);
   }, [inSight.join()]);
@@ -93,7 +91,9 @@ const OwnedDisc: React.FC<OwnedDiscProps> = ({ disc, cd, fromArtists, justScanne
   const name = (
     <div aria-live="polite">
       <h2 className="text-3xl md:text-4xl leading-tight font-bold text-ink break-words">{disc.title}</h2>
-      <p className="mt-1 text-lg text-muted">{disc.artistName}</p>
+      <button onClick={() => onOpenArtist(disc.artistName)} className="min-h-[44px] -mt-1 text-lg text-muted hover:text-ink">
+        {disc.artistName}
+      </button>
     </div>
   );
   const choose = (next: View) => {
@@ -113,12 +113,22 @@ const OwnedDisc: React.FC<OwnedDiscProps> = ({ disc, cd, fromArtists, justScanne
               {isNew(note.id) && newDot}
             </span>
           </figcaption>
-          <blockquote className="mt-3 text-ink leading-relaxed whitespace-pre-line break-words">{note.text}</blockquote>
+          <blockquote className="mt-3 text-ink leading-relaxed whitespace-pre-line break-words">
+            {noteParts(note.text).map((part, i) =>
+              part.url ? (
+                <a key={i} href={part.url} target="_blank" rel="noreferrer" className="py-2 break-all underline underline-offset-4">
+                  {part.text}
+                </a>
+              ) : (
+                part.text
+              )
+            )}
+          </blockquote>
         </figure>
       )}
-      {views.length > 1 && (
+      {disc.tracks.length > 0 && (
         <div className="mt-2 mb-1 flex gap-6">
-          {views.map(([id, label]) => (
+          {VIEWS.map(([id, label]) => (
             <button
               key={id}
               onClick={() => choose(id)}
@@ -126,24 +136,22 @@ const OwnedDisc: React.FC<OwnedDiscProps> = ({ disc, cd, fromArtists, justScanne
               className={`min-h-[48px] font-bold ${view === id ? 'text-ink' : 'text-muted hover:text-ink'}`}
             >
               {label}
-              {id === 'clips' && clips.some((c) => isNew(c.id)) && newDot}
             </button>
           ))}
         </div>
       )}
       {view === 'songs' ? (
-        songs
-      ) : view === 'clips' && clips.length > 0 ? (
-        <ul>
-          {clips.map((c) => (
-            <li key={c.id}>
-              <button onClick={() => setClip(c)} className="w-full min-h-[56px] flex items-center gap-4 text-left text-ink">
-                <Play className="w-4 h-4 fill-current shrink-0" />
-                <span className="flex-1 min-w-0 truncate">{c.title}</span>
-              </button>
-            </li>
-          ))}
-        </ul>
+        <>
+          {songs}
+          {disc.artistVideo && (
+            <button
+              onClick={() => setVideo('again')}
+              className="mt-5 w-full min-h-[56px] rounded-2xl bg-control hover:bg-control-hover text-ink font-bold"
+            >
+              Ver o trailer
+            </button>
+          )}
+        </>
       ) : (
         <DiscProject disc={disc} cd={cd} />
       )}
@@ -153,7 +161,7 @@ const OwnedDisc: React.FC<OwnedDiscProps> = ({ disc, cd, fromArtists, justScanne
   return (
     <>
       {tracks.length > 0 ? (
-        <DiscPlayer project={disc} tracks={tracks} held={video !== null || clip !== null} pulse={pulse} frame={frame}>
+        <DiscPlayer project={disc} tracks={tracks} held={video !== null} pulse={pulse} frame={frame}>
           {name}
         </DiscPlayer>
       ) : (
@@ -161,14 +169,6 @@ const OwnedDisc: React.FC<OwnedDiscProps> = ({ disc, cd, fromArtists, justScanne
           {name}
           {frame(<TrackList tracks={disc.tracks} />)}
         </>
-      )}
-      {disc.artistVideo && (
-        <button
-          onClick={() => setVideo('again')}
-          className="mt-5 w-full min-h-[56px] rounded-2xl bg-control hover:bg-control-hover text-ink font-bold"
-        >
-          Ver o vídeo
-        </button>
       )}
       {music.length > 0 && (
         <section aria-labelledby="waiting-music" className="mt-8">
@@ -195,7 +195,6 @@ const OwnedDisc: React.FC<OwnedDiscProps> = ({ disc, cd, fromArtists, justScanne
           </ul>
         </section>
       )}
-      {clip && <ClipWindow clip={clip} onDone={() => setClip(null)} />}
       {video && <VideoWindow project={disc} first={video === 'first'} onDone={() => setVideo(null)} />}
     </>
   );

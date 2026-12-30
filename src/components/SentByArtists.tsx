@@ -8,12 +8,12 @@ const main = 'min-h-[48px] px-5 rounded-2xl bg-action hover:bg-action-hover text
 const quiet = 'min-h-[48px] px-3 text-muted hover:text-ink disabled:opacity-40';
 const link = 'min-h-[44px] inline-flex items-center text-ink underline underline-offset-4';
 
-/** For the team: clips and music wait here for a yes, and what is out can be hidden. */
+/** For the team: music waits here for a yes, and what is out can be hidden. */
 export const SentByArtists: React.FC<{ projects: MusicProject[]; onChanged: () => void }> = ({ projects, onChanged }) => {
   const [sent, setSent] = useState<ArtistDrop[]>([]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const covers = usePlaceCovers(sent.filter(isPlaceMusic));
+  const covers = usePlaceCovers(sent.filter(isPlaceMusic), true);
 
   const load = () => listSent([...new Set(projects.filter((p) => p.cd).map((p) => p.artistName))]).then(setSent);
   useEffect(() => {
@@ -43,24 +43,19 @@ export const SentByArtists: React.FC<{ projects: MusicProject[]; onChanged: () =
   if (waiting.length + live.length === 0 && !error) return null;
 
   const line = (d: ArtistDrop) => {
-    const place = isPlaceMusic(d) ? `Música em ${d.city}, ${d.state}` : `${d.kind === 'note' ? 'Recado' : 'Clipe'} em ${projects.find((p) => p.id === d.projectId)?.title ?? 'um disco'}`;
+    const place = isPlaceMusic(d) ? `Música em ${d.city}, ${d.state}` : `Recado em ${projects.find((p) => p.id === d.projectId)?.title ?? 'um disco'}`;
     return (
       <li key={d.id} className="p-4 rounded-2xl bg-panel">
         <div className="flex items-start gap-4">
-          {isPlaceMusic(d) && <img src={covers[d.id]} alt="" className="w-20 h-20 rounded-2xl object-cover bg-control shrink-0" />}
+          {isPlaceMusic(d) && <img src={covers[d.id]?.cover} alt="" className="w-20 h-20 rounded-2xl object-cover bg-control shrink-0" />}
           <div className="min-w-0">
-            <p className="font-bold text-ink break-words whitespace-pre-line">{d.kind === 'note' ? d.text : d.title}</p>
+            <p className="font-bold text-ink break-words whitespace-pre-line">{isPlaceMusic(d) ? d.title : d.text}</p>
             <p className="text-sm text-muted">
               {d.artistName} · {place}
             </p>
           </div>
         </div>
-        {d.kind === 'clip' && (
-          <a href={`https://www.youtube.com/watch?v=${d.youtubeId}`} target="_blank" rel="noreferrer" className={link}>
-            Ver o clipe
-          </a>
-        )}
-        {isPlaceMusic(d) && d.status === 'waiting' && <Check drop={d} />}
+        {isPlaceMusic(d) && d.status === 'waiting' && <Check drop={d} back={covers[d.id]?.back} />}
         <div className="mt-2 flex flex-wrap gap-2">
           {d.status === 'waiting' && (
             <button disabled={busy} onClick={() => decide(d, 'live')} className={main}>
@@ -106,7 +101,7 @@ export const SentByArtists: React.FC<{ projects: MusicProject[]; onChanged: () =
 };
 
 /** Listening to the songs and seeing the place before saying yes. */
-const Check: React.FC<{ drop: PlaceMusic }> = ({ drop }) => {
+const Check: React.FC<{ drop: PlaceMusic; back?: string }> = ({ drop, back }) => {
   const [playing, setPlaying] = useState<{ index: number; url?: string }>();
   const [failed, setFailed] = useState(false);
   const listen = async (index: number) => {
@@ -122,6 +117,7 @@ const Check: React.FC<{ drop: PlaceMusic }> = ({ drop }) => {
   };
   return (
     <div className="mt-3">
+      {back && <img src={back} alt="Contracapa" className="mb-3 w-full max-w-xs rounded-2xl" />}
       {drop.text && <p className="text-ink whitespace-pre-line break-words">{drop.text}</p>}
       <a href={`https://www.google.com/maps/search/?api=1&query=${drop.coordinates.lat},${drop.coordinates.lng}`} target="_blank" rel="noreferrer" className={link}>
         Ver o lugar

@@ -1,7 +1,7 @@
 /**
- * What an artist sends to who has their discs. Three things, each in its place, so that it never
- * becomes a feed: one note per disc, clips beside the disc, and music that opens only in a place
- * of the city. Clips and music wait for the team's yes.
+ * What an artist sends to who has their discs. Two things, each in its place, so that it never
+ * becomes a feed: one note per disc, and music that opens only in a place of the city. The music
+ * waits for the team's yes.
  */
 interface DropBase {
   id: string;
@@ -19,13 +19,6 @@ export interface DiscNote extends DropBase {
   text: string;
 }
 
-export interface DiscClip extends DropBase {
-  kind: 'clip';
-  projectId: string;
-  title: string;
-  youtubeId: string;
-}
-
 export interface PlaceSong {
   title: string;
   durationSec: number;
@@ -39,13 +32,15 @@ export interface PlaceMusic extends DropBase {
   kind: 'music';
   title: string;
   text?: string;
+  /** It came with a back cover, seen by who got the music */
+  hasBack?: true;
   songs: PlaceSong[];
   city: string;
   state: string;
   coordinates: { lat: number; lng: number };
 }
 
-export type ArtistDrop = DiscNote | DiscClip | PlaceMusic;
+export type ArtistDrop = DiscNote | PlaceMusic;
 
 export const MAX_PLACE_SONGS = 12;
 
@@ -58,12 +53,11 @@ export const songCount = (n: number): string => `${n} ${n === 1 ? 'faixa' : 'fai
 
 type Disc = { id: string; artistName: string };
 
-/** What goes with one disc: its note, its clips and the music of its artist still waiting on the map. */
+/** What goes with one disc: its note and the music of its artist still waiting on the map. */
 export function dropsOfDisc(drops: ArtistDrop[], disc: Disc, redeemed: string[]) {
   const theirs = drops.filter((d) => d.artistName === disc.artistName && d.status === 'live').sort((a, b) => b.createdAt - a.createdAt);
   return {
     note: theirs.find((d): d is DiscNote => d.kind === 'note' && d.projectId === disc.id),
-    clips: theirs.filter((d): d is DiscClip => d.kind === 'clip' && d.projectId === disc.id),
     music: theirs.filter(isPlaceMusic).filter((d) => !redeemed.includes(d.id)),
   };
 }
@@ -71,8 +65,8 @@ export function dropsOfDisc(drops: ArtistDrop[], disc: Disc, redeemed: string[])
 /** Ids of what arrived for these discs and the person has not seen yet. */
 export function unseenDrops(drops: ArtistDrop[], discs: Disc[], redeemed: string[], seen: string[]): string[] {
   const ids = discs.flatMap((disc) => {
-    const { note, clips, music } = dropsOfDisc(drops, disc, redeemed);
-    return [note, ...clips, ...music].flatMap((d) => d?.id ?? []);
+    const { note, music } = dropsOfDisc(drops, disc, redeemed);
+    return [note, ...music].flatMap((d) => d?.id ?? []);
   });
   return [...new Set(ids)].filter((id) => !seen.includes(id));
 }
@@ -85,19 +79,12 @@ export function musicPromise(artistName: string, article: 'o' | 'a' | undefined,
     : `Com este disco, você resgata a música que ${name} deixa pela cidade.`;
 }
 
-/** The video's id in a YouTube address, or null. Only YouTube: a clip is a finished video, not any link. */
-export function youtubeId(raw: string): string | null {
-  let url: URL;
-  try {
-    url = new URL(raw.trim());
-  } catch {
-    return null;
-  }
-  const host = url.hostname.replace(/^(www|m|music)\./, '');
-  const [, first, second] = url.pathname.split('/');
-  const id =
-    host === 'youtu.be' ? first : host !== 'youtube.com' ? '' : first === 'watch' ? url.searchParams.get('v') : ['shorts', 'embed', 'live'].includes(first) ? second : '';
-  return id && /^[\w-]{11}$/.test(id) ? id : null;
+/** A note cut where its links are, so that they open with a tap. */
+export function noteParts(text: string): { text: string; url?: string }[] {
+  return text
+    .split(/(https?:\/\/\S*[^\s.,;:!?)])/)
+    .filter(Boolean)
+    .map((part) => (/^https?:\/\//.test(part) ? { text: part.replace(/^https?:\/\/(www\.)?/, ''), url: part } : { text: part }));
 }
 
 /** Music left in a place opens this close to it (phones are often wrong by some tens of meters) */

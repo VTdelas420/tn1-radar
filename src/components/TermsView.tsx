@@ -45,7 +45,7 @@ export const TermsView: React.FC<{ onBack: () => void }> = ({ onBack }) => (
       ['As músicas', 'Comprar o CD não dá direito de copiar, vender ou publicar as músicas. Elas continuam sendo do artista.'],
       [
         'O que o artista manda depois',
-        'Quem tem o disco vê o recado e os clipes do artista e pode resgatar a música que ele deixar na cidade. Isso é escolha de cada artista: pode mudar, sair do mapa ou não existir, e não faz parte do preço do CD.',
+        'Quem tem o disco vê o recado do artista e pode resgatar a música que ele deixar na cidade. Isso é escolha de cada artista: pode mudar, sair do mapa ou não existir, e não faz parte do preço do CD.',
         'A música que você resgata fica em Meus discos mesmo depois de sair do mapa. Ela só sai se a equipe precisar tirar por algum problema ou se o artista apagar a conta dele.',
         'Ninguém precisa ir a lugar nenhum. Se for, prefira ir de dia e cuide da sua segurança. A equipe pode esconder o que for impróprio.',
       ],

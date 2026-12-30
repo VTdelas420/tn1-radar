@@ -6,7 +6,7 @@ import { joinPieces, toPieces } from './songsCloud';
 
 /**
  * What the artists send to who has their discs, in the real database: `artistMap/{artist}/drops/{id}`,
- * with the cover and the songs in its `parts`. firestore.rules only opens them to who has a disc by
+ * with the covers and the songs in its `parts`. firestore.rules only opens them to who has a disc by
  * that artist (the mark in `users/{uid}/discArtists`), to the artist's own account and to the team;
  * the songs, only to who got them in their place (`users/{uid}/redeemed`).
  */
@@ -14,13 +14,14 @@ type Address = Pick<ArtistDrop, 'id' | 'artistName'>;
 /** The files of music left in a place */
 export interface MusicFiles {
   cover: Blob;
+  back?: Blob;
   songs: Blob[];
 }
 
 const artistRef = (db: Firestore, artistName: string) => doc(db, 'artistMap', artistId(artistName));
 const dropsRef = (db: Firestore, artistName: string) => collection(artistRef(db, artistName), 'drops');
 const dropRef = (db: Firestore, drop: Address) => doc(dropsRef(db, drop.artistName), drop.id);
-/** `cover`, or `<song>-<piece>` */
+/** `cover`, `back`, or `<song>-<piece>` */
 const partRef = (db: Firestore, drop: Address, part: string) => doc(dropRef(db, drop), 'parts', part);
 const redeemedRef = (db: Firestore, uid: string) => collection(db, 'users', uid, 'redeemed');
 const newestFirst = (a: ArtistDrop, b: ArtistDrop) => b.createdAt - a.createdAt;
@@ -57,9 +58,12 @@ export async function cloudSaveDrop(db: Firestore, drop: ArtistDrop, files?: Mus
   let stored = drop;
   if (isPlaceMusic(drop) && files) {
     const songs = [...drop.songs];
-    const [cover, more] = toPieces(new Uint8Array(await files.cover.arrayBuffer()));
-    if (more) throw new Error('cover-too-big');
-    await setDoc(partRef(db, drop, 'cover'), { data: cover });
+    for (const [name, picture] of [['cover', files.cover], ['back', files.back]] as const) {
+      if (!picture) continue;
+      const [data, more] = toPieces(new Uint8Array(await picture.arrayBuffer()));
+      if (more) throw new Error('cover-too-big');
+      await setDoc(partRef(db, drop, name), { data });
+    }
     // The music only exists after all its files are there
     for (const [n, file] of files.songs.entries()) {
       const pieces = toPieces(new Uint8Array(await file.arrayBuffer()));
@@ -79,9 +83,14 @@ export async function cloudSaveDrop(db: Firestore, drop: ArtistDrop, files?: Mus
   await write.commit();
 }
 
-/** `song`: its place in the project; without it, the cover. */
-export async function cloudReadDropFile(db: Firestore, drop: Address, song?: { index: number; parts: number; type: string }): Promise<Blob> {
-  const names = song ? Array.from({ length: song.parts }, (_, i) => `${song.index}-${i}`) : ['cover'];
+/** One of the pictures, or a song by its place in the project. */
+export async function cloudReadDropFile(
+  db: Firestore,
+  drop: Address,
+  what: 'cover' | 'back' | { index: number; parts: number; type: string }
+): Promise<Blob> {
+  const song = typeof what === 'string' ? undefined : what;
+  const names = song ? Array.from({ length: song.parts }, (_, i) => `${song.index}-${i}`) : [what as string];
   return joinPieces(await Promise.all(names.map((name) => getDoc(partRef(db, drop, name)))), song?.type ?? 'image/jpeg');
 }
 
@@ -90,6 +99,7 @@ export async function cloudDeleteDrop(db: Firestore, drop: ArtistDrop): Promise<
   const write = writeBatch(db);
   if (isPlaceMusic(drop)) {
     write.delete(partRef(db, drop, 'cover'));
+    write.delete(partRef(db, drop, 'back'));
     drop.songs.forEach((song, n) => {
       for (let i = 0; i < song.parts; i++) write.delete(partRef(db, drop, `${n}-${i}`));
     });

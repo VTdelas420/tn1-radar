@@ -6,13 +6,15 @@ Registro das decisões tomadas, com o motivo. A mais recente fica em cima.
 
 Programado em 30/12, ainda fora do site. Troca parte da decisão "o disco é a chave" (abaixo).
 
-- **No mapa, o artista só deixa música:** uma faixa ou um projeto inteiro, com capa e nome. Quem tem o disco vai até o lugar e resgata. *Motivo (palavra do usuário):* para música vale a pena ir até um local; ir só para ver um vídeo, não. E "não pode virar um Instagram", com o artista deixando qualquer coisa.
+- **No mapa, o artista só deixa música:** uma faixa ou um projeto inteiro, com capa, contracapa (se quiser) e nome. A contracapa só aparece para quem resgatou. Quem tem o disco vai até o lugar e resgata. *Motivo (palavra do usuário):* para música vale a pena ir até um local; ir só para ver um vídeo, não. E "não pode virar um Instagram", com o artista deixando qualquer coisa.
 - **O que a pessoa resgata fica em Meus discos para sempre,** mesmo que o artista tire do mapa. Só sai se a equipe esconder ou se o artista apagar a conta.
 - **O recado fica no disco,** um por vez: o novo troca o anterior, e sai na hora, sem a equipe.
-- **Os clipes ficam ao lado das faixas,** pelo link do YouTube, como vídeos que o artista for produzindo.
-- **Clipe e música esperam o sim da equipe,** em Vendas.
+- **Não há aba de clipes.** Chegou a ser feita e saiu no mesmo dia: confundia com o vídeo do disco. O artista divulga um clipe com um link no recado, que abre com um toque. *Motivo:* palavra do usuário.
+- **O vídeo do disco se chama trailer.** Aparece no primeiro escaneamento e, depois, só na aba Faixas.
+- **Só a música espera o sim da equipe,** em Vendas, porque leva gente a um lugar de verdade.
 - **O aviso é só dentro do app:** um ponto no perfil quando há algo novo. Notificação no celular fica para depois, porque pede um servidor: ver o custo antes.
 - **A aba Projeto passou a se chamar Informações,** e é onde ficam os créditos de cada disco, como no 1999mxtp. *Motivo:* pedido do usuário.
+- **No mapa ficam escritos só os nomes das regiões** (Recanto das Emas, Gama…). Saíram os bairros e setores e o nome embaixo de cada disco; a busca ainda acha os bairros. No menu, o ícone fica azul só na página aberta. *Motivo:* pedido do usuário.
 - **Sem encontros e sem mensagens,** nem resposta do fã. *Motivo:* palavra do usuário.
 - **Na fase de teste, todo mundo vê e resgata,** mesmo sem o disco. Fechar junto com as músicas, antes de vender.
 - **O ponto de retirada saiu do app,** por enquanto. A entrega é só por Uber Moto.

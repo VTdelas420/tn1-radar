@@ -325,6 +325,7 @@ export default function App() {
               isNew: (id) => !seenBefore.includes(id),
               onSeen: markSeen,
               onOpenMusic: openMusic,
+              onOpenArtist: openArtist,
             }}
             onOpenScanner={() => openScanner()}
             justScanned={scannedDiscId}

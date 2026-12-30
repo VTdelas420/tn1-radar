@@ -802,7 +802,7 @@ export const RegionalMapSearch: React.FC<RegionalMapSearchProps> = ({
       });
     }
 
-    // Unified pixel-space collision avoidance across Pins, DF Administrative Regions, and City Neighborhoods (Bairros)
+    // The region names keep clear of the pins and of each other
     if (currentZoom >= 7.5) {
       const placedLabelPoints: { x: number; y: number }[] = [];
       filteredProjects.forEach((p) => {
@@ -813,7 +813,7 @@ export const RegionalMapSearch: React.FC<RegionalMapSearchProps> = ({
       const minPixelDistX = currentZoom >= 13 ? 72 : 102;
       const minPixelDistY = currentZoom >= 13 ? 18 : 24;
 
-      // 1. Brasília's 35 Regiões Administrativas (RAs)
+      // Only the region names: neighbourhoods are found by the search, not written on the map
       DF_ADMINISTRATIVE_REGIONS.forEach((ra) => {
         if (citiesWithPins.has(ra.n.toLowerCase())) return;
 
@@ -842,38 +842,6 @@ export const RegionalMapSearch: React.FC<RegionalMapSearchProps> = ({
         raMarker.addTo(labelsGroup);
       });
 
-      // 2. City Neighborhood Labels (Divisões de Bairros) at zoom >= 9.5
-      // Tier 1 (bairros/setores) from z11; tier 2 (small units, e.g. each superquadra) from z14
-      if (currentZoom >= 11 && neighborhoodNodesRef.current.length > 0) {
-        neighborhoodNodesRef.current.forEach((nb) => {
-          if (nb.t === 2 && currentZoom < 14) return;
-          const b = map.getBounds().pad(0.1);
-          if (!b.contains([nb.lat, nb.lng])) return;
-          const pt = map.latLngToContainerPoint([nb.lat, nb.lng]);
-          const collides = placedLabelPoints.some(
-            (p) => Math.abs(p.x - pt.x) < minPixelDistX && Math.abs(p.y - pt.y) < minPixelDistY
-          );
-          if (collides) return;
-          placedLabelPoints.push({ x: pt.x, y: pt.y });
-
-          const nbHtml = `
-            <div class="pointer-events-none select-none flex items-center gap-1 whitespace-nowrap">
-              <span class="text-[8px] text-athos-400">◇</span>
-              <span class="text-[9px] font-medium text-athos-300/95 bg-black/85 px-1.5 py-0.5 rounded border border-athos-500/40">${nb.b}</span>
-            </div>
-          `;
-          const nbMarker = L.marker([nb.lat, nb.lng], {
-            icon: L.divIcon({
-              html: nbHtml,
-              className: 'custom-city-dot',
-              iconSize: [120, 16],
-              iconAnchor: [6, 8],
-            }),
-            interactive: false,
-          });
-          nbMarker.addTo(labelsGroup);
-        });
-      }
     }
   }, [currentZoom, filteredProjects]);
 
@@ -960,29 +928,9 @@ export const RegionalMapSearch: React.FC<RegionalMapSearchProps> = ({
 
       const isSelected = activePinProject?.id === proj.id;
 
-      // Every pin shows only its place name (same weight for everyone)
-      const labelText = proj.city;
-
-      const labelAnchorClass =
-        currentZoom < 5.5 && !pos.isDisplaced
-          ? 'left-11 top-1/2 -translate-y-1/2'
-          : 'left-1/2 -translate-x-1/2 -bottom-6';
-
       const tileState = isSelected ? 'selected' : 'idle';
-      // Far out, place names would pile up: show them for everyone only from zoom 10.5
-      const showLabel = isSelected || currentZoom >= 10.5;
-      const html = `
-        <div class="relative" style="width: 44px; height: 44px;">
-          ${pinMarkup(proj.id, tileState, 30, 44)}
-          ${
-            showLabel
-              ? `<div class="absolute ${labelAnchorClass} px-1.5 py-0.5 bg-black/85 text-[12px] whitespace-nowrap pointer-events-none ${
-                  isSelected ? 'font-bold text-white' : 'text-azulejo/90'
-                }">${labelText}</div>`
-              : ''
-          }
-        </div>
-      `;
+      // No name under it: the card says the place, and the map already writes the regions
+      const html = `<div class="relative" style="width: 44px; height: 44px;">${pinMarkup(proj.id, tileState, 30, 44)}</div>`;
 
       const customIcon = L.divIcon({
         html,

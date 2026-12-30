@@ -47,7 +47,7 @@ export const UserProfileView: React.FC<UserProfileViewProps> = ({
 }) => {
   const { enabled, loading, user, openAuth } = useAuth();
   const found = ownedCds.map((cd) => ({ cd, project: projects.find((p) => p.id === cd.projectId) }));
-  const covers = usePlaceCovers(placeMusic);
+  const covers = usePlaceCovers(placeMusic, true);
   // Opening on the disc that has something new saves looking for it
   const [startId] = useState(
     () => justScanned ?? library.find((disc) => unseenDrops(fromArtists.drops, [disc], fromArtists.redeemed, []).some(fromArtists.isNew))?.id

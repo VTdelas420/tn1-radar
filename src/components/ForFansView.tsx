@@ -5,7 +5,7 @@ import { REGION_LOCATIONS, REGION_NAME, findRegionLocation, isInRegion } from '.
 import type { MusicFiles } from '../lib/dropsCloud';
 import { listSent, saveDrop, takeBack } from '../lib/dropsStore';
 import { listRegionSales } from '../lib/ordersStore';
-import { MAX_PLACE_SONGS, OPEN_METERS, songCount, youtubeId, type ArtistDrop } from '../types/artistDrops';
+import { MAX_PLACE_SONGS, OPEN_METERS, songCount, type ArtistDrop } from '../types/artistDrops';
 import type { RegionSales } from '../utils/orders';
 import { shrinkPhoto } from '../utils/shrinkPhoto';
 import { songLength, songTitle, songType } from '../utils/songFile';
@@ -29,8 +29,7 @@ interface ForFansViewProps {
 }
 
 const KINDS = [
-  ['note', 'Recado', 'Aparece junto do disco. Um por vez: o novo troca o anterior.'],
-  ['clip', 'Clipe', 'Um vídeo do YouTube, ao lado das faixas do disco. A equipe vê antes.'],
+  ['note', 'Recado', 'Aparece junto do disco, e pode levar um link, como o de um clipe novo. Um por vez: o novo troca o anterior.'],
   ['music', 'Música no mapa', 'Uma ou mais faixas que só abrem num lugar da cidade. A equipe ouve antes.'],
 ] as const;
 type Kind = (typeof KINDS)[number][0];
@@ -53,10 +52,10 @@ const STATUS: Record<ArtistDrop['status'], string> = {
 const describe = (d: ArtistDrop, artist: FansArtist): [title: string, line: string] => {
   if (d.kind === 'music') return [d.title, `${songCount(d.songs.length)} em ${d.city}`];
   const disc = artist.discs.find((x) => x.id === d.projectId)?.title ?? 'disco';
-  return d.kind === 'note' ? [d.text, `Recado em ${disc}`] : [d.title, `Clipe em ${disc}`];
+  return [d.text, `Recado em ${disc}`];
 };
 
-/** For the artist: a note, a clip or music in a place, for who has their discs; and where the CDs sold in the app went. */
+/** For the artist: a note or music in a place, for who has their discs; and where the CDs sold in the app went. */
 export const ForFansView: React.FC<ForFansViewProps> = ({ artists, onBack, onChanged }) => {
   const [name, setName] = useState(artists[0].name);
   const artist = artists.find((a) => a.name === name)!;
@@ -157,7 +156,7 @@ export const ForFansView: React.FC<ForFansViewProps> = ({ artists, onBack, onCha
       {kind === 'music' ? (
         <MusicForm key={name} artist={artist} onSaved={onSaved} />
       ) : (
-        kind && <DiscForm key={`${name}-${kind}`} kind={kind} artist={artist} onSaved={onSaved} />
+        kind && <NoteForm key={name} artist={artist} onSaved={onSaved} />
       )}
 
       {sent && sent.length > 0 && (
@@ -232,29 +231,30 @@ const Send: React.FC<{ error: string | null; busy: string | false; children: str
   </>
 );
 
-/** What goes beside a disc: the note or a clip. */
-const DiscForm: React.FC<FormProps & { kind: 'note' | 'clip' }> = ({ kind, artist, onSaved }) => {
+/** The note that goes beside a disc. */
+const NoteForm: React.FC<FormProps> = ({ artist, onSaved }) => {
   const [projectId, setProjectId] = useState(artist.discs[0].id);
   const [text, setText] = useState('');
-  const [link, setLink] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
-    const words = text.trim();
-    const video = youtubeId(link);
-    if (!words) return setError(kind === 'note' ? 'Escreva o recado.' : 'Dê um nome ao clipe.');
-    if (kind === 'clip' && !video) return setError('Cole o link do vídeo no YouTube.');
+    if (!text.trim()) return setError('Escreva o recado.');
     setError(null);
     setBusy(true);
-    const base = { id: crypto.randomUUID(), artistName: artist.name, projectId, createdAt: Date.now() };
     try {
-      await saveDrop(
-        kind === 'note' ? { ...base, kind, status: 'live', text: words } : { ...base, kind, status: 'waiting', title: words, youtubeId: video! }
-      );
+      await saveDrop({
+        id: crypto.randomUUID(),
+        artistName: artist.name,
+        kind: 'note',
+        status: 'live',
+        projectId,
+        text: text.trim(),
+        createdAt: Date.now(),
+      });
     } catch (err) {
-      console.error('Falha ao mandar:', err);
+      console.error('Falha ao mandar o recado:', err);
       setBusy(false);
       return setError('Não deu para enviar. Veja a internet e tente de novo.');
     }
@@ -275,25 +275,12 @@ const DiscForm: React.FC<FormProps & { kind: 'note' | 'clip' }> = ({ kind, artis
           </select>
         </label>
       )}
-      {kind === 'note' ? (
-        <label className={label}>
-          Recado
-          <textarea rows={4} value={text} onChange={(e) => setText(e.target.value)} maxLength={500} className={`${field} py-3`} />
-        </label>
-      ) : (
-        <>
-          <label className={label}>
-            Nome do clipe
-            <input value={text} onChange={(e) => setText(e.target.value)} maxLength={120} className={field} />
-          </label>
-          <label className={label}>
-            Link no YouTube
-            <input type="url" inputMode="url" value={link} onChange={(e) => setLink(e.target.value)} placeholder="https://" className={field} />
-          </label>
-        </>
-      )}
+      <label className={label}>
+        Recado
+        <textarea rows={4} value={text} onChange={(e) => setText(e.target.value)} maxLength={500} className={`${field} py-3`} />
+      </label>
       <Send error={error} busy={busy && 'Enviando…'}>
-        {kind === 'note' ? 'Publicar recado' : 'Mandar para a equipe'}
+        Publicar recado
       </Send>
     </form>
   );
@@ -314,6 +301,7 @@ const MusicForm: React.FC<FormProps> = ({ artist, onSaved }) => {
   const [title, setTitle] = useState('');
   const [text, setText] = useState('');
   const [cover, setCover] = useState<File>();
+  const [back, setBack] = useState<File>();
   const [songs, setSongs] = useState<ChosenSong[]>([]);
   const [placeKey, setPlaceKey] = useState(`${home.n}|${home.uf}`);
   const [spot, setSpot] = useState({ lat: home.lat, lng: home.lng });
@@ -366,10 +354,14 @@ const MusicForm: React.FC<FormProps> = ({ artist, onSaved }) => {
     setBusy(sending(0));
     let files: MusicFiles;
     try {
-      files = { cover: await shrinkPhoto(cover!, COVER_SIDE), songs: songs.map((s) => new Blob([s.file], { type: songType(s.file) })) };
+      files = {
+        cover: await shrinkPhoto(cover!, COVER_SIDE),
+        back: back && (await shrinkPhoto(back, COVER_SIDE)),
+        songs: songs.map((s) => new Blob([s.file], { type: songType(s.file) })),
+      };
     } catch {
       setBusy(false);
-      return setError('Não deu para abrir a capa. Tente uma imagem em JPG ou PNG.');
+      return setError('Não deu para abrir a capa ou a contracapa. Tente uma imagem em JPG ou PNG.');
     }
     const [city, state] = placeKey.split('|');
     try {
@@ -381,6 +373,7 @@ const MusicForm: React.FC<FormProps> = ({ artist, onSaved }) => {
           status: 'waiting',
           title: title.trim(),
           text: text.trim() || undefined,
+          hasBack: files.back ? true : undefined,
           songs: songs.map((s, i) => ({ title: s.title.trim(), durationSec: s.durationSec, type: files.songs[i].type, parts: 1 })),
           city,
           state,
@@ -405,8 +398,12 @@ const MusicForm: React.FC<FormProps> = ({ artist, onSaved }) => {
         <input value={title} onChange={(e) => setTitle(e.target.value)} maxLength={120} className={field} />
       </label>
       <label className={label}>
-        Capa
+        Capa, quadrada
         <input type="file" accept="image/*" onChange={(e) => setCover(e.target.files?.[0])} className={file} />
+      </label>
+      <label className={label}>
+        Contracapa, quadrada (opcional)
+        <input type="file" accept="image/*" onChange={(e) => setBack(e.target.files?.[0])} className={file} />
       </label>
       <div>
         <label className={label}>

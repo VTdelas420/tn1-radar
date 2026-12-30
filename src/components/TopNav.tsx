@@ -118,11 +118,12 @@ export const TopNav: React.FC<TopNavProps> = ({
                       onClick={pick(() => setActiveTab(id))}
                       onPointerMove={followMouse}
                       aria-current={here ? 'page' : undefined}
-                      className="glow group w-full min-h-[72px] px-3 rounded-2xl flex items-center gap-4 text-left text-ink"
+                      className="glow w-full min-h-[72px] px-3 rounded-2xl flex items-center gap-4 text-left text-ink"
                     >
+                      {/* Blue only on the page that is open; the mouse brings just the light behind */}
                       <span
-                        className={`w-12 h-12 shrink-0 rounded-2xl flex items-center justify-center text-white transition-colors ${
-                          here ? 'bg-action' : 'bg-control group-hover:bg-action'
+                        className={`w-12 h-12 shrink-0 rounded-2xl flex items-center justify-center text-white ${
+                          here ? 'bg-action' : 'bg-control'
                         }`}
                       >
                         <Icon className="w-6 h-6" />

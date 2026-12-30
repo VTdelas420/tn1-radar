@@ -25,9 +25,9 @@ export const PrivacyView: React.FC<{ onBack: () => void }> = ({ onBack }) => (
       ],
       [
         'O que os artistas mandam',
-        'Quem tem um disco vê o recado, os clipes e a música que aquele artista deixou na cidade. Por isso guardamos, junto dos seus CDs, de quais artistas eles são. O artista não vê quem você é.',
+        'Quem tem um disco vê o recado e a música que aquele artista deixou na cidade. Por isso guardamos, junto dos seus CDs, de quais artistas eles são. O artista não vê quem você é.',
         'A música deixada na cidade só abre no lugar. Para mostrar quanto falta, o app pede sua localização, usa só na hora, dentro do seu celular, e não guarda nem envia. Fica guardado só que você resgatou aquela música. O que você já viu fica marcado apenas no seu aparelho.',
-        'Os clipes tocam pelo YouTube e o botão Como chegar abre o Google Maps. Os dois são do Google e seguem as regras dele.',
+        'O botão Como chegar abre o Google Maps, e o link de um recado abre outro site. Lá valem as regras deles.',
       ],
       [
         'Quando você compra',
@@ -35,7 +35,7 @@ export const PrivacyView: React.FC<{ onBack: () => void }> = ({ onBack }) => (
         'O Pix é feito no aplicativo do seu banco. Não recebemos senha nem dados da sua conta por aqui, mas o nome de quem pagou aparece no nosso extrato.',
       ],
       ['Quando você compra em mãos', 'Na compra direto com o artista não pedimos nenhum dado seu. Fica só o registro da venda, com o disco, a cópia, a data e o valor.'],
-      ['Se você é artista da TN1', 'Guardamos o e-mail do Google que a equipe liberou e as vendas em mãos que você fez. Só a equipe e você veem.', 'Guardamos também o que você manda: recados, links de clipes, e as músicas com a capa e o lugar. Quem tem um disco seu vê, e a equipe também. Você tira quando quiser, mas a música que alguém já resgatou continua com essa pessoa.'],
+      ['Se você é artista da TN1', 'Guardamos o e-mail do Google que a equipe liberou e as vendas em mãos que você fez. Só a equipe e você veem.', 'Guardamos também o que você manda: recados e as músicas com a capa e o lugar. Quem tem um disco seu vê, e a equipe também. Você tira quando quiser, mas a música que alguém já resgatou continua com essa pessoa.'],
       ['Quando você denuncia', 'Guardamos o que você escreveu e o código da sua conta, para a equipe avaliar.'],
       [
         'Câmera',

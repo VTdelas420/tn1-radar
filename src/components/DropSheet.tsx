@@ -31,7 +31,7 @@ export const DropSheet: React.FC<DropSheetProps> = ({ drop, redeemed, isTeam, ca
   const [problem, setProblem] = useState<string | null>(null);
   const [reason, setReason] = useState<string>();
   const [reported, setReported] = useState(false);
-  const cover = usePlaceCovers([drop])[drop.id];
+  const cover = usePlaceCovers([drop])[drop.id]?.cover;
 
   const hide = async () => {
     if (!confirm(`Esconder "${drop.title}" de todo mundo, até de quem já resgatou?`)) return;

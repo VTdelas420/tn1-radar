@@ -78,7 +78,11 @@ async function local<T>(store: 'drops' | 'redeemed', mode: IDBTransactionMode, r
 }
 const localDrop = (id: string) => local<LocalDrop | undefined>('drops', 'readonly', (s) => s.get(id));
 const localDrops = async () =>
-  (await local<LocalDrop[]>('drops', 'readonly', (s) => s.getAll())).map((d) => d.drop).sort((a, b) => b.createdAt - a.createdAt);
+  (await local<LocalDrop[]>('drops', 'readonly', (s) => s.getAll()))
+    .map((d) => d.drop)
+    // A browser that tried the app before may still keep a clip, which no longer exists
+    .filter((d) => d.kind === 'note' || isPlaceMusic(d))
+    .sort((a, b) => b.createdAt - a.createdAt);
 const localChange = async (drop: ArtistDrop, status: ArtistDrop['status']) => {
   const kept = await localDrop(drop.id);
   if (kept) await local('drops', 'readwrite', (s) => s.put({ ...kept, drop: { ...kept.drop, status } }));
@@ -164,26 +168,36 @@ export async function readPlaceSong(address: string): Promise<Blob> {
   return file;
 }
 
-const covers = new Map<string, Promise<string>>();
-function coverAddress(drop: PlaceMusic): Promise<string> {
-  let cover = covers.get(drop.id);
-  if (!cover) {
-    const read = cloud ? keptFile(`place/${drop.id}/cover`, () => cloudReadDropFile(cloud!, drop)) : localDrop(drop.id).then((d) => d!.files!.cover);
-    cover = read.then((file) => URL.createObjectURL(file));
-    cover.catch(() => covers.delete(drop.id));
-    covers.set(drop.id, cover);
-  }
-  return cover;
+export interface PlaceCovers {
+  cover: string;
+  back?: string;
 }
 
-/** The covers of music left in places, by its id, as they arrive. */
-export function usePlaceCovers(drops: PlaceMusic[]): Record<string, string> {
-  const [ready, setReady] = useState<Record<string, string>>({});
+const pictures = new Map<string, Promise<string>>();
+function pictureAddress(drop: PlaceMusic, which: 'cover' | 'back'): Promise<string> {
+  const key = `place/${drop.id}/${which}`;
+  let picture = pictures.get(key);
+  if (!picture) {
+    const read = cloud ? keptFile(key, () => cloudReadDropFile(cloud!, drop, which)) : localDrop(drop.id).then((d) => d!.files![which]!);
+    picture = read.then((file) => URL.createObjectURL(file));
+    picture.catch(() => pictures.delete(key));
+    pictures.set(key, picture);
+  }
+  return picture;
+}
+
+/** The covers of music left in places, by its id, as they arrive. `withBack`: only for who can open the music. */
+export function usePlaceCovers(drops: PlaceMusic[], withBack = false): Record<string, PlaceCovers> {
+  const [ready, setReady] = useState<Record<string, PlaceCovers>>({});
   useEffect(() => {
     let current = true;
     for (const drop of drops)
-      coverAddress(drop)
-        .then((url) => current && setReady((all) => (all[drop.id] === url ? all : { ...all, [drop.id]: url })))
+      Promise.all([
+        pictureAddress(drop, 'cover'),
+        // Without its back, the music still opens
+        withBack && drop.hasBack ? pictureAddress(drop, 'back').catch(() => undefined) : undefined,
+      ])
+        .then(([cover, back]) => current && setReady((all) => ({ ...all, [drop.id]: { cover, back } })))
         .catch((err) => console.error('Falha ao abrir a capa:', err));
     return () => {
       current = false;
@@ -194,8 +208,8 @@ export function usePlaceCovers(drops: PlaceMusic[]): Record<string, string> {
 
 export const placeDiscId = (dropId: string): string => `lugar-${dropId}`;
 
-/** Music got in a place, as one more disc of the library: its own cover, its own songs. */
-export const placeDisc = (drop: PlaceMusic, coverArt: string): MusicProject => ({
+/** Music got in a place, as one more disc of the library: its own covers, its own songs. */
+export const placeDisc = (drop: PlaceMusic, { cover, back }: PlaceCovers): MusicProject => ({
   id: placeDiscId(drop.id),
   title: drop.title,
   slug: '',
@@ -208,7 +222,8 @@ export const placeDisc = (drop: PlaceMusic, coverArt: string): MusicProject => (
   state: drop.state,
   country: 'Brasil',
   coordinates: drop.coordinates,
-  coverArt,
+  coverArt: cover,
+  artwork: back ? { backCover: back } : undefined,
   accentColor: '#1a2fcb',
   pricingModel: 'free',
   priceBrl: 0,

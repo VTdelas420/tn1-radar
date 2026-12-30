@@ -1,6 +1,6 @@
 /**
  * Checks what the artists send to who has their discs against the emulators and the real security
- * rules: notes, clips and music in places, first with the test phase closed (as when CDs are sold)
+ * rules: notes and music in places, first with the test phase closed (as when CDs are sold)
  * and then open to everyone.
  */
 import { readFileSync } from 'node:fs';
@@ -19,7 +19,7 @@ import {
 } from '../src/lib/dropsCloud';
 import { cloudConfirmPaid, cloudCreateOrder, cloudDeleteAccountData, cloudRefund, cloudRegionSales, cloudSaveStock } from '../src/lib/ordersCloud';
 import { cloudAddSeller } from '../src/lib/sellersCloud';
-import type { ArtistDrop, DiscClip, DiscNote, PlaceMusic } from '../src/types/artistDrops';
+import type { ArtistDrop, DiscNote, PlaceMusic } from '../src/types/artistDrops';
 import { account, check, client, finish, makeAdmin, refused, run, verifyEmail } from './emulator-clients';
 
 /** Only the emulator has this address: the real rules are not touched. */
@@ -51,15 +51,14 @@ const [mine, second, theirs] = await Promise.all([pressing('meu', NAME), pressin
 
 const base = (id: string) => ({ id: `${id}-${run}`, artistName: NAME, createdAt: Date.now() });
 const note = (id: string, more: Partial<DiscNote> = {}): DiscNote => ({ ...base(id), kind: 'note', status: 'live', projectId: `meu-${run}`, text: 'Obrigado', ...more });
-const clip = (id: string, more: Partial<DiscClip> = {}): DiscClip => ({ ...base(id), kind: 'clip', status: 'waiting', projectId: `meu-${run}`, title: 'Clipe', youtubeId: 'dQw4w9WgXcQ', ...more });
 const song = (title: string) => ({ title, durationSec: 60, type: 'audio/mpeg', parts: 1 });
 const music = (id: string, more: Partial<PlaceMusic> = {}): PlaceMusic => ({
-  ...base(id), kind: 'music', status: 'waiting', title: 'Projeto', songs: [song('Um'), song('Dois')],
+  ...base(id), kind: 'music', status: 'waiting', title: 'Projeto', hasBack: true, songs: [song('Um'), song('Dois')],
   city: 'Samambaia', state: 'DF', coordinates: { lat: -15.87, lng: -48.08 }, ...more,
 });
 const bytes = (size: number, step: number) => Uint8Array.from({ length: size }, (_, i) => (i * step) % 251);
 const [first, last] = [bytes(2_000_000, 31), bytes(5_000, 7)];
-const files = () => ({ cover: new Blob([bytes(1000, 3)], { type: 'image/jpeg' }), songs: [first, last].map((b) => new Blob([b], { type: 'audio/mpeg' })) });
+const files = () => ({ cover: new Blob([bytes(1000, 3)], { type: 'image/jpeg' }), back: new Blob([bytes(900, 5)], { type: 'image/jpeg' }), songs: [first, last].map((b) => new Blob([b], { type: 'audio/mpeg' })) });
 const dropAt = (who: { db: Who['db'] }, id: string) => doc(who.db, 'artistMap', ID, 'drops', id);
 const saves = (who: Who, d: ArtistDrop) => refused(cloudSaveDrop(who.db, d, d.kind === 'music' ? files() : undefined));
 const writes = <T extends { id: string }>(who: Who, d: T) => refused(setDoc(dropAt(who, d.id), d));
@@ -72,10 +71,8 @@ check('quem tem só o login também não', await saves(fan, note('x')));
 check('um artista não manda no lugar de outro', await saves(rival, note('x')));
 check('nem com o próprio nome no espaço do outro', await writes(rival, note('x', { artistName: RIVAL })));
 check('a equipe não manda em nome do artista', await saves(team, note('x')));
-check('o clipe não sai sem a equipe', await writes(artist, clip('x', { status: 'live' })));
-check('nem a música', await writes(artist, music('x', { status: 'live' })));
-check('clipe que não é do YouTube é recusado', await writes(artist, clip('x', { youtubeId: 'https://outro.site' })));
-check('foto solta não existe mais', await writes(artist, { ...note('x'), kind: 'photo' }));
+check('a música não sai sem a equipe', await writes(artist, music('x', { status: 'live' })));
+check('foto e clipe não existem mais', (await writes(artist, { ...note('x'), kind: 'photo' })) && (await writes(artist, { ...note('x'), kind: 'clip' })));
 check('recado comprido demais é recusado', await writes(artist, note('x', { text: 'a'.repeat(501) })));
 check('fora do DF e Entorno é recusado', await writes(artist, music('x', { coordinates: { lat: -23.5, lng: -46.6 } })));
 check('projeto sem faixa é recusado', await writes(artist, music('x', { songs: [] })));
@@ -85,7 +82,6 @@ await cloudSaveDrop(artist.db, note('recado2', { text: 'Novo' }));
 check('o recado novo troca o anterior', (await all()).map((d) => d.id).join() === `recado2-${run}`);
 await cloudSaveDrop(artist.db, note('outrodisco', { projectId: `meu2-${run}` }));
 check('mas não o de outro disco', (await all()).length === 2);
-await cloudSaveDrop(artist.db, clip('clipe'));
 let sent = 0;
 await cloudSaveDrop(artist.db, music('lugar'), files(), (n) => (sent = n));
 const place = (await all()).find((d): d is PlaceMusic => d.kind === 'music')!;
@@ -109,8 +105,7 @@ check('nem o próprio artista', await refused(updateDoc(dropAt(artist, place.id)
 check('a equipe não muda o conteúdo', await refused(updateDoc(dropAt(team, place.id), { status: 'live', title: 'x' })));
 check('a equipe ouve antes de aprovar', (await hears(team)).size === first.length);
 await cloudDecideDrop(team.db, place, 'live');
-await cloudDecideDrop(team.db, { ...base('clipe') }, 'live');
-check('aprovados, quem tem o disco vê tudo', (await sees(fan)).length === 4);
+check('aprovada, quem tem o disco vê tudo', (await sees(fan)).length === 3);
 check('e o disco promete a música', await sign());
 const publicDoc = (await getDoc(doc(out.db, 'artistMap', ID))).data()!;
 check('o aviso público não diz o quê nem onde', Object.keys(publicDoc).sort().join() === 'artistName,hasMusic');
@@ -119,7 +114,8 @@ check('o artista não troca o que já foi aprovado', await refused(updateDoc(dro
 check('nem a faixa que a equipe ouviu', await refused(setDoc(doc(dropAt(artist, place.id), 'parts', '0-0'), { data: 1 })));
 
 // Getting the music in the place
-check('a capa aparece antes do resgate', (await cloudReadDropFile(fan.db, place)).size === 1000);
+check('a capa aparece antes do resgate', (await cloudReadDropFile(fan.db, place, 'cover')).size === 1000);
+check('a contracapa não', await refused(cloudReadDropFile(fan.db, place, 'back')));
 check('a música não', await refused(hears(fan)));
 check('quem não tem o disco não resgata', await refused(cloudRedeemMusic(rivalFan.db, rivalFan.uid, place)));
 check('ninguém resgata na conta de outro', await refused(cloudRedeemMusic(fan.db, nobody.uid, place)));
@@ -129,6 +125,7 @@ check('recado não se resgata', await refused(cloudRedeemMusic(fan.db, fan.uid, 
 await cloudRedeemMusic(fan.db, fan.uid, place);
 const heard = await Promise.all([0, 1].map(async (i) => new Uint8Array(await (await hears(fan, i)).arrayBuffer())));
 check('resgatada, as faixas chegam inteiras', [first, last].every((b, i) => heard[i].length === b.length && b.every((v, j) => v === heard[i][j])));
+check('e a contracapa também', (await cloudReadDropFile(fan.db, place, 'back')).size === 900);
 check('ninguém vê o que outra pessoa resgatou', await refused(getDocs(collection(team.db, 'users', fan.uid, 'redeemed'))));
 check('quem tem o disco não tira do mapa', await refused(cloudTakeBack(fan.db, place)));
 
@@ -155,11 +152,11 @@ check('ninguém vê de quem são os discos de outra pessoa', await refused(getDo
 await deleteDoc(doc(fan.db, 'users', fan.uid, 'discArtists', ID));
 check('conta antiga, sem a marca, ainda não vê', await refused(sees(fan)));
 await cloudMarkArtists(fan.db, fan.uid, await cloudListOwned(fan.db, fan.uid));
-check('e ganha a marca pelo disco que já tinha', (await sees(fan)).length === 3);
+check('e ganha a marca pelo disco que já tinha', (await sees(fan)).length === 2);
 await cloudRedeem(fan.db, fan.uid, second[0].code);
 await cloudUndoRedeem(team.db, second[0].code);
 await cloudMarkArtists(fan.db, fan.uid, await cloudListOwned(fan.db, fan.uid));
-check('desfeito um disco, o outro do mesmo artista ainda vale', (await sees(fan)).length === 3);
+check('desfeito um disco, o outro do mesmo artista ainda vale', (await sees(fan)).length === 2);
 await cloudUndoRedeem(team.db, mine[0].code);
 check('desfeitos todos, não vê mais', await refused(sees(fan)));
 
@@ -203,7 +200,8 @@ const left = await Promise.all(['discs', 'discArtists', 'redeemed'].map((c) => g
 check('apagar a conta apaga discos, marcas e resgates', left.every((s) => s.empty));
 await cloudDeleteAccountData(artist.db, artist.uid, { email: artist.email, name: NAME });
 check('o artista que apaga a conta leva tudo o que mandou', (await cloudListDrops(team.db, NAME, true)).length === 0 && !(await sign()));
-check('e as faixas vão junto', !(await getDoc(doc(dropAt(team, open.id), 'parts', '0-0'))).exists());
+const files2 = await Promise.all(['cover', 'back', '0-0'].map((p) => getDoc(doc(dropAt(team, open.id), 'parts', p))));
+check('e as capas e faixas vão junto', files2.every((f) => !f.exists()));
 
 // As the file says, for whoever uses the emulators next
 await testPhase(/function openTest\(\) \{\s*return true;/.test(RULES));

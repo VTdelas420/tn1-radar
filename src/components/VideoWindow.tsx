@@ -44,12 +44,12 @@ export const VideoWindow: React.FC<{ project: MusicProject; first: boolean; onDo
     <div className="fixed inset-0 z-50 bg-black flex items-center justify-center">
       {failed ? (
         <p role="status" className="max-w-[72vw] text-center text-muted">
-          O vídeo não abriu agora. Você pode ver depois, na página do disco.
+          O trailer não abriu agora. Você pode ver depois, na página do disco.
         </p>
       ) : (
         <button
           onClick={() => (videoRef.current?.paused ? play() : videoRef.current?.pause())}
-          aria-label={`${paused ? 'Tocar' : 'Pausar'} o vídeo de ${artistName}`}
+          aria-label={`${paused ? 'Tocar' : 'Pausar'} o trailer de ${artistName}`}
           className={`relative transition-[opacity,scale] duration-1000 ease-out ${
             ready || paused ? 'opacity-100 scale-100' : 'opacity-0 scale-95'
           }`}

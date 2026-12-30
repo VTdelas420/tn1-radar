@@ -237,7 +237,7 @@ service cloud.firestore {
     function gotInPlace(id) {
       return signedIn() && exists(/databases/$(database)/documents/users/$(request.auth.uid)/redeemed/$(id));
     }
-    // A note goes out at once; clips and music wait for the team
+    // A note goes out at once; music waits for the team
     function validDrop(artist, id, d) {
       return d.id == id
         && artistId(d.artistName) == artist
@@ -246,15 +246,11 @@ service cloud.firestore {
             && d.keys().hasOnly(['id', 'artistName', 'kind', 'createdAt', 'status', 'projectId', 'text'])
             && d.projectId is string && d.projectId.size() <= 200
             && d.text is string && d.text.size() > 0 && d.text.size() <= 500)
-          || (d.kind == 'clip' && d.status == 'waiting'
-            && d.keys().hasOnly(['id', 'artistName', 'kind', 'createdAt', 'status', 'projectId', 'title', 'youtubeId'])
-            && d.projectId is string && d.projectId.size() <= 200
-            && d.title is string && d.title.size() > 0 && d.title.size() <= 120
-            && d.youtubeId.matches('^[A-Za-z0-9_-]{11}$'))
           || (d.kind == 'music' && d.status == 'waiting'
-            && d.keys().hasOnly(['id', 'artistName', 'kind', 'createdAt', 'status', 'title', 'text', 'songs', 'city', 'state', 'coordinates'])
+            && d.keys().hasOnly(['id', 'artistName', 'kind', 'createdAt', 'status', 'title', 'text', 'hasBack', 'songs', 'city', 'state', 'coordinates'])
             && d.title is string && d.title.size() > 0 && d.title.size() <= 120
             && (!('text' in d) || (d.text is string && d.text.size() <= 1000))
+            && d.get('hasBack', true) == true
             && d.songs is list && d.songs.size() >= 1 && d.songs.size() <= 12
             && d.city is string && d.city.size() > 0 && d.city.size() <= 120
             && d.coordinates.keys().hasOnly(['lat', 'lng'])
@@ -284,8 +280,8 @@ service cloud.firestore {
               && resource.data.status == 'live' && request.resource.data.status == 'off'));
         allow delete: if leavesFor(artist);
 
-        // The cover ("cover") and the songs in pieces ("<song>-<piece>"), like the songs of the discs.
-        // The songs only open to who got them in the place.
+        // The cover ("cover"), the back cover ("back") and the songs in pieces ("<song>-<piece>"), like the songs of the discs.
+        // The back and the songs only open to who got them in the place.
         match /parts/{part} {
           allow get: if leavesFor(artist) || isAdmin()
             || (part == 'cover' && hasDiscBy(artist) && get(dropPath(artist, id)).data.status == 'live')
@@ -293,7 +289,7 @@ service cloud.firestore {
           // Nothing is swapped after the team listened to it
           allow create, update: if leavesFor(artist)
             && !exists(dropPath(artist, id))
-            && part.matches('^(cover|1?[0-9]-1?[0-9])$')
+            && part.matches('^(cover|back|1?[0-9]-1?[0-9])$')
             && request.resource.data.keys().hasOnly(['data'])
             && request.resource.data.data is bytes;
           allow delete: if leavesFor(artist);
