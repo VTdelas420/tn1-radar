@@ -991,9 +991,10 @@ export const RegionalMapSearch: React.FC<RegionalMapSearchProps> = ({
       const pos = currentSpreadMap.get(pin.id);
       const isSelected = activePinExtra?.id === pin.id;
       const photo = artistInfo(pin.artistName)?.photo;
-      const body = `<div class="w-11 h-11 rounded-full overflow-hidden border-2 bg-athos-600 text-white text-lg font-bold flex items-center justify-center ${
+      // Small, inside a tap area of 44 px
+      const body = `<div class="absolute inset-2 rounded-full overflow-hidden border-2 bg-athos-600 text-white text-sm font-bold flex items-center justify-center ${
         isSelected ? 'border-white' : 'border-athos-300'
-      }" style="box-shadow: 0 0 ${isSelected ? 28 : 16}px rgba(107,141,245,0.8)">${
+      }" style="box-shadow: 0 0 ${isSelected ? 18 : 10}px rgba(107,141,245,0.8)">${
         photo ? `<img src="${esc(photo)}" alt="" class="w-full h-full object-cover" />` : esc(pin.artistName.trim().charAt(0).toUpperCase())
       }</div>`;
       const html = `
@@ -1001,7 +1002,7 @@ export const RegionalMapSearch: React.FC<RegionalMapSearchProps> = ({
           ${body}
           ${
             isSelected || currentZoom >= 10.5
-              ? `<div class="absolute left-1/2 -translate-x-1/2 -bottom-6 px-1.5 py-0.5 bg-black/85 text-[12px] whitespace-nowrap pointer-events-none ${
+              ? `<div class="absolute left-1/2 -translate-x-1/2 -bottom-4 px-1.5 py-0.5 bg-black/85 text-[12px] whitespace-nowrap pointer-events-none ${
                   isSelected ? 'font-bold text-white' : 'text-azulejo/90'
                 }">Música</div>`
               : ''
