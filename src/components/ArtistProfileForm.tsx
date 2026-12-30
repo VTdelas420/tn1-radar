@@ -2,7 +2,9 @@ import React, { useState } from 'react';
 import { artistInfo, shownName } from '../data/artists';
 import { saveArtistProfile } from '../lib/artistProfiles';
 import { MAX_PROFILE_LINKS, profileLinks } from '../utils/profileLinks';
+import type { PhotoCrop } from '../utils/photoCrop';
 import { shrinkPhoto } from '../utils/shrinkPhoto';
+import { PhotoFrame } from './PhotoFrame';
 
 const PHOTO_SIDE = 480;
 const field = 'mt-2 w-full min-h-[52px] px-4 rounded-2xl bg-control text-ink placeholder-muted font-normal';
@@ -21,6 +23,9 @@ const asText = (photo: Blob) =>
 export const ArtistProfileForm: React.FC<{ artistName: string; onSaved: () => void }> = ({ artistName, onSaved }) => {
   const info = artistInfo(artistName);
   const [photo, setPhoto] = useState(info?.photo);
+  /** The picture as it was chosen, and how it was framed: adjusting it again starts from there */
+  const [original, setOriginal] = useState<{ file: Blob; crop?: PhotoCrop }>();
+  const [framing, setFraming] = useState<{ file: Blob; crop?: PhotoCrop }>();
   const [name, setName] = useState(shownName(artistName));
   const [from, setFrom] = useState(info?.from ?? '');
   const [bio, setBio] = useState(info?.bio ?? '');
@@ -28,13 +33,21 @@ export const ArtistProfileForm: React.FC<{ artistName: string; onSaved: () => vo
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const choosePhoto = async (file?: File) => {
-    if (!file) return;
+  const photoFailed = () => {
+    setFraming(undefined);
+    setError('Não deu para abrir a foto. Tente uma imagem em JPG ou PNG.');
+  };
+  const frame = (next: { file: Blob; crop?: PhotoCrop }) => {
     setError(null);
+    setFraming(next);
+  };
+  const usePhoto = async (file: Blob, crop: PhotoCrop) => {
     try {
-      setPhoto(await asText(await shrinkPhoto(file, PHOTO_SIDE)));
+      setPhoto(await asText(await shrinkPhoto(file, PHOTO_SIDE, crop)));
+      setOriginal({ file, crop });
+      setFraming(undefined);
     } catch {
-      setError('Não deu para abrir a foto. Tente uma imagem em JPG ou PNG.');
+      photoFailed();
     }
   };
   // There is always an empty line for the next link
@@ -72,6 +85,7 @@ export const ArtistProfileForm: React.FC<{ artistName: string; onSaved: () => vo
   };
 
   return (
+    <>
     <form onSubmit={submit} noValidate className="mt-8 space-y-6">
       <div className="flex items-center gap-5">
         {photo ? (
@@ -88,16 +102,34 @@ export const ArtistProfileForm: React.FC<{ artistName: string; onSaved: () => vo
               type="file"
               accept="image/*"
               onChange={(e) => {
-                void choosePhoto(e.target.files?.[0]);
+                const file = e.target.files?.[0];
+                if (file) frame({ file });
                 e.target.value = '';
               }}
               className="absolute inset-0 opacity-0 cursor-pointer"
             />
           </label>
           {photo && (
-            <button type="button" onClick={() => setPhoto(undefined)} className="block min-h-[44px] px-5 text-muted hover:text-ink">
-              Tirar foto
-            </button>
+            <div className="flex">
+              <button
+                type="button"
+                // A photo saved before is all there is of it: the original never leaves the artist's phone
+                onClick={async () => frame(original ?? { file: await (await fetch(photo)).blob() })}
+                className="min-h-[44px] pl-5 pr-3 text-muted hover:text-ink"
+              >
+                Ajustar
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setPhoto(undefined);
+                  setOriginal(undefined);
+                }}
+                className="min-h-[44px] px-3 text-muted hover:text-ink"
+              >
+                Tirar
+              </button>
+            </div>
           )}
         </div>
       </div>
@@ -143,5 +175,15 @@ export const ArtistProfileForm: React.FC<{ artistName: string; onSaved: () => vo
         {busy ? 'Salvando…' : 'Salvar perfil'}
       </button>
     </form>
+      {framing && (
+        <PhotoFrame
+          file={framing.file}
+          start={framing.crop}
+          onUse={(crop) => void usePhoto(framing.file, crop)}
+          onCancel={() => setFraming(undefined)}
+          onFail={photoFailed}
+        />
+      )}
+    </>
   );
 };
