@@ -35,8 +35,11 @@ export const CaseStage: React.FC<CaseStageProps> = ({ discs, screen, startId, on
   const index = Math.min(front, discs.length - 1);
   const disc = discs[index];
 
+  /** The disc in front; when the list changes it is still the one from before, to find it again */
+  const ids = discs.map((d) => d.id).join();
+  const listed = useRef(ids);
   const shown = useRef(disc.id);
-  shown.current = disc.id;
+  if (listed.current === ids) shown.current = disc.id;
   const open = useRef(onOpen);
   open.current = onOpen;
   useEffect(() => {
@@ -52,12 +55,15 @@ export const CaseStage: React.FC<CaseStageProps> = ({ discs, screen, startId, on
     seen: () => [shown.current],
     spot: () => (stage.current ? stageSpot(stage.current.clientWidth, stage.current.clientHeight) : undefined),
     options: () => {
+      listed.current = ids;
       if (awaited.current && discs.some((d) => d.id === awaited.current)) {
         shown.current = awaited.current;
         awaited.current = undefined;
       }
-      // More discs may arrive after the screen opened: stay on the one in front
-      const start = Math.max(0, discs[index]?.id === shown.current ? index : discs.findIndex((d) => d.id === shown.current));
+      // Discs may arrive or leave after the screen opened: stay on the one in front
+      const same = discs[index].id === shown.current ? index : discs.findIndex((d) => d.id === shown.current);
+      const start = same < 0 ? index : same;
+      shown.current = discs[start].id;
       setFront(start);
       return {
         start,

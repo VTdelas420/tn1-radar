@@ -65,7 +65,7 @@ React 19, TypeScript, Vite, Tailwind 4, Leaflet + MapLibre, Firebase. Não há s
 |---|---|
 | Logo oficial (só no topo) | `Tn1Logo.tsx` |
 | Menu (Loja, Mapa); no topo à direita, escanear e perfil (Meus discos) | `TopNav.tsx`; disco e artista usam `PageBar.tsx` (voltar) |
-| Início: a Loja | `ShopView.tsx` (só vitrine, sem compra), com as caixinhas de `CaseStage.tsx` e nome, preço e Comprar em `BuyDisc.tsx` |
+| Início: a Loja | `ShopView.tsx` (só vitrine, sem compra; só os discos que a pessoa não tem), com as caixinhas de `CaseStage.tsx` e nome, preço e Comprar em `BuyDisc.tsx` |
 | Quem é da equipe | `src/lib/team.ts`; com banco, é a coleção `admins` |
 | Mapa, pinos, busca | `src/components/RegionalMapSearch.tsx` (mais de 1.100 linhas: buscar o trecho, não ler inteiro), `src/utils/pin.ts`, `mapSearch.ts`, `tacticalVectorLayer.ts` |
 | Região permitida | `src/config/region.ts` e `inRegion` em `firestore.rules` (mudar os dois juntos) |

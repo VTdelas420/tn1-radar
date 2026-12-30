@@ -11,6 +11,7 @@ Programado em 30/12, ainda fora do site. Troca parte da decisão "o disco é a c
 - **O recado fica no disco,** um por vez: o novo troca o anterior, e sai na hora, sem a equipe.
 - **Não há aba de clipes.** Chegou a ser feita e saiu no mesmo dia: confundia com o vídeo do disco. O artista divulga um clipe com um link no recado, que abre com um toque. *Motivo:* palavra do usuário.
 - **A página do artista tem foto, de onde ele é, bio, links e os discos.** Nada de feed. *Motivo:* pedido do usuário.
+- **A Loja só mostra os discos que a pessoa ainda não tem.** Os que ela já tem ficam em Meus discos. *Motivo:* dar espaço aos outros; pedido do usuário.
 - **Na página do artista, os discos aparecem nas caixinhas em 3D.** Com mais de um lançamento, ficam em fileiras de 3. Tocar no disco leva a Meus discos, se a pessoa tem o CD, ou à Loja, se não tem. De uma página para a outra o CD é o mesmo objeto: ele desliza até o lugar novo (o zoom foi testado e recusado). A luz dos CDs ali sai do nome do artista, e não do logo. O nome do artista em Meus discos abre essa página. *Motivo:* pedido do usuário.
 - **O vídeo do disco se chama trailer.** Aparece no primeiro escaneamento e, depois, só na aba Faixas.
 - **Só a música espera o sim da equipe,** em Vendas, porque leva gente a um lugar de verdade.
