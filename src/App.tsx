@@ -286,7 +286,9 @@ export default function App() {
           /* HOME: the TN1 discs */
           <ShopView
             projects={projects}
-            onSelectProject={(proj) => setSelectedProject(proj)}
+            ownedCds={ownedCdByProject}
+            onOpenArtist={(proj) => openArtist(artistOfProject(proj))}
+            onOpenScanner={() => openScanner()}
           />
         )}
       </main>

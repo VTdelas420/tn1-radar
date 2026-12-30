@@ -22,6 +22,8 @@ interface CaseSceneOptions {
   onFront: (index: number) => void;
   /** True while the discs are between one and the next */
   onAway: (away: boolean) => void;
+  /** The first case can be seen, with its cover on */
+  onReady: () => void;
 }
 
 export interface CaseScene {
@@ -164,6 +166,7 @@ export function createCaseScene(stage: HTMLElement, discs: CaseDisc[], options: 
     if (!paper) {
       const made = (paper = new THREE.MeshStandardMaterial({ color: tint, roughness }));
       pictures.set(url, made);
+      const seenNow = () => url === discs[options.start]?.cover && options.onReady();
       loader.load(url, (picture) => {
         picture.colorSpace = THREE.SRGBColorSpace;
         picture.anisotropy = 8;
@@ -172,7 +175,8 @@ export function createCaseScene(stage: HTMLElement, discs: CaseDisc[], options: 
         made.needsUpdate = true;
         const light = lightOf(picture.image);
         if (light) discs.forEach((d, i) => d.cover === url && lights[i].copy(light));
-      });
+        seenNow();
+      }, undefined, seenNow);
     }
     return paper;
   };

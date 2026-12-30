@@ -7,7 +7,7 @@ Demonstração: https://tn1-app.web.app (versão antiga até a próxima publica�
 
 Fundo preto, logo da TN1, capas grandes e poucos botões, no espírito do [untitled]. O menu (três riscos) tem **Loja e Mapa**. No topo ficam sempre o botão de **escanear** e o **perfil** (Meus discos e a conta).
 
-- **Loja:** as capas dos discos com CD. É vitrine: ainda não vende.
+- **Loja:** os CDs em caixinhas 3D, como em Meus discos, um por vez, com preço e Comprar embaixo. É vitrine: ainda não vende.
 - **Página do disco:** capa que vira, "Ouvir no Spotify" (só quando há link), "Já tenho este CD" e um texto curto. O que está vazio não aparece.
 - **Escanear CD:** câmera, foto ou código digitado. Avisa quando o código não existe, já foi usado, ou quando a pessoa já tem o disco (o código não é gasto).
 - **Meus discos:** os CDs da pessoa em caixinhas de acrílico em 3D. Puxar para o lado passa os discos, tocar vira a caixinha, e embaixo ficam o player, as faixas, o vídeo do artista, o número da cópia e os links. Com o banco ligado, os discos ficam na conta e aparecem em qualquer celular; no modo demonstração, só neste navegador.

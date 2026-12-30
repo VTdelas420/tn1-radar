@@ -65,19 +65,19 @@ React 19, TypeScript, Vite, Tailwind 4, Leaflet + MapLibre, Firebase. Não há s
 |---|---|
 | Logo oficial (só no topo) | `Tn1Logo.tsx` |
 | Menu (Loja, Mapa); no topo à direita, escanear e perfil (Meus discos) | `TopNav.tsx`; disco e artista usam `PageBar.tsx` (voltar) |
-| Início: a Loja | `ShopView.tsx` (só vitrine, sem compra); grade de capas em `DiscGrid.tsx` |
+| Início: a Loja | `ShopView.tsx` (só vitrine, sem compra), com as caixinhas de `CaseStage.tsx` e nome, preço e Comprar em `BuyDisc.tsx`; a grade de capas (`DiscGrid.tsx`) ficou só na página do artista |
 | Quem é da equipe | `src/lib/team.ts`; com banco, é a coleção `admins` |
 | Mapa, pinos, busca | `src/components/RegionalMapSearch.tsx` (mais de 1.100 linhas: buscar o trecho, não ler inteiro), `src/utils/pin.ts`, `mapSearch.ts`, `tacticalVectorLayer.ts` |
 | Região permitida | `src/config/region.ts` e `inRegion` em `firestore.rules` (mudar os dois juntos) |
 | Publicar disco | `NewProjectModal.tsx`, `src/utils/releaseValidation.ts`, `duration.ts` |
-| Página do lançamento e do artista | `ProjectDetailView.tsx`, `ArtistPageView.tsx`; capa com contracapa em `DiscCover.tsx` |
+| Página do lançamento e do artista | `ProjectDetailView.tsx`, `ArtistPageView.tsx`; o disco usa a mesma caixinha e o mesmo `BuyDisc.tsx` da Loja; `DiscCover.tsx` é a capa simples, para aparelho sem 3D |
 | Um ativo por artista | `src/lib/activeRelease.ts` (banco), `src/utils/activeReleases.ts` (tela) |
 | Eventos | `NewEventModal.tsx`, `EventDetailModal.tsx`, `src/types/events.ts` |
 | CD e códigos | `CdScanView.tsx`, `CdScanner.tsx`, `CdCodesModal.tsx`, `src/lib/cdStore.ts` (navegador), `cdCloud.ts` (conta), `src/utils/cdCodes.ts` |
 | Pix | `SupportPixModal.tsx`, `src/utils/pix.ts` |
 | Vídeo do artista e player (de quem tem o CD) | `VideoWindow.tsx`, `DiscPlayer.tsx`; o visor de rádio com as barras em `RadioLine.tsx` e `src/utils/songBars.ts`; `src/utils/discExtras.ts`; no disco, `artistVideo`, `player` e `tracks[].audio` |
 | Links (Spotify, YouTube…) | `src/utils/listen.ts`; no disco, `listenUrl` e `links` |
-| Meus discos e códigos da equipe | `UserProfileView.tsx`; as caixinhas e o disco da frente em `DiscCases.tsx`, a cena 3D (Three.js, carregada só ali) em `src/lib/caseScene.ts` e o fim de `src/index.css` |
+| Meus discos e códigos da equipe | `UserProfileView.tsx`; o disco da frente em `DiscCases.tsx`, as caixinhas em `CaseStage.tsx`, a cena 3D (Three.js, carregada à parte) em `src/lib/caseScene.ts` e o fim de `src/index.css` |
 | Contas e moderação | `src/lib/auth.tsx`, `AccountModals.tsx`, `ModerationPanel.tsx` |
 | Ler e gravar no banco | `src/lib/persistence.ts`, `src/lib/firebase.ts`, `firestore.rules`, `storage.rules` |
 | Sem banco (navegador) | `src/lib/localReleases.ts`, `src/lib/cdStore.ts` |

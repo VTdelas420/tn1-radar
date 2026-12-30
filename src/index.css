@@ -304,7 +304,7 @@
 /* 100vw counts the scrollbar, so the full-width stage would scroll the page sideways */
 body { overflow-x: clip; }
 
-/* "Meus discos" (DiscCases): the cases from edge to edge, and under them the disc in front */
+/* CDs in their cases (CaseStage): the cases from edge to edge, and under them the disc in front */
 .tn1-stage {
   height: min(100vw, 50dvh);
   margin-inline: calc(50% - 50vw);
@@ -312,6 +312,7 @@ body { overflow-x: clip; }
   user-select: none;
   cursor: grab;
   outline-offset: -4px;
+  position: relative;
 }
 .tn1-stage:active { cursor: grabbing; }
 .tn1-stage canvas {
@@ -319,7 +320,22 @@ body { overflow-x: clip; }
   width: 100%;
   height: 100%;
   mask-image: linear-gradient(transparent, #000 14%, #000 86%, transparent);
+  opacity: 0;
+  transition: opacity 400ms;
 }
+.tn1-stage.is-ready canvas { opacity: 1; }
+/* The plain cover, until the 3D case is ready */
+.tn1-stage__cover {
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  height: min(70%, 72vw);
+  aspect-ratio: 1;
+  object-fit: cover;
+  transition: opacity 400ms;
+  pointer-events: none;
+}
+.tn1-stage.is-ready .tn1-stage__cover { opacity: 0; }
 .tn1-discs__page {
   max-width: 32rem;
   margin-inline: auto;

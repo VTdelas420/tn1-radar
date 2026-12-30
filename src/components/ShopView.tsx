@@ -1,16 +1,19 @@
 import React, { useMemo } from 'react';
+import type { OwnedCd } from '../lib/cdStore';
 import type { MusicProject } from '../types/music';
 import { newestFirst } from '../utils/activeReleases';
-import { formatBrl } from '../utils/monetization';
-import { DiscGrid } from './DiscGrid';
+import { BuyDisc } from './BuyDisc';
+import { CaseStage } from './CaseStage';
 
 interface ShopViewProps {
   projects: MusicProject[];
-  onSelectProject: (project: MusicProject) => void;
+  ownedCds: Record<string, OwnedCd | undefined>;
+  onOpenArtist: (project: MusicProject) => void;
+  onOpenScanner: () => void;
 }
 
-/** Home: the TN1 discs, covers only. Discs with a CD ready come first, then the newest. */
-export const ShopView: React.FC<ShopViewProps> = ({ projects, onSelectProject }) => {
+/** Home: the TN1 discs in their cases, as in "Meus discos". Discs with a CD ready come first, then the newest. */
+export const ShopView: React.FC<ShopViewProps> = ({ projects, ownedCds, onOpenArtist, onOpenScanner }) => {
   const discs = useMemo(
     () =>
       projects
@@ -20,18 +23,22 @@ export const ShopView: React.FC<ShopViewProps> = ({ projects, onSelectProject })
   );
 
   return (
-    <div className="pt-4">
+    <div className="pt-3">
       <h1 className="text-3xl font-bold text-ink">Loja</h1>
-      <p className="mt-1 mb-8 text-muted">Adquira os CDs da TN1.</p>
       {discs.length === 0 ? (
         <p className="py-20 text-center text-muted">Os primeiros discos estão chegando.</p>
       ) : (
-        <DiscGrid
-          discs={discs}
-          caption={(p) => p.artistName}
-          price={(p) => (p.priceBrl > 0 ? formatBrl(p.priceBrl) : null)}
-          onSelect={onSelectProject}
-        />
+        <CaseStage discs={discs} screen="shop">
+          {(disc) => (
+            <BuyDisc
+              key={disc.id}
+              project={disc}
+              ownedCd={ownedCds[disc.id]}
+              onOpenArtist={() => onOpenArtist(disc)}
+              onOpenScanner={onOpenScanner}
+            />
+          )}
+        </CaseStage>
       )}
     </div>
   );
