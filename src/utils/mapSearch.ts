@@ -1,3 +1,4 @@
+import { shownName } from '../data/artists';
 import type { MusicProject } from '../types/music';
 import type { CityEvent } from '../types/events';
 import { artistKey, isOnMap, newestFirst } from './activeReleases';
@@ -78,10 +79,10 @@ export function searchMap(
     const key = artistKey(p.artistName);
     if (!artists.has(key)) artists.set(key, p);
   }
-  const artistResults = best([...artists.values()], (p) => [p.artistName, p.artistHandle], q, limitPerGroup).map<SearchResult>((p) => ({
+  const artistResults = best([...artists.values()], (p) => [shownName(p.artistName), p.artistName, p.artistHandle], q, limitPerGroup).map<SearchResult>((p) => ({
     kind: 'artist',
     id: `artist:${artistKey(p.artistName)}`,
-    label: p.artistName,
+    label: shownName(p.artistName),
     sub: p.genre ? `${p.genre} em ${p.city}` : p.city,
     release: p,
   }));
@@ -90,7 +91,7 @@ export function searchMap(
     kind: 'release',
     id: `release:${p.id}`,
     label: p.title,
-    sub: `${p.artistName}, ${p.city}`,
+    sub: `${shownName(p.artistName)}, ${p.city}`,
     release: p,
   }));
 

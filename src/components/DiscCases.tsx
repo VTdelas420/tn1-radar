@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { ChevronRight } from 'lucide-react';
+import { shownName } from '../data/artists';
 import type { OwnedCd } from '../lib/cdStore';
 import { withOwnedSongs } from '../lib/songs';
 import { dropsOfDisc, noteParts, songCount, type ArtistDrop, type PlaceMusic } from '../types/artistDrops';
@@ -92,7 +93,7 @@ const OwnedDisc: React.FC<OwnedDiscProps> = ({ disc, cd, fromArtists, justScanne
     <div aria-live="polite">
       <h2 className="text-3xl md:text-4xl leading-tight font-bold text-ink break-words">{disc.title}</h2>
       <button onClick={() => onOpenArtist(disc.artistName)} className="min-h-[44px] -mt-1 text-lg text-muted hover:text-ink">
-        {disc.artistName}
+        {shownName(disc.artistName)}
       </button>
     </div>
   );

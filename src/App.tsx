@@ -34,6 +34,7 @@ import { CdCodesModal } from './components/CdCodesModal';
 import { listOwned, type OwnedCd } from './lib/cdStore';
 import { listStock } from './lib/ordersStore';
 import { salesReady } from './lib/sales';
+import { loadArtistProfiles, useArtistProfiles } from './lib/artistProfiles';
 import { NO_DROPS, loadDrops, placeDiscId, redeemMusic, type DropsView } from './lib/dropsStore';
 import { keepSeen, readSeen } from './lib/seenDrops';
 import type { Stock } from './utils/orders';
@@ -49,6 +50,11 @@ const opensRedeemLink = () => location.pathname === '/resgatar';
 
 export default function App() {
   const account = useAuth();
+  // Names and photos the artists chose: a change here draws every screen again
+  useArtistProfiles();
+  useEffect(() => {
+    loadArtistProfiles().catch((err) => console.error('Falha ao ler os perfis dos artistas:', err));
+  }, []);
   // The screen, the disc, the artist and the event that are open, all in the address
   const { route, go, back } = useRoute();
   const activeTab = route.tab;
@@ -133,14 +139,16 @@ export default function App() {
   // The discs this account may sell in person: the artist's own, or all of them for the team
   const sellable = projects.filter((p) => p.cd && (isTeam || p.artistName === account.sellsFor));
   const canSell = sellable.length > 0;
-  // The artist of this account sends things to who has their discs. Without the database there are no accounts: the team tries it.
+  // The artist of this account has an area of their own, where the team also corrects any profile. Without the database there are no accounts: the team tries it all.
   const fansOf = discArtists
-    .filter((name) => (isFirebaseEnabled ? name === account.sellsFor : isTeam))
+    .filter((name) => isTeam || name === account.sellsFor)
     .map((name) => {
       const discs = projects.filter((p) => p.cd && p.artistName === name);
-      return { name, city: discs[0].city, state: discs[0].state, discs: discs.map(({ id, title }) => ({ id, title })) };
+      return { name, city: discs[0].city, state: discs[0].state, discs: discs.map(({ id, title }) => ({ id, title })), mine: !isFirebaseEnabled || name === account.sellsFor };
     });
   const hasFans = fansOf.length > 0;
+  /** The artist whose profile the area opens on, when someone comes from their page */
+  const [editingArtist, setEditingArtist] = useState<string>();
   // What the artists sent, for who has a disc by them
   const [dropsView, setDropsView] = useState<DropsView>(NO_DROPS);
   const [dropsRead, setDropsRead] = useState(0);
@@ -243,10 +251,10 @@ export default function App() {
           go({ tab });
           setInitialCdCode(undefined);
           setScannedDiscId(undefined);
+          setEditingArtist(undefined);
         }}
         isTeam={isTeam}
-        canSell={canSell}
-        hasFans={hasFans}
+        hasArtistArea={hasFans}
         hasNews={hasNews}
         onOpenNewEvent={openNewEvent}
         onOpenModeration={() => setIsModerationOpen(true)}
@@ -287,6 +295,14 @@ export default function App() {
             projects={projects}
             onBack={() => back({ tab: activeTab })}
             onOpenDisc={openFromArtist}
+            onEdit={
+              fansOf.some((a) => a.name === selectedArtist)
+                ? () => {
+                    setEditingArtist(selectedArtist);
+                    go({ tab: 'fans' });
+                  }
+                : undefined
+            }
           />
         ) : activeTab === 'map' ? (
           /* The collective's guide to the local scene */
@@ -357,7 +373,14 @@ export default function App() {
           )
         ) : activeTab === 'fans' ? (
           hasFans ? (
-            <ForFansView artists={fansOf} onBack={() => back({ tab: 'shop' })} onChanged={refreshDrops} />
+            <ForFansView
+              artists={fansOf}
+              editing={editingArtist}
+              onOpenPage={openArtist}
+              onSellInPerson={() => go({ tab: 'hand' })}
+              onBack={() => back({ tab: 'shop' })}
+              onChanged={refreshDrops}
+            />
           ) : (
             <p className="py-20 text-center text-muted">
               {account.loading ? 'Carregando…' : 'Esta tela é só para artistas com disco lançado pela TN1.'}

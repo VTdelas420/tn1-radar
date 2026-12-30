@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { Flag } from 'lucide-react';
+import { shownName } from '../data/artists';
 import { useAuth } from '../lib/auth';
 import type { OwnedCd } from '../lib/cdStore';
 import { isFirebaseEnabled } from '../lib/firebase';
@@ -57,7 +58,7 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
   return (
     <div className="max-w-5xl mx-auto">
       <PageBar onBack={onBack}>
-        <ShareButton text={`${project.title}, de ${project.artistName}`} path={path} />
+        <ShareButton text={`${project.title}, de ${shownName(project.artistName)}`} path={path} />
         {isFirebaseEnabled && (
           <button
             onClick={() => requireAccount('report', () => setReportOpen(true))}

@@ -13,6 +13,7 @@ import {
 } from 'firebase/auth';
 import { auth, db, isFirebaseEnabled } from './firebase';
 import { cloudDeleteAccountData } from './ordersCloud';
+import { insist } from '../utils/insist';
 import { isCurrentUserAdmin } from './persistence';
 import { cloudFindSeller } from './sellersCloud';
 import { forgetSongs } from './songs';
@@ -90,8 +91,14 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         setLoading(false);
         return;
       }
-      setIsAdmin(await isCurrentUserAdmin());
-      const link = u.email && u.emailVerified ? await cloudFindSeller(db!, u.email).catch(() => null) : null;
+      // Failing to ask is not a no: it would hide the team's and the artist's tools
+      const [admin, link] = await Promise.all([
+        insist(isCurrentUserAdmin, false),
+        u.email && u.emailVerified ? insist(() => cloudFindSeller(db!, u.email!), null) : null,
+      ]);
+      // Another account came in, or this one left, while we asked
+      if (auth!.currentUser?.uid !== u.uid) return;
+      setIsAdmin(admin);
       setSellsFor(link?.artistName ?? null);
       setLoading(false);
     });

@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { ArrowLeft, ArrowRight, Play } from 'lucide-react';
+import { shownName } from '../data/artists';
 import { useEscape } from '../lib/useEscape';
 import type { MusicProject } from '../types/music';
 
@@ -49,7 +50,7 @@ export const VideoWindow: React.FC<{ project: MusicProject; first: boolean; onDo
       ) : (
         <button
           onClick={() => (videoRef.current?.paused ? play() : videoRef.current?.pause())}
-          aria-label={`${paused ? 'Tocar' : 'Pausar'} o trailer de ${artistName}`}
+          aria-label={`${paused ? 'Tocar' : 'Pausar'} o trailer de ${shownName(artistName)}`}
           className={`relative transition-[opacity,scale] duration-1000 ease-out ${
             ready || paused ? 'opacity-100 scale-100' : 'opacity-0 scale-95'
           }`}

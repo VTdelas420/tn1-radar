@@ -18,6 +18,8 @@ import {
   cloudTakeBack,
 } from '../src/lib/dropsCloud';
 import { cloudConfirmPaid, cloudCreateOrder, cloudDeleteAccountData, cloudRefund, cloudRegionSales, cloudSaveStock } from '../src/lib/ordersCloud';
+import { cloudListProfiles, cloudSaveProfile } from '../src/lib/artistProfilesCloud';
+import type { ArtistProfile } from '../src/data/artists';
 import { cloudAddSeller } from '../src/lib/sellersCloud';
 import type { ArtistDrop, DiscNote, PlaceMusic } from '../src/types/artistDrops';
 import { account, check, client, finish, makeAdmin, refused, run, verifyEmail } from './emulator-clients';
@@ -160,6 +162,26 @@ check('desfeito um disco, o outro do mesmo artista ainda vale', (await sees(fan)
 await cloudUndoRedeem(team.db, mine[0].code);
 check('desfeitos todos, não vê mais', await refused(sees(fan)));
 
+// The artist's page
+const PHOTO = `data:image/jpeg;base64,${'A'.repeat(80_000)}`;
+const profile = (more: Partial<ArtistProfile> = {}): ArtistProfile => ({ artistName: NAME, shownName: 'Nome novo', from: 'Samambaia, DF', bio: 'Oi', photo: PHOTO, links: ['https://www.instagram.com/a', 'https://b.com'], updatedAt: 1, ...more });
+const profileAt = (who: { db: Who['db'] }) => doc(who.db, 'artistProfiles', ID);
+const edits = (who: { db: Who['db'] }, p: object) => refused(setDoc(profileAt(who), p));
+const page = async () => (await cloudListProfiles(out.db)).find((p) => p.artistName === NAME);
+check('fã não muda o perfil do artista', await edits(fan, profile()));
+check('quem não tem conta também não', await edits(out, profile()));
+check('nem outro artista', (await edits(rival, profile())) && (await edits(rival, profile({ artistName: RIVAL }))));
+await cloudSaveProfile(artist.db, profile());
+check('o artista muda o próprio perfil, e todos veem na hora', (await page())?.shownName === 'Nome novo' && (await page())?.photo === PHOTO);
+await cloudSaveProfile(artist.db, profile({ photo: undefined, bio: undefined, links: undefined }));
+check('o que ele tira sai', (await page())?.photo === undefined && (await page())?.bio === undefined);
+await cloudSaveProfile(team.db, profile({ bio: 'Corrigido' }));
+check('a equipe corrige um perfil', (await page())?.bio === 'Corrigido');
+check('texto comprido demais é recusado', (await edits(artist, profile({ bio: 'a'.repeat(501) }))) && (await edits(artist, profile({ shownName: 'a'.repeat(61) }))));
+check('foto que não é JPEG ou é grande demais é recusada', (await edits(artist, profile({ photo: 'https://x.com/a.jpg' }))) && (await edits(artist, profile({ photo: PHOTO + 'A'.repeat(300_000) }))));
+check('link que não é endereço é recusado', (await edits(artist, profile({ links: ['https://a.com', 'javascript:alert(1)'] }))) && (await edits(artist, profile({ links: Array(6).fill('https://a.com') }))));
+check('campo a mais no perfil é recusado', await edits(artist, { ...profile(), seguidores: 10 }));
+
 // Where the CDs sold in the app went
 const disc = `meu-${run}`;
 await cloudSaveStock(team.db, { projectId: disc, projectTitle: 'meu', artistName: NAME, priceBrl: 25, artistBrl: 20, tn1Brl: 5, available: 5, updatedAt: 1 });
@@ -201,6 +223,7 @@ check('apagar a conta apaga discos, marcas e resgates', left.every((s) => s.empt
 await cloudDeleteAccountData(artist.db, artist.uid, { email: artist.email, name: NAME });
 check('o artista que apaga a conta leva tudo o que mandou', (await cloudListDrops(team.db, NAME, true)).length === 0 && !(await sign()));
 const files2 = await Promise.all(['cover', 'back', '0-0'].map((p) => getDoc(doc(dropAt(team, open.id), 'parts', p))));
+check('e o perfil', (await page()) === undefined);
 check('e as capas e faixas vão junto', files2.every((f) => !f.exists()));
 
 // As the file says, for whoever uses the emulators next

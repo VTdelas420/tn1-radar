@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { shownName } from '../data/artists';
 import { CdScanner } from './CdScanner';
 import { redeemCode, type OwnedCd, type RedeemResult } from '../lib/cdStore';
 import { useAuth } from '../lib/auth';
@@ -93,7 +94,7 @@ export const CdScanView: React.FC<CdScanViewProps> = ({ projects, initialCode, o
         {project && <img src={project.coverArt} alt="" className="w-full aspect-square object-cover rounded-3xl" />}
         <h1 className="mt-7 text-3xl font-bold text-ink">{owned.projectTitle} é seu</h1>
         <p className="mt-1 text-muted">
-          {owned.artistName} · cópia {owned.copy} de {owned.of}
+          {shownName(owned.artistName)} · cópia {owned.copy} de {owned.of}
         </p>
         <div className="mt-7 space-y-3">
           {project ? (

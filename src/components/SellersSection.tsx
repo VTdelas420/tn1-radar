@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { db } from '../lib/firebase';
 import { cleanEmail, cloudAddSeller, cloudListSellers, cloudRemoveSeller, type SellerLink } from '../lib/sellersCloud';
 
-/** For the team: which Google account is each artist's, to sell their CDs in person and send things to who has their discs. Only artists with a disc in the app are offered. */
+/** For the team: which Google account is each artist's. It opens their whole area (ForFansView.tsx): profile, notes, music on the map and the sale in person. Only artists with a disc in the app are offered. */
 export const SellersSection: React.FC<{ artists: string[] }> = ({ artists }) => {
   const [sellers, setSellers] = useState<SellerLink[]>([]);
   const [artist, setArtist] = useState(artists[0] ?? '');
@@ -17,7 +17,7 @@ export const SellersSection: React.FC<{ artists: string[] }> = ({ artists }) => 
       await step();
       setSellers(await cloudListSellers(db!));
     } catch (err) {
-      console.error('Falha nos artistas que vendem em mãos:', err);
+      console.error('Falha no acesso dos artistas:', err);
       setError('Não deu para salvar. Tente de novo.');
     } finally {
       setBusy(false);
@@ -40,9 +40,9 @@ export const SellersSection: React.FC<{ artists: string[] }> = ({ artists }) => 
   return (
     <section aria-labelledby="sales-sellers">
       <h2 id="sales-sellers" className="text-lg font-bold text-ink">
-        Artistas liberados
+        Acesso de artista
       </h2>
-      <p className="text-sm text-muted">O artista entra no app com este e-mail do Google e vê no menu Vender em mãos e Para quem tem o disco. Libera as duas coisas.</p>
+      <p className="text-sm text-muted">Libere o e-mail do Google do artista. Ele entra no app com esse e-mail e ganha no menu a Área do artista, com tudo: perfil, recado, música no mapa e venda em mãos.</p>
       <ul className="mt-1">
         {sellers.map((s) => (
           <li key={s.email} className="min-h-[64px] py-2 border-b border-line flex items-center gap-4">
@@ -52,7 +52,7 @@ export const SellersSection: React.FC<{ artists: string[] }> = ({ artists }) => 
             </span>
             <button
               disabled={busy}
-              onClick={() => confirm(`Tirar ${s.email} dos artistas liberados?`) && act(() => cloudRemoveSeller(db!, s.email))}
+              onClick={() => confirm(`Tirar o acesso de artista de ${s.email}?`) && act(() => cloudRemoveSeller(db!, s.email))}
               className="min-h-[48px] px-3 text-muted hover:text-ink disabled:opacity-40"
             >
               Tirar

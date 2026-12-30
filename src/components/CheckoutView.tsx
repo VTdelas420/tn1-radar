@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { shownName } from '../data/artists';
 import { REGION_LOCATIONS } from '../config/region';
 import { DELIVERY } from '../config/sales';
 import { useAuth } from '../lib/auth';
@@ -77,7 +78,7 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({ project, stock, onBa
         <img src={project.coverArt} alt="" className="w-20 h-20 rounded-2xl object-cover bg-control" />
         <div className="min-w-0 flex-1">
           <p className="text-lg font-bold text-ink truncate">{project.title}</p>
-          <p className="text-muted truncate">{project.artistName}</p>
+          <p className="text-muted truncate">{shownName(project.artistName)}</p>
         </div>
         {stock && <p className="text-xl font-bold text-ink">{formatBrl(stock.priceBrl)}</p>}
       </div>

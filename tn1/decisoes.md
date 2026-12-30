@@ -2,6 +2,12 @@
 
 Registro das decisões tomadas, com o motivo. A mais recente fica em cima.
 
+## 30/12/2026 (a Área do artista)
+
+- **O artista preenche o próprio perfil:** foto, nome, de onde é, bio e até 5 links. Sai na hora, e a equipe pode corrigir. *Motivo:* pedido do usuário, ao dar o acesso aos artistas. Troca "a página do artista é montada pela equipe" (abaixo).
+- **O nome que o artista escolhe só muda o que aparece na tela.** Discos, códigos, pedidos e músicas continuam ligados pelo nome que está no disco.
+- **Um acesso só, "Acesso de artista", em Vendas:** liberar o e-mail do Google dá tudo de uma vez (perfil, recado, música no mapa e venda em mãos), num lugar só do menu. *Motivo:* palavra do usuário.
+
 ## 30/12/2026 (o recado fica no disco, a música fica na cidade)
 
 Programado em 30/12, ainda fora do site. Troca parte da decisão "o disco é a chave" (abaixo).
@@ -49,7 +55,7 @@ Em parte trocado no mesmo dia: ver "o recado fica no disco, a música fica na ci
 - **Um evento no mapa não precisa ser nosso.** O mapa é a curadoria do coletivo sobre a cidade e a cena. Só a equipe publica.
 - **O evento mostra só nome, data, hora, lugar e link.** *Motivo (palavra do usuário):* não precisa aparecer nome de usuário nem nada. Saíram organizador, estilo, preço, flyer, atrações e descrição; o link leva ao resto.
 - **"Criar perfil" saiu.** Só servia para assinar eventos. Qualquer pessoa da equipe edita e apaga qualquer evento, no próprio cartão.
-- **A página do artista (foto, texto e links) é montada pela equipe,** com o que ele manda na ficha. *Motivo:* o artista não preenche nada e as páginas ficam no mesmo padrão.
+- ~~A página do artista (foto, texto e links) é montada pela equipe, com o que ele manda na ficha.~~ (trocado em 30/12: ele mesmo preenche)
 
 ## 30/12/2026 (o artista vende em mãos, pelo QR code)
 

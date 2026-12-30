@@ -64,7 +64,7 @@ const StockLine: React.FC<{ project: MusicProject; stock?: Stock; onSaved: () =>
           max={5000}
           value={count}
           onChange={(e) => setCount(e.target.value)}
-          aria-label={`CDs de ${project.title} para vender`}
+          aria-label={`CDs de ${project.title} em estoque`}
           className="w-24 min-h-[48px] px-3 rounded-2xl bg-control text-ink text-center"
         />
         <button
@@ -183,6 +183,8 @@ export const SalesView: React.FC<SalesViewProps> = ({ projects, stock, onStockCh
     </li>
   );
 
+  const unsaved = projects.filter((p) => p.cd && !stock.some((s) => s.projectId === p.id));
+
   return (
     <div className="max-w-2xl mx-auto space-y-10">
       <div>
@@ -244,9 +246,15 @@ export const SalesView: React.FC<SalesViewProps> = ({ projects, stock, onStockCh
 
       <section aria-labelledby="sales-stock">
         <h2 id="sales-stock" className="text-lg font-bold text-ink">
-          CDs para vender
+          Estoque
         </h2>
-        <p className="text-sm text-muted">Só os que estão com a TN1. Salve mesmo com zero: é o que põe o preço na venda em mãos.</p>
+        <p className="text-sm text-muted">Quantos CDs estão com a TN1, para vender pelo app. Não conte os que já estão com os artistas.</p>
+        {/* The price the artist charges in person comes from here too */}
+        {unsaved.length > 0 && (
+          <p className="mt-2 text-sm text-ink">
+            Falta salvar: {unsaved.map((p) => p.title).join(', ')}. Se não tiver nenhum aqui, salve 0. Sem isso, o artista não consegue vender os dele em mãos.
+          </p>
+        )}
         <ul className="mt-1">
           {projects
             .filter((p) => p.cd)

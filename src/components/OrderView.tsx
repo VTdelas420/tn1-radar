@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { shownName } from '../data/artists';
 import { useAuth } from '../lib/auth';
 import { cancelOrder, informPaid, watchOrder } from '../lib/ordersStore';
 import { seller, whatsappLink } from '../lib/sales';
@@ -62,7 +63,7 @@ export const OrderView: React.FC<{ id: string; onBack: () => void }> = ({ id, on
             {statusText(order)}
           </h1>
           <p className="mt-1 text-muted">
-            {order.projectTitle}, de {order.artistName} · {formatBrl(order.priceBrl)}
+            {order.projectTitle}, de {shownName(order.artistName)} · {formatBrl(order.priceBrl)}
           </p>
 
           <div className="mt-6">

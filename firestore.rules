@@ -297,6 +297,34 @@ service cloud.firestore {
       }
     }
 
+    // ---- artistProfiles/{artist}: the artist's page (photo, name, city, bio, links), written by the artist. Public ----
+    function shortText(d, field, most) {
+      return !(field in d) || (d[field] is string && d[field].size() > 0 && d[field].size() <= most);
+    }
+    function profileLink(links, i) {
+      return links.size() <= i || (links[i] is string && links[i].size() <= 300 && links[i].matches('^https://.+'));
+    }
+    function validProfile(artist, d) {
+      return d.keys().hasOnly(['artistName', 'shownName', 'photo', 'from', 'bio', 'links', 'updatedAt'])
+        && d.artistName is string
+        && artistId(d.artistName) == artist
+        && d.updatedAt is number
+        && shortText(d, 'shownName', 60)
+        && shortText(d, 'from', 80)
+        && shortText(d, 'bio', 500)
+        // a small JPEG, as text
+        && shortText(d, 'photo', 300000)
+        && (!('photo' in d) || d.photo[0:23] == 'data:image/jpeg;base64,')
+        && (!('links' in d) || (d.links is list && d.links.size() <= 5
+          && profileLink(d.links, 0) && profileLink(d.links, 1) && profileLink(d.links, 2)
+          && profileLink(d.links, 3) && profileLink(d.links, 4)));
+    }
+    match /artistProfiles/{artist} {
+      allow read: if true;
+      allow create, update: if (leavesFor(artist) || isAdmin()) && validProfile(artist, request.resource.data);
+      allow delete: if leavesFor(artist) || isAdmin();
+    }
+
     // ---- saleRegions/{artist}: CDs sold in the app by region, only sums. The team adds them with each sale ----
     match /saleRegions/{artist} {
       allow read: if leavesFor(artist) || isAdmin();

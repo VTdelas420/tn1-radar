@@ -18,7 +18,7 @@ O que mandar para o Claude publicar um CD no app. Copie, preencha e mande junto 
 - [ ] **Preço** (o combinado é R$ 25: R$ 20 do artista e R$ 5 da TN1)
 - [ ] **Quantas cópias** foram feitas e quantas estão à venda
 - [ ] **Quantas cópias ficam com o artista**, para ele vender em mãos
-- [ ] **E-mail do Google do artista**, para liberar a venda em mãos (vai direto para a equipe, não para esta ficha)
+- [ ] **E-mail do Google do artista**, para liberar a Área do artista (vai direto para a equipe, não para esta ficha)
 - [ ] **Chave Pix do artista**, para a TN1 repassar a parte dele (fica com a equipe, não vai para o app nem para esta ficha)
 
 ## 3. Música e vídeo
@@ -34,6 +34,8 @@ O que mandar para o Claude publicar um CD no app. Copie, preencha e mande junto 
 - [ ] **Links:** Spotify, YouTube, Bandcamp e outros
 
 ## 5. Página do artista (uma vez só, vale para todos os discos)
+
+O próprio artista preenche no app, em Área do artista. Só mande por aqui se ele preferir.
 
 - [ ] **Foto:** quadrada, JPG, 800 × 800 ou maior, com o rosto no centro (ela aparece em um círculo)
 - [ ] **De onde é:** cidade ou região, e estado

@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { CalendarPlus, Disc3, MapPin, Menu, HandCoins, ReceiptText, ScanLine, Shield, Store, User, X } from 'lucide-react';
+import { CalendarPlus, MapPin, Menu, MicVocal, ReceiptText, ScanLine, Shield, Store, User, X } from 'lucide-react';
 import { useAuth } from '../lib/auth';
 import type { AppTab } from '../utils/routes';
 import { iconButton } from './PageBar';
@@ -22,10 +22,8 @@ interface TopNavProps {
   setActiveTab: (tab: AppTab) => void;
   /** The TN1 team gets the publishing items */
   isTeam: boolean;
-  /** Artists with a disc out sell their CDs in person */
-  canSell: boolean;
-  /** The same artists send things to who has their discs */
-  hasFans: boolean;
+  /** Artists with a disc out have their own area: page, notes, music on the map and sale in person */
+  hasArtistArea: boolean;
   /** Something an artist sent that this person has not seen: a dot on the profile */
   hasNews: boolean;
   onOpenNewEvent: () => void;
@@ -37,8 +35,7 @@ export const TopNav: React.FC<TopNavProps> = ({
   activeTab,
   setActiveTab,
   isTeam,
-  canSell,
-  hasFans,
+  hasArtistArea,
   hasNews,
   onOpenNewEvent,
   onOpenModeration,
@@ -59,8 +56,7 @@ export const TopNav: React.FC<TopNavProps> = ({
   }, [open]);
 
   const small: { label: string; Icon: typeof MapPin; run: () => void }[] = [
-    ...(canSell ? [{ label: 'Vender em mãos', Icon: HandCoins, run: () => setActiveTab('hand') }] : []),
-    ...(hasFans ? [{ label: 'Para quem tem o disco', Icon: Disc3, run: () => setActiveTab('fans') }] : []),
+    ...(hasArtistArea ? [{ label: 'Área do artista', Icon: MicVocal, run: () => setActiveTab('fans') }] : []),
     ...(isTeam
       ? [
           { label: 'Vendas', Icon: ReceiptText, run: () => setActiveTab('sales') },

@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { ChevronRight, ScanLine } from 'lucide-react';
+import { shownName } from '../data/artists';
 import type { MusicProject } from '../types/music';
 import type { OwnedCd } from '../lib/cdStore';
 import { placeDisc, usePlaceCovers } from '../lib/dropsStore';
@@ -77,7 +78,7 @@ export const UserProfileView: React.FC<UserProfileViewProps> = ({
           {missing.map(({ cd }) => (
             <li key={cd.projectId}>
               <p className="text-lg font-bold text-ink">{cd.projectTitle}</p>
-              <p className="text-[15px] text-muted">{cd.artistName} · página fora do ar neste momento</p>
+              <p className="text-[15px] text-muted">{shownName(cd.artistName)} · página fora do ar neste momento</p>
             </li>
           ))}
         </ul>
@@ -122,7 +123,7 @@ export const UserProfileView: React.FC<UserProfileViewProps> = ({
                   <img src={p.coverArt} alt="" className="w-14 h-14 rounded-xl object-cover bg-control shrink-0" />
                   <span className="flex-1 min-w-0">
                     <span className="block font-bold text-ink truncate group-hover:underline underline-offset-4">{p.title}</span>
-                    <span className="block text-[15px] text-muted truncate">{p.artistName}</span>
+                    <span className="block text-[15px] text-muted truncate">{shownName(p.artistName)}</span>
                   </span>
                   <ChevronRight className="w-5 h-5 text-muted shrink-0" />
                 </button>

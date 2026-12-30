@@ -74,11 +74,7 @@ export async function isCurrentUserAdmin(): Promise<boolean> {
   if (!isFirebaseEnabled) return false;
   const uid = await ensureSignedIn();
   if (!uid) return false;
-  try {
-    return (await getDoc(doc(db!, ADMINS, uid))).exists();
-  } catch {
-    return false;
-  }
+  return (await getDoc(doc(db!, ADMINS, uid))).exists();
 }
 
 export async function listReports(): Promise<ContentReport[]> {

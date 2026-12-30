@@ -1,7 +1,8 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { ArrowDown, ArrowUp, X } from 'lucide-react';
+import { ArrowDown, ArrowUp, ChevronRight, X } from 'lucide-react';
 import { OPEN_TEST } from '../config/phase';
 import { REGION_LOCATIONS, REGION_NAME, findRegionLocation, isInRegion } from '../config/region';
+import { shownName } from '../data/artists';
 import type { MusicFiles } from '../lib/dropsCloud';
 import { listSent, saveDrop, takeBack } from '../lib/dropsStore';
 import { listRegionSales } from '../lib/ordersStore';
@@ -10,6 +11,7 @@ import type { RegionSales } from '../utils/orders';
 import { shrinkPhoto } from '../utils/shrinkPhoto';
 import { songLength, songTitle, songType } from '../utils/songFile';
 import { ArtistFace } from './ArtistFace';
+import { ArtistProfileForm } from './ArtistProfileForm';
 import { PageBar } from './PageBar';
 import { PinDropMiniMap } from './PinDropMiniMap';
 
@@ -18,23 +20,32 @@ export interface FansArtist {
   city: string;
   state: string;
   discs: { id: string; title: string }[];
+  /** This account is the artist's; the team only helps with the profile */
+  mine: boolean;
 }
 
 interface ForFansViewProps {
-  /** The artist of this account; more than one only in the demo */
+  /** The artist of this account; all of them for the team */
   artists: FansArtist[];
+  /** Opens on this artist's profile, ready to change */
+  editing?: string;
+  /** To the artist's page, as everyone sees it */
+  onOpenPage: (name: string) => void;
+  onSellInPerson: () => void;
   onBack: () => void;
   /** Something came in or went out: the app reads it again */
   onChanged: () => void;
 }
 
 const KINDS = [
-  ['note', 'Recado', 'Aparece junto do disco, e pode levar um link, como o de um clipe novo. Um por vez: o novo troca o anterior.'],
+  ['profile', 'Perfil', 'Foto, nome, de onde você é, bio e links. Todo mundo vê.'],
+  ['note', 'Recado', 'Para quem tem o disco. Aparece junto dele, e pode levar um link, como o de um clipe novo. Um por vez: o novo troca o anterior.'],
   ['music', 'Música no mapa', 'Uma ou mais faixas que só abrem num lugar da cidade. A equipe ouve antes.'],
 ] as const;
 type Kind = (typeof KINDS)[number][0];
 
 const WHO_SEES = OPEN_TEST ? 'Na fase de teste, todo mundo que entra no app vê.' : 'Só quem tem um disco seu vê.';
+const choice = 'w-full min-h-[72px] px-5 py-3 rounded-2xl text-left';
 const MAX_SONG_MB = 12;
 const MAX_TOTAL_MB = 60;
 const COVER_SIDE = 900;
@@ -55,13 +66,13 @@ const describe = (d: ArtistDrop, artist: FansArtist): [title: string, line: stri
   return [d.text, `Recado em ${disc}`];
 };
 
-/** For the artist: a note or music in a place, for who has their discs; and where the CDs sold in the app went. */
-export const ForFansView: React.FC<ForFansViewProps> = ({ artists, onBack, onChanged }) => {
-  const [name, setName] = useState(artists[0].name);
-  const artist = artists.find((a) => a.name === name)!;
+/** The artist's area: their page, a note or music in a place for who has their discs, the sale in person, and where the CDs sold in the app went. */
+export const ForFansView: React.FC<ForFansViewProps> = ({ artists, editing, onOpenPage, onSellInPerson, onBack, onChanged }) => {
+  const [name, setName] = useState(editing ?? artists.find((a) => a.mine)?.name ?? artists[0].name);
+  const artist = artists.find((a) => a.name === name) ?? artists[0];
   const [sent, setSent] = useState<ArtistDrop[]>();
   const [regions, setRegions] = useState<RegionSales[]>([]);
-  const [kind, setKind] = useState<Kind | null>(null);
+  const [kind, setKind] = useState<Kind | null>(editing ? 'profile' : null);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
 
@@ -100,7 +111,13 @@ export const ForFansView: React.FC<ForFansViewProps> = ({ artists, onBack, onCha
   };
 
   const onSaved = async () => {
-    setMessage(kind === 'note' ? 'Pronto. O recado já está no disco.' : 'Enviado. Assim que a equipe aprovar, aparece no app.');
+    setMessage(
+      kind === 'profile'
+        ? 'Pronto. O perfil já está no ar.'
+        : kind === 'note'
+          ? 'Pronto. O recado já está no disco.'
+          : 'Enviado. Assim que a equipe aprovar, aparece no app.'
+    );
     setKind(null);
     window.scrollTo({ top: 0 });
     await load();
@@ -113,26 +130,36 @@ export const ForFansView: React.FC<ForFansViewProps> = ({ artists, onBack, onCha
       <div className="flex items-center gap-4">
         <ArtistFace name={name} className="w-14 h-14 text-2xl" />
         <div className="min-w-0">
-          <p className="text-lg font-bold text-ink truncate">{name}</p>
-          <p className="text-sm text-muted">Só você vê esta tela</p>
+          <h1 className="text-2xl leading-tight font-bold text-ink break-words">{shownName(name)}</h1>
+          <button onClick={() => onOpenPage(name)} className="min-h-[44px] text-muted hover:text-ink underline decoration-line underline-offset-4">
+            Ver a página
+          </button>
         </div>
       </div>
-      <h1 className="mt-6 text-3xl font-bold text-ink">Para quem tem seu disco</h1>
-      <p className="mt-1 text-muted">{WHO_SEES}</p>
 
       {artists.length > 1 && (
         <label className={`${label} mt-6`}>
           Artista
-          <select value={name} onChange={(e) => setName(e.target.value)} className={field}>
+          <select
+            value={name}
+            onChange={(e) => {
+              setName(e.target.value);
+              setKind(null);
+              setMessage(null);
+            }}
+            className={field}
+          >
             {artists.map((a) => (
-              <option key={a.name}>{a.name}</option>
+              <option key={a.name} value={a.name}>
+                {shownName(a.name)}
+              </option>
             ))}
           </select>
         </label>
       )}
 
-      <div role="group" aria-label="O que mandar" className="mt-5 space-y-2">
-        {KINDS.map(([id, title, about]) => (
+      <div role="group" aria-label="O que você quer fazer" className="mt-5 space-y-2">
+        {KINDS.filter(([id]) => artist.mine || id === 'profile').map(([id, title, about]) => (
           <button
             key={id}
             aria-pressed={kind === id}
@@ -140,12 +167,19 @@ export const ForFansView: React.FC<ForFansViewProps> = ({ artists, onBack, onCha
               setKind(kind === id ? null : id);
               setMessage(null);
             }}
-            className={`w-full min-h-[72px] px-5 py-3 rounded-2xl text-left ${kind === id ? 'bg-control-hover ring-2 ring-athos-400' : 'bg-control'}`}
+            className={`${choice} ${kind === id ? 'bg-control-hover ring-2 ring-athos-400' : 'bg-control'}`}
           >
             <span className="block font-bold text-ink">{title}</span>
             <span className="block text-sm text-muted">{about}</span>
           </button>
         ))}
+        <button onClick={onSellInPerson} className={`${choice} bg-control flex items-center gap-4`}>
+          <span className="flex-1">
+            <span className="block font-bold text-ink">Vender em mãos</span>
+            <span className="block text-sm text-muted">Escaneie o CD, mostre o Pix e entregue.</span>
+          </span>
+          <ChevronRight aria-hidden="true" className="w-5 h-5 text-muted shrink-0" />
+        </button>
       </div>
       {message && (
         <p role="status" className="mt-4 p-4 rounded-2xl bg-panel text-ink">
@@ -153,13 +187,16 @@ export const ForFansView: React.FC<ForFansViewProps> = ({ artists, onBack, onCha
         </p>
       )}
 
-      {kind === 'music' ? (
+      {(kind === 'note' || kind === 'music') && <p className="mt-6 text-muted">{WHO_SEES}</p>}
+      {kind === 'profile' ? (
+        <ArtistProfileForm key={name} artistName={name} onSaved={() => void onSaved()} />
+      ) : kind === 'music' ? (
         <MusicForm key={name} artist={artist} onSaved={onSaved} />
       ) : (
         kind && <NoteForm key={name} artist={artist} onSaved={onSaved} />
       )}
 
-      {sent && sent.length > 0 && (
+      {artist.mine && sent && sent.length > 0 && (
         <section aria-labelledby="sent-title" className="mt-10">
           <h2 id="sent-title" className="text-lg font-bold text-ink">
             O que você já mandou
@@ -190,7 +227,7 @@ export const ForFansView: React.FC<ForFansViewProps> = ({ artists, onBack, onCha
       {regions.length > 0 && (
         <section aria-labelledby="regions-title" className="mt-10">
           <h2 id="regions-title" className="text-lg font-bold text-ink">
-            Para onde foram seus CDs
+            Para onde foram os CDs
           </h2>
           <p className="text-sm text-muted">Só as compras pelo app. As vendas em mãos não entram.</p>
           <ul className="mt-1">

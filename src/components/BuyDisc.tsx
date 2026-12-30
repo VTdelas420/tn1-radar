@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import type { OwnedCd } from '../lib/cdStore';
 import type { MusicProject } from '../types/music';
-import { artistInfo } from '../data/artists';
+import { artistInfo, shownName } from '../data/artists';
 import { musicPromise } from '../types/artistDrops';
 import { discFacts } from '../utils/discFacts';
 import { listenLink } from '../utils/listen';
@@ -35,7 +35,7 @@ export const BuyDisc: React.FC<BuyDiscProps> = ({ project, ownedCd, stock, hasMu
         <div className="min-w-0" aria-live="polite">
           <h2 className="text-3xl md:text-4xl leading-tight font-bold text-ink break-words">{project.title}</h2>
           <button onClick={onOpenArtist} className="min-h-[44px] -mt-1 text-lg text-muted hover:text-ink">
-            {project.artistName}
+            {shownName(project.artistName)}
           </button>
         </div>
         {forSale && <p className="shrink-0 pt-1.5 text-2xl font-bold text-ink">{formatBrl(stock?.priceBrl ?? project.priceBrl)}</p>}
@@ -64,7 +64,7 @@ export const BuyDisc: React.FC<BuyDiscProps> = ({ project, ownedCd, stock, hasMu
 
       {hasMusic && (
         <p className="mt-4 text-ink leading-relaxed">
-          {musicPromise(project.artistName, artistInfo(project.artistName)?.article, ownedCd !== undefined)}
+          {musicPromise(shownName(project.artistName), artistInfo(project.artistName)?.article, ownedCd !== undefined)}
         </p>
       )}
 

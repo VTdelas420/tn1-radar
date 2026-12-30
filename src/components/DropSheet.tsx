@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { ArrowUpRight, X } from 'lucide-react';
+import { shownName } from '../data/artists';
 import { decideDrop, usePlaceCovers } from '../lib/dropsStore';
 import { isFirebaseEnabled } from '../lib/firebase';
 import { reportContent } from '../lib/persistence';
@@ -72,7 +73,7 @@ export const DropSheet: React.FC<DropSheetProps> = ({ drop, redeemed, isTeam, ca
             <h2 id="drop-title" className="text-2xl font-bold leading-tight text-ink break-words">
               {drop.title}
             </h2>
-            <p className="mt-1 text-ink truncate">{drop.artistName}</p>
+            <p className="mt-1 text-ink truncate">{shownName(drop.artistName)}</p>
             <p className="text-[15px] text-muted truncate">
               {songCount(drop.songs.length)} em {drop.city}
             </p>

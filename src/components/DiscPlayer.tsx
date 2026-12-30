@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Pause, Play } from 'lucide-react';
+import { shownName } from '../data/artists';
 import type { MusicProject, Track } from '../types/music';
 import { prepareSong, useSong } from '../lib/songs';
 import { formatDuration } from '../utils/duration';
@@ -110,7 +111,7 @@ export const DiscPlayer: React.FC<DiscPlayerProps> = ({ project, tracks, held, p
     const session = navigator.mediaSession;
     session.metadata = new MediaMetadata({
       title: track.title,
-      artist: project.artistName,
+      artist: shownName(project.artistName),
       album: project.title,
       artwork: [{ src: new URL(project.coverArt, location.href).href }],
     });

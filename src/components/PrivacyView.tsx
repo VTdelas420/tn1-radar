@@ -35,7 +35,7 @@ export const PrivacyView: React.FC<{ onBack: () => void }> = ({ onBack }) => (
         'O Pix é feito no aplicativo do seu banco. Não recebemos senha nem dados da sua conta por aqui, mas o nome de quem pagou aparece no nosso extrato.',
       ],
       ['Quando você compra em mãos', 'Na compra direto com o artista não pedimos nenhum dado seu. Fica só o registro da venda, com o disco, a cópia, a data e o valor.'],
-      ['Se você é artista da TN1', 'Guardamos o e-mail do Google que a equipe liberou e as vendas em mãos que você fez. Só a equipe e você veem.', 'Guardamos também o que você manda: recados e as músicas com a capa e o lugar. Quem tem um disco seu vê, e a equipe também. Você tira quando quiser, mas a música que alguém já resgatou continua com essa pessoa.'],
+      ['Se você é artista da TN1', 'O que você põe no perfil é público: foto, nome, de onde você é, bio e links. Você muda ou apaga quando quiser, e a equipe também pode corrigir.', 'Guardamos o e-mail do Google que a equipe liberou e as vendas em mãos que você fez. Só a equipe e você veem.', 'Guardamos também o que você manda: recados e as músicas com a capa e o lugar. Quem tem um disco seu vê, e a equipe também. Você tira quando quiser, mas a música que alguém já resgatou continua com essa pessoa.'],
       ['Quando você denuncia', 'Guardamos o que você escreveu e o código da sua conta, para a equipe avaliar.'],
       [
         'Câmera',
@@ -51,7 +51,7 @@ export const PrivacyView: React.FC<{ onBack: () => void }> = ({ onBack }) => (
         'Por quanto tempo',
         'Os dados ficam enquanto você tiver a conta. Para apagar, abra Meus discos e toque em Apagar minha conta.',
         'Ao apagar, seu login, sua lista de discos, as músicas que você resgatou, seu nome, seu WhatsApp e o lugar da entrega somem. Da compra ficam só o disco, a cidade, a data, o valor e um código, porque precisamos prestar contas das vendas. Com um pedido pago e ainda não entregue, a conta só pode ser apagada depois da entrega.',
-        'Se você é artista, tudo o que mandou some junto com a conta, até as músicas que já resgataram.',
+        'Se você é artista, seu perfil e tudo o que mandou somem junto com a conta, até as músicas que já resgataram.',
       ],
       [
         'Seus direitos',

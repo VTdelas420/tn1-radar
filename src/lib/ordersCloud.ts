@@ -17,6 +17,7 @@ import {
 } from 'firebase/firestore';
 import { MAX_ORDERS_PER_DISC, buildHandSale, buildOrder, isClosed, isHandSale, orderId, regionSales, type Order, type OrderForm, type RegionSales, type SoldCopy, type Stock } from '../utils/orders';
 import { artistId } from '../types/artistDrops';
+import { cloudDeleteProfile } from './artistProfilesCloud';
 import type { CdCopyCode } from './cdStore';
 import { cloudDeleteDrop, cloudListDrops } from './dropsCloud';
 
@@ -161,7 +162,7 @@ export async function cloudMarkArtistPaid(db: Firestore, orders: Order[]): Promi
 /**
  * Deletes what an account keeps. Closed orders lose the name, the phone and the place, and stay
  * only as a sale. Refused while a CD is paid for and not delivered. An artist also takes along
- * everything they sent.
+ * everything they sent and their profile.
  */
 export async function cloudDeleteAccountData(db: Firestore, uid: string, artist?: { email: string; name: string }): Promise<'ok' | 'open-order'> {
   const orders = await cloudListMyOrders(db, uid);
@@ -170,7 +171,10 @@ export async function cloudDeleteAccountData(db: Firestore, uid: string, artist?
     if (!isClosed(o.status)) await cloudCancelOrder(db, o);
     await updateDoc(orderRef(db, o.id), { buyerName: '', phone: '', place: '' });
   }
-  if (artist) for (const drop of await cloudListDrops(db, artist.name, true)) await cloudDeleteDrop(db, drop);
+  if (artist) {
+    for (const drop of await cloudListDrops(db, artist.name, true)) await cloudDeleteDrop(db, drop);
+    await cloudDeleteProfile(db, artist.name);
+  }
   const kept = await Promise.all(['discs', 'discArtists', 'redeemed'].map((name) => getDocs(collection(db, 'users', uid, name))));
   const profile = await getDoc(doc(db, 'users', uid));
   const write = writeBatch(db);

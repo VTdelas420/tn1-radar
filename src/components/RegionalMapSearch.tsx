@@ -1,8 +1,9 @@
 import React, { useState, useMemo, useEffect, useRef, useCallback } from 'react';
+import { useArtistProfiles } from '../lib/artistProfiles';
 import { MusicProject } from '../types/music';
 import { eventSchedule, isEventHappening, isEventVisible, type CityEvent } from '../types/events';
 import { songCount, type PlaceMusic } from '../types/artistDrops';
-import { artistInfo } from '../data/artists';
+import { artistInfo, shownName } from '../data/artists';
 import { ArtistFace } from './ArtistFace';
 import { CalendarDays, ChevronRight, Disc3, LocateFixed, MapPin, Minus, Plus, Search, User as UserIcon, X } from 'lucide-react';
 import L from 'leaflet';
@@ -152,6 +153,7 @@ export const RegionalMapSearch: React.FC<RegionalMapSearchProps> = ({
   onClearFocusedEvent,
 }) => {
   // Search results list under the search box (artists, releases, events, places)
+  const profiles = useArtistProfiles();
   const [searchOpen, setSearchOpen] = useState(false);
   const [searchIndex, setSearchIndex] = useState(0);
   const [activePinEvent, setActivePinEvent] = useState<CityEvent | null>(null);
@@ -213,7 +215,7 @@ export const RegionalMapSearch: React.FC<RegionalMapSearchProps> = ({
       events: events.filter((ev) => isEventVisible(ev, now)),
       places,
     });
-  }, [searchQuery, projects, events]);
+  }, [searchQuery, projects, events, profiles]);
 
   useEffect(() => setSearchIndex(0), [searchQuery]);
 
@@ -937,7 +939,7 @@ export const RegionalMapSearch: React.FC<RegionalMapSearchProps> = ({
       const marker = L.marker([pos.lat, pos.lng], {
         icon: customIcon,
         zIndexOffset: isSelected ? 1000 : 500,
-        title: `${proj.artistName}, ${proj.city}`,
+        title: `${shownName(proj.artistName)}, ${proj.city}`,
         keyboard: true,
       });
 
@@ -995,7 +997,7 @@ export const RegionalMapSearch: React.FC<RegionalMapSearchProps> = ({
       const body = `<div class="absolute inset-2 rounded-full overflow-hidden border-2 bg-athos-600 text-white text-sm font-bold flex items-center justify-center ${
         isSelected ? 'border-white' : 'border-athos-300'
       }" style="box-shadow: 0 0 ${isSelected ? 18 : 10}px rgba(107,141,245,0.8)">${
-        photo ? `<img src="${esc(photo)}" alt="" class="w-full h-full object-cover" />` : esc(pin.artistName.trim().charAt(0).toUpperCase())
+        photo ? `<img src="${esc(photo)}" alt="" class="w-full h-full object-cover" />` : esc(shownName(pin.artistName).charAt(0).toUpperCase())
       }</div>`;
       const html = `
         <div class="relative" style="width: 44px; height: 44px;">
@@ -1012,7 +1014,7 @@ export const RegionalMapSearch: React.FC<RegionalMapSearchProps> = ({
       const marker = L.marker(point, {
         icon: L.divIcon({ html, className: 'custom-substream-pin', iconSize: [44, 44], iconAnchor: [22, 22] }),
         zIndexOffset: isSelected ? 1000 : 475,
-        title: `Música de ${pin.artistName}`,
+        title: `Música de ${shownName(pin.artistName)}`,
         keyboard: true,
       });
       marker.on('click', (e) => {
@@ -1024,7 +1026,7 @@ export const RegionalMapSearch: React.FC<RegionalMapSearchProps> = ({
       });
       marker.addTo(group);
     });
-  }, [pinProjects, densityGroups, currentSpreadMap, activePinProject, currentZoom, flyToProjectPin, filteredEvents, activePinEvent, flyToEventPin, extraPins, activePinExtra]);
+  }, [pinProjects, densityGroups, currentSpreadMap, activePinProject, currentZoom, flyToProjectPin, filteredEvents, activePinEvent, flyToEventPin, extraPins, activePinExtra, profiles]);
 
   const moved = Math.abs(currentZoom - DEFAULT_ZOOM) > 1;
   const control = 'w-11 h-11 flex items-center justify-center rounded-2xl bg-panel hover:bg-control-hover text-ink';
@@ -1040,7 +1042,7 @@ export const RegionalMapSearch: React.FC<RegionalMapSearchProps> = ({
     ? {
         image: activePinProject.coverArt,
         title: activePinProject.title,
-        line: activePinProject.artistName,
+        line: shownName(activePinProject.artistName),
         place: `${activePinProject.city}, ${activePinProject.state}`,
         open: () => onSelectProject(activePinProject),
         close: () => setActivePinProject(null),
@@ -1058,7 +1060,7 @@ export const RegionalMapSearch: React.FC<RegionalMapSearchProps> = ({
         ? {
             face: <ArtistFace name={activePinExtra.artistName} className="w-16 h-16 text-2xl" />,
             title: activePinExtra.title,
-            line: `${songCount(activePinExtra.songs.length)} de ${activePinExtra.artistName}`,
+            line: `${songCount(activePinExtra.songs.length)} de ${shownName(activePinExtra.artistName)}`,
             place: `${activePinExtra.city}, ${activePinExtra.state}`,
             open: () => onOpenMusic(activePinExtra),
             close: () => setActivePinExtra(null),
