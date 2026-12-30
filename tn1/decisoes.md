@@ -2,6 +2,12 @@
 
 Registro das decisões tomadas, com o motivo. A mais recente fica em cima.
 
+## 30/12/2026 (o app no celular e nas lojas)
+
+- **Primeiro, o site instalável:** "Instalar o app", no fim de Meus discos, põe o ícone da TN1 no celular. *Motivo:* é grátis e não depende de loja.
+- **Recomendação, ainda não decidida:** depois das vendas prontas, Play Store (US$ 25, uma vez; conta pessoal pede 12 pessoas testando por 14 dias) e, por último, App Store (US$ 99 por ano).
+- **Cuidado na App Store:** a regra 3.1.1 proíbe liberar conteúdo com código ou QR code; há exceções para música já comprada (3.1.3) e produto físico (3.1.4), e quem decide é a Apple. Também pede outra opção de login além do Google (4.8) e não aceita um site só embrulhado (4.2).
+
 ## 30/12/2026 (a Área do artista)
 
 - **O artista preenche o próprio perfil:** foto, nome, de onde é, bio e até 5 links. Sai na hora, e a equipe pode corrigir. *Motivo:* pedido do usuário, ao dar o acesso aos artistas. Troca "a página do artista é montada pela equipe" (abaixo).

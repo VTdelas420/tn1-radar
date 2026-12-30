@@ -83,7 +83,7 @@ React 19, TypeScript, Vite, Tailwind 4, Leaflet + MapLibre, Firebase. Não há s
 | O que o artista manda | `ForFansView.tsx` (a Área do artista: perfil em `ArtistProfileForm.tsx` e `src/lib/artistProfiles.ts`, recado, música no mapa, venda em mãos, regiões), `SentByArtists.tsx` (aprovação, em Vendas), `DropSheet.tsx` (resgatar no lugar), `DiscCases.tsx` (recado no disco), `src/types/artistDrops.ts`, `src/lib/dropsStore.ts` (navegador), `dropsCloud.ts` (banco), `seenDrops.ts` (o sinal de novo); testes em `scripts/test-artist-map.ts` |
 | Links (Spotify, YouTube…) | `src/utils/listen.ts`; no disco, `listenUrl` e `links` |
 | Meus discos e códigos da equipe | `UserProfileView.tsx`; o disco da frente em `DiscCases.tsx`, com Faixas e Informações (`DiscProject.tsx`, onde ficam os créditos), as caixinhas em `CaseStage.tsx`, a cena 3D (Three.js, carregada à parte) em `src/lib/caseScene.ts`, o CD que desliza de uma página para a outra em `caseFlight.ts` e `useCases.ts`, a luz que sai do logo do topo em `src/lib/logoLight.ts` e o fim de `src/index.css` |
-| Contas e moderação | `src/lib/auth.tsx`, `AccountModals.tsx`, `ModerationPanel.tsx` |
+| Contas e moderação | `src/lib/auth.tsx`, `AccountModals.tsx`, `ModerationPanel.tsx`; instalar no celular: `src/lib/install.ts`, `public/manifest.webmanifest`, `public/icones/` (sem service worker, de propósito: o site abre sempre na versão nova) |
 | Ler e gravar no banco | `src/lib/persistence.ts`, `src/lib/firebase.ts`, `firestore.rules` (não usar o Storage: é pago) |
 | Sem banco (navegador) | `src/lib/cdStore.ts`, `ordersStore.ts` |
 | Discos do coletivo | `src/data/tn1Discs.ts` (não há dados de exemplo) |

@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { useAuth } from '../lib/auth';
+import { askInstall, useInstall } from '../lib/install';
 
 const quiet = 'min-h-[44px] text-muted hover:text-ink underline decoration-line underline-offset-4';
 
@@ -8,9 +9,11 @@ interface AccountPanelProps {
   onOpenTerms: () => void;
 }
 
-/** Who is signed in, signing out, the legal pages and deleting the account. */
+/** Who is signed in, signing out, the app on the home screen, the legal pages and deleting the account. */
 export const AccountPanel: React.FC<AccountPanelProps> = ({ onOpenPrivacy, onOpenTerms }) => {
   const { user, sellsFor, signOut, deleteAccount } = useAuth();
+  const install = useInstall();
+  const [showsHow, setShowsHow] = useState(false);
   const [asking, setAsking] = useState(false);
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
@@ -40,6 +43,15 @@ export const AccountPanel: React.FC<AccountPanelProps> = ({ onOpenPrivacy, onOpe
         </p>
       )}
       <div className="flex flex-wrap gap-x-6">
+        {install && (
+          <button
+            onClick={() => (install === 'ask' ? void askInstall() : setShowsHow(!showsHow))}
+            aria-expanded={install === 'by-hand' ? showsHow : undefined}
+            className={quiet}
+          >
+            Instalar o app
+          </button>
+        )}
         <button onClick={onOpenPrivacy} className={quiet}>
           Privacidade
         </button>
@@ -52,6 +64,12 @@ export const AccountPanel: React.FC<AccountPanelProps> = ({ onOpenPrivacy, onOpe
           </button>
         )}
       </div>
+      {install === 'by-hand' && showsHow && (
+        <p className="mt-3 p-5 rounded-3xl bg-panel text-base text-ink">
+          No Safari, toque em Compartilhar e depois em Adicionar à Tela de Início. O ícone da TN1 aparece junto dos seus aplicativos. Na primeira vez, entre de novo
+          com a sua conta.
+        </p>
+      )}
       {user && asking && (
         <div className="mt-3 p-5 rounded-3xl bg-panel text-base">
           <p className="text-ink">
