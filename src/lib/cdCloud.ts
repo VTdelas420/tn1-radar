@@ -11,6 +11,7 @@ import {
   type Firestore,
 } from 'firebase/firestore';
 import type { MusicProject } from '../types/music';
+import { artistId } from '../types/artistDrops';
 import { generateUniqueCodes, isLocked } from '../utils/cdCodes';
 import type { CdCopyCode, OwnedCd, RedeemResult } from './cdStore';
 
@@ -24,6 +25,9 @@ type StoredCode = CdCopyCode & { redeemedBy?: string };
 
 const codeRef = (db: Firestore, code: string) => doc(db, 'cdCodes', code);
 const discRef = (db: Firestore, uid: string, projectId: string) => doc(db, 'users', uid, 'discs', projectId);
+/** Says the account has a disc by this artist: it opens what they leave on the map (firestore.rules) */
+export const discArtistRef = (db: Firestore, uid: string, artistName: string) =>
+  doc(db, 'users', uid, 'discArtists', artistId(artistName));
 /** Firestore takes up to 500 writes at a time */
 const CHUNK = 450;
 const chunks = <T>(list: T[]): T[][] =>
@@ -99,6 +103,7 @@ export async function cloudRedeem(db: Firestore, uid: string, code: string): Pro
     const owned: OwnedCd = { projectId, projectTitle, artistName, code, batch, copy, of, redeemedAt: Date.now() };
     tx.update(codeRef(db, code), { redeemedAt: owned.redeemedAt, redeemedBy: uid });
     tx.set(discRef(db, uid, projectId), owned);
+    tx.set(discArtistRef(db, uid, artistName), { artistName, code });
     return { ok: true, owned };
   });
 }
@@ -109,6 +114,8 @@ export async function cloudUndoRedeem(db: Firestore, code: string): Promise<void
     const found = (await tx.get(codeRef(db, code))).data() as StoredCode | undefined;
     if (!found?.redeemedBy) return;
     tx.delete(discRef(db, found.redeemedBy, found.projectId));
+    // Another disc by the same artist brings the mark back when the map opens (dropsCloud.ts)
+    tx.delete(discArtistRef(db, found.redeemedBy, found.artistName));
     tx.update(codeRef(db, code), { redeemedAt: deleteField(), redeemedBy: deleteField() });
   });
 }

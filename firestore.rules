@@ -80,6 +80,47 @@ service cloud.firestore {
       allow delete: if isAdmin() || (signedIn() && request.auth.uid == uid);
     }
 
+    // The app's test phase: everyone sees what the artists send, without a disc. The same as
+    // OPEN_TEST in src/config/phase.ts (a test checks it): turn both off before the first sale.
+    function openTest() {
+      return true;
+    }
+
+    // ---- the artists whose discs an account has: this opens what they send ----
+    // Rules cannot search the discs of an account, so redeeming a CD also writes this mark.
+    // It needs a code this account redeemed, of that artist; older accounts write it later.
+    function artistId(name) {
+      return name.replace('/', '-');
+    }
+    function hasDiscBy(artist) {
+      return openTest()
+        || (signedIn() && exists(/databases/$(database)/documents/users/$(request.auth.uid)/discArtists/$(artist)));
+    }
+    match /users/{uid}/discArtists/{artist} {
+      allow read: if signedIn() && (request.auth.uid == uid || isAdmin());
+      allow create, update: if signedIn() && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['artistName', 'code'])
+        && request.resource.data.artistName is string
+        && artistId(request.resource.data.artistName) == artist
+        && request.resource.data.code is string
+        && getAfter(codePath(request.resource.data.code)).data.redeemedBy == uid
+        && getAfter(codePath(request.resource.data.code)).data.artistName == request.resource.data.artistName;
+      allow delete: if isAdmin() || (signedIn() && request.auth.uid == uid);
+    }
+    // Music left in a place that this person went to and got. Where the person was is never kept.
+    // It stays theirs after the artist takes it off the map.
+    match /users/{uid}/redeemed/{dropId} {
+      allow read, delete: if signedIn() && request.auth.uid == uid;
+      allow create, update: if signedIn() && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['dropId', 'artistName', 'redeemedAt'])
+        && request.resource.data.dropId == dropId
+        && request.resource.data.artistName is string
+        && request.resource.data.redeemedAt is number
+        && hasDiscBy(artistId(request.resource.data.artistName))
+        && get(dropPath(artistId(request.resource.data.artistName), dropId)).data.kind == 'music'
+        && get(dropPath(artistId(request.resource.data.artistName), dropId)).data.status == 'live';
+    }
+
     // The team hands a copy to the artist, takes it back, or undoes its sale
     function teamMovesCopy() {
       let changed = request.resource.data.diff(resource.data).affectedKeys();
@@ -184,6 +225,92 @@ service cloud.firestore {
       allow delete: if isAdmin() || verifiedEmail() == email;
     }
 
+    // ---- artistMap/{artist}: what each artist sends, only for who has a disc by them ----
+    // The document itself is public and says only that there is music in the city, never what or where.
+    function leavesFor(artist) {
+      let link = /databases/$(database)/documents/sellers/$(verifiedEmail());
+      return verifiedEmail() != '' && exists(link) && artistId(get(link).data.artistName) == artist;
+    }
+    function dropPath(artist, id) {
+      return /databases/$(database)/documents/artistMap/$(artist)/drops/$(id);
+    }
+    function gotInPlace(id) {
+      return signedIn() && exists(/databases/$(database)/documents/users/$(request.auth.uid)/redeemed/$(id));
+    }
+    // A note goes out at once; clips and music wait for the team
+    function validDrop(artist, id, d) {
+      return d.id == id
+        && artistId(d.artistName) == artist
+        && d.createdAt is number
+        && ((d.kind == 'note' && d.status == 'live'
+            && d.keys().hasOnly(['id', 'artistName', 'kind', 'createdAt', 'status', 'projectId', 'text'])
+            && d.projectId is string && d.projectId.size() <= 200
+            && d.text is string && d.text.size() > 0 && d.text.size() <= 500)
+          || (d.kind == 'clip' && d.status == 'waiting'
+            && d.keys().hasOnly(['id', 'artistName', 'kind', 'createdAt', 'status', 'projectId', 'title', 'youtubeId'])
+            && d.projectId is string && d.projectId.size() <= 200
+            && d.title is string && d.title.size() > 0 && d.title.size() <= 120
+            && d.youtubeId.matches('^[A-Za-z0-9_-]{11}$'))
+          || (d.kind == 'music' && d.status == 'waiting'
+            && d.keys().hasOnly(['id', 'artistName', 'kind', 'createdAt', 'status', 'title', 'text', 'songs', 'city', 'state', 'coordinates'])
+            && d.title is string && d.title.size() > 0 && d.title.size() <= 120
+            && (!('text' in d) || (d.text is string && d.text.size() <= 1000))
+            && d.songs is list && d.songs.size() >= 1 && d.songs.size() <= 12
+            && d.city is string && d.city.size() > 0 && d.city.size() <= 120
+            && d.coordinates.keys().hasOnly(['lat', 'lng'])
+            && inRegion(d)));
+    }
+    function onlyStatus() {
+      return request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status']);
+    }
+    match /artistMap/{artist} {
+      allow read: if true;
+      allow create, update: if (leavesFor(artist) || isAdmin())
+        && request.resource.data.keys().hasOnly(['artistName', 'hasMusic'])
+        && artistId(request.resource.data.artistName) == artist
+        && request.resource.data.hasMusic is bool;
+
+      match /drops/{id} {
+        // The query of who has the disc must ask only for what is live
+        allow read: if leavesFor(artist) || isAdmin()
+          || (resource.data.status == 'live' && hasDiscBy(artist))
+          || (resource.data.status in ['live', 'off'] && gotInPlace(id));
+        allow create: if leavesFor(artist) && validDrop(artist, id, request.resource.data);
+        // The team says yes or no; the artist only takes music off the map. Nobody rewrites what went out.
+        allow update: if onlyStatus()
+          && ((isAdmin() && request.resource.data.status == 'hidden')
+            || (isAdmin() && request.resource.data.status == 'live' && resource.data.status in ['waiting', 'hidden'])
+            || (leavesFor(artist) && resource.data.kind == 'music'
+              && resource.data.status == 'live' && request.resource.data.status == 'off'));
+        allow delete: if leavesFor(artist);
+
+        // The cover ("cover") and the songs in pieces ("<song>-<piece>"), like the songs of the discs.
+        // The songs only open to who got them in the place.
+        match /parts/{part} {
+          allow get: if leavesFor(artist) || isAdmin()
+            || (part == 'cover' && hasDiscBy(artist) && get(dropPath(artist, id)).data.status == 'live')
+            || (gotInPlace(id) && get(dropPath(artist, id)).data.status in ['live', 'off']);
+          // Nothing is swapped after the team listened to it
+          allow create, update: if leavesFor(artist)
+            && !exists(dropPath(artist, id))
+            && part.matches('^(cover|1?[0-9]-1?[0-9])$')
+            && request.resource.data.keys().hasOnly(['data'])
+            && request.resource.data.data is bytes;
+          allow delete: if leavesFor(artist);
+        }
+      }
+    }
+
+    // ---- saleRegions/{artist}: CDs sold in the app by region, only sums. The team adds them with each sale ----
+    match /saleRegions/{artist} {
+      allow read: if leavesFor(artist) || isAdmin();
+      allow create, update: if isAdmin()
+        && request.resource.data.keys().hasOnly(['artistName', 'regions'])
+        && artistId(request.resource.data.artistName) == artist
+        && request.resource.data.regions is map;
+      allow delete: if false;
+    }
+
     // ---- orders/{disc}_{account}_{n}: one CD bought ----
     // The price comes from the stock, never from the buyer. A new order of the same disc only
     // enters once the one before is out of "waiting". Only the team says the money arrived.
@@ -200,7 +327,7 @@ service cloud.firestore {
     }
     function validOrder(id, d) {
       return d.keys().hasOnly(['id', 'n', 'number', 'buyerUid', 'projectId', 'projectTitle', 'artistName',
-          'priceBrl', 'artistBrl', 'tn1Brl', 'buyerName', 'phone', 'delivery', 'place', 'status', 'createdAt'])
+          'priceBrl', 'artistBrl', 'tn1Brl', 'buyerName', 'phone', 'delivery', 'region', 'place', 'status', 'createdAt'])
         && d.id == id
         && d.buyerUid == request.auth.uid
         && d.projectId is string
@@ -209,7 +336,8 @@ service cloud.firestore {
         && d.number.matches('^[2-9A-HJKMNP-Z]{8}$')
         && d.buyerName is string && d.buyerName.size() >= 2 && d.buyerName.size() <= 80
         && d.phone.matches('^[1-9][0-9]{9,10}$')
-        && d.delivery in ['retirada', 'uber']
+        && d.delivery == 'uber'
+        && d.region is string && d.region.size() >= 2 && d.region.size() <= 80
         && d.place is string && d.place.size() >= 2 && d.place.size() <= 120
         && d.status == 'waiting'
         && d.createdAt is number;
@@ -305,7 +433,7 @@ service cloud.firestore {
         && request.resource.data.keys().hasOnly(
           ['targetType', 'targetId', 'targetTitle', 'reason', 'reporterUid', 'createdAt'])
         && request.resource.data.reporterUid == request.auth.uid
-        && request.resource.data.targetType in ['project', 'event']
+        && request.resource.data.targetType in ['project', 'event', 'drop']
         && request.resource.data.targetId is string
         && request.resource.data.targetId.size() <= 200
         && request.resource.data.targetTitle is string

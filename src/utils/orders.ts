@@ -27,6 +27,8 @@ export interface Order {
   /** With area code, only digits */
   phone: string;
   delivery: DeliveryId | 'maos';
+  /** "Ceilândia, DF": also counted, without the person, for the artist to know where the CDs go. Not asked in person. */
+  region?: string;
   place: string;
   status: OrderStatus;
   createdAt: number;
@@ -53,7 +55,7 @@ export interface Stock {
 }
 
 /** What the person fills in */
-export type OrderForm = Pick<Order, 'buyerName' | 'phone' | 'place'> & { delivery: DeliveryId };
+export type OrderForm = Pick<Order, 'buyerName' | 'phone' | 'place'> & { delivery: DeliveryId; region: string };
 
 /** Orders of the same disc by the same account, at most */
 export const MAX_ORDERS_PER_DISC = 9;
@@ -162,12 +164,25 @@ export function cleanPhone(text: string): string | null {
 export const formatPhone = (digits: string): string => digits.replace(/^(\d{2})(\d{4,5})(\d{4})$/, '($1) $2-$3');
 
 /** What is wrong with the form, or null. */
-export function formError({ buyerName, phone, place }: OrderForm): string | null {
+export function formError({ buyerName, phone, region, place }: OrderForm): string | null {
   if (buyerName.trim().length < 2) return 'Escreva seu nome.';
   if (!cleanPhone(phone)) return 'Confira o WhatsApp, com o DDD.';
+  if (!region) return 'Escolha sua cidade.';
   if (place.trim().length < 2) return 'Diga onde fica bom para você receber.';
   return null;
 }
+
+export interface RegionSales {
+  region: string;
+  count: number;
+}
+
+/** Where the CDs went, most first: only for the artist, to choose where to play. */
+export const regionSales = (counts: Record<string, number>): RegionSales[] =>
+  Object.entries(counts)
+    .map(([region, count]) => ({ region, count }))
+    .filter((r) => r.count > 0)
+    .sort((a, b) => b.count - a.count || a.region.localeCompare(b.region));
 
 /** Artists' parts still to pass on: only of CDs already handed over. */
 export function artistPayouts(orders: Order[]): { artistName: string; totalBrl: number; orders: Order[] }[] {

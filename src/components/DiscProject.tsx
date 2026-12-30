@@ -5,14 +5,14 @@ import type { MusicProject } from '../types/music';
 import { releaseText } from '../utils/discFacts';
 import { projectLinks } from '../utils/listen';
 
-/** "Projeto", beside the songs: what is known about the disc and about this copy. Empty facts stay out. */
+/** "Informações", beside the songs: what is known about the disc, its credits and this copy. Empty facts stay out. */
 export const DiscProject: React.FC<{ disc: MusicProject; cd?: OwnedCd }> = ({ disc, cd }) => {
   const links = projectLinks(disc);
   const story = [disc.description, disc.linerNotes].filter(Boolean).join('\n\n');
   const minutes = Math.round(disc.tracks.reduce((sum, t) => sum + t.durationSec, 0) / 60);
   const facts: [string, string | false | undefined][] = [
     ['Lançamento', releaseText(disc.releaseDate)],
-    ['Lugar', [disc.city, disc.state].filter(Boolean).join(', ')],
+    [disc.fromMap ? 'Resgatado em' : 'Lugar', [disc.city, disc.state].filter(Boolean).join(', ')],
     ['Formato', disc.cd && 'CD'],
     ['Duração', minutes > 0 && `${minutes} min`],
     ...(disc.credits ?? []),

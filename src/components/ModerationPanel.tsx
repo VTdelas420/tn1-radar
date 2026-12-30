@@ -56,7 +56,7 @@ export const ModerationPanel: React.FC<{ onClose: () => void }> = ({ onClose }) 
               <div className="flex items-start justify-between gap-3">
                 <div className="min-w-0">
                   <p className="text-xs text-muted">
-                    {r.targetType === 'project' ? 'Lançamento' : 'Evento'} ·{' '}
+                    {{ project: 'Lançamento', event: 'Evento', drop: 'Música no mapa' }[r.targetType]} ·{' '}
                     {new Date(r.createdAt).toLocaleString('pt-BR')}
                   </p>
                   <p className="text-sm font-semibold text-ink truncate">{r.targetTitle}</p>
@@ -64,7 +64,7 @@ export const ModerationPanel: React.FC<{ onClose: () => void }> = ({ onClose }) 
               </div>
               <p className="text-sm text-ink whitespace-pre-wrap">{r.reason || '(sem motivo)'}</p>
               <div className="flex gap-2 pt-1">
-                {r.targetType === 'event' && <button
+                {r.targetType !== 'project' && <button
                   disabled={busyId === r.id}
                   onClick={() => act(r, hideReportedContent)}
                   className="min-h-[44px] px-3 rounded-lg bg-red-950 border border-red-900 text-red-400 text-xs font-semibold flex items-center gap-1.5 disabled:opacity-50"

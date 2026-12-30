@@ -58,6 +58,8 @@ export interface MusicProject {
   artistVideo?: string;
   /** The artist chose to have the music in the app, for people who have the CD */
   player?: boolean;
+  /** Not a CD: music the person got in a place of the city (dropsStore.ts) */
+  fromMap?: boolean;
   /** The disc's own art, shown on its page */
   artwork?: ReleaseArtwork;
 }

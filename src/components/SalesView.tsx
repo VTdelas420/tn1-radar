@@ -8,11 +8,14 @@ import { formatBrl, splitSale } from '../utils/monetization';
 import { artistPayouts, deliveryLabel, formatPhone, isClosed, isHandSale, statusText, type Order, type Stock } from '../utils/orders';
 import { PageBar } from './PageBar';
 import { SellersSection } from './SellersSection';
+import { SentByArtists } from './SentByArtists';
 
 interface SalesViewProps {
   projects: MusicProject[];
   stock: Stock[];
   onStockChanged: () => Promise<void>;
+  /** The team published or hid something from an artist */
+  onDropsChanged: () => void;
   onBack: () => void;
 }
 
@@ -82,7 +85,7 @@ const StockLine: React.FC<{ project: MusicProject; stock?: Stock; onSaved: () =>
 };
 
 /** "Vendas", only for the team: check the Pix, hand over the CD and pass the artist's part on. */
-export const SalesView: React.FC<SalesViewProps> = ({ projects, stock, onStockChanged, onBack }) => {
+export const SalesView: React.FC<SalesViewProps> = ({ projects, stock, onStockChanged, onDropsChanged, onBack }) => {
   const [orders, setOrders] = useState<Order[] | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -135,7 +138,7 @@ export const SalesView: React.FC<SalesViewProps> = ({ projects, stock, onStockCh
       {isHandSale(o) && <p className="mt-2 text-ink">Venda em mãos · cópia {o.copy}</p>}
       {o.phone && (
         <p className="mt-2 text-ink">
-          {o.buyerName} · {deliveryLabel(o.delivery)}, {o.place}
+          {o.buyerName} · {deliveryLabel(o.delivery)}, {[o.place, o.region].filter(Boolean).join(', ')}
           <br />
           <a
             href={`https://wa.me/55${o.phone}`}
@@ -188,7 +191,7 @@ export const SalesView: React.FC<SalesViewProps> = ({ projects, stock, onStockCh
         <p className="mt-1 text-muted">Só a equipe vê esta tela.</p>
         {!salesReady && (
           <p role="status" className="mt-4 p-4 rounded-2xl bg-amber-950 text-amber-300">
-            As vendas estão fechadas: {OPEN_TEST ? 'o app ainda está na fase de teste' : 'faltam os dados de quem vende ou o ponto de retirada'}.
+            As vendas estão fechadas: {OPEN_TEST ? 'o app ainda está na fase de teste' : 'faltam os dados de quem vende'}.
           </p>
         )}
         {!isFirebaseEnabled && <p className="mt-4 text-sm text-muted">Demonstração: os pedidos ficam só neste navegador.</p>}
@@ -207,6 +210,8 @@ export const SalesView: React.FC<SalesViewProps> = ({ projects, stock, onStockCh
         {orders !== null && open.length === 0 && <p className="mt-3 text-muted">Nenhum pedido aberto.</p>}
         <ul className="mt-3 space-y-3">{open.map(line)}</ul>
       </section>
+
+      <SentByArtists projects={projects} onChanged={onDropsChanged} />
 
       {payouts.length > 0 && (
         <section aria-labelledby="sales-artists">

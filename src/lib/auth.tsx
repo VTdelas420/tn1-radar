@@ -18,7 +18,7 @@ import { cloudFindSeller } from './sellersCloud';
 import { forgetSongs } from './songs';
 
 /** Why the login window was opened — shown as its subtitle. */
-export type AuthReason = 'buy' | 'report' | 'cd' | 'generic';
+export type AuthReason = 'buy' | 'report' | 'cd' | 'place' | 'generic';
 
 interface AuthContextValue {
   enabled: boolean;
@@ -153,7 +153,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         if (user.providerData.some((p) => p.providerId === 'google.com')) {
           await reauthenticateWithPopup(user, new GoogleAuthProvider());
         }
-        const result = await cloudDeleteAccountData(db!, user.uid, sellsFor ? user.email!.toLowerCase() : undefined);
+        const result = await cloudDeleteAccountData(db!, user.uid, sellsFor ? { email: user.email!.toLowerCase(), name: sellsFor } : undefined);
         if (result === 'ok') {
           await deleteUser(user);
           await forgetSongs();

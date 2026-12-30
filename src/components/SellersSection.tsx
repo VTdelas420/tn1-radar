@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { db } from '../lib/firebase';
 import { cleanEmail, cloudAddSeller, cloudListSellers, cloudRemoveSeller, type SellerLink } from '../lib/sellersCloud';
 
-/** For the team: which Google account sells each artist's CDs in person. Only artists with a disc in the app are offered. */
+/** For the team: which Google account is each artist's, to sell their CDs in person and send things to who has their discs. Only artists with a disc in the app are offered. */
 export const SellersSection: React.FC<{ artists: string[] }> = ({ artists }) => {
   const [sellers, setSellers] = useState<SellerLink[]>([]);
   const [artist, setArtist] = useState(artists[0] ?? '');
@@ -40,9 +40,9 @@ export const SellersSection: React.FC<{ artists: string[] }> = ({ artists }) => 
   return (
     <section aria-labelledby="sales-sellers">
       <h2 id="sales-sellers" className="text-lg font-bold text-ink">
-        Quem vende em mãos
+        Artistas liberados
       </h2>
-      <p className="text-sm text-muted">O artista entra no app com este e-mail do Google e vê Vender em mãos no menu.</p>
+      <p className="text-sm text-muted">O artista entra no app com este e-mail do Google e vê no menu Vender em mãos e Para quem tem o disco. Libera as duas coisas.</p>
       <ul className="mt-1">
         {sellers.map((s) => (
           <li key={s.email} className="min-h-[64px] py-2 border-b border-line flex items-center gap-4">
@@ -52,7 +52,7 @@ export const SellersSection: React.FC<{ artists: string[] }> = ({ artists }) => 
             </span>
             <button
               disabled={busy}
-              onClick={() => confirm(`Tirar ${s.email} da venda em mãos?`) && act(() => cloudRemoveSeller(db!, s.email))}
+              onClick={() => confirm(`Tirar ${s.email} dos artistas liberados?`) && act(() => cloudRemoveSeller(db!, s.email))}
               className="min-h-[48px] px-3 text-muted hover:text-ink disabled:opacity-40"
             >
               Tirar

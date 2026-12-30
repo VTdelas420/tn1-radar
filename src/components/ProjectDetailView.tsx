@@ -19,6 +19,8 @@ interface ProjectDetailViewProps {
   /** This browser has the CD of this release (redeemed code) */
   ownedCd?: OwnedCd;
   stock?: Stock;
+  /** The artist left something on the map */
+  hasMusic: boolean;
   onBuy: () => void;
   onOpenScanner: () => void;
 }
@@ -31,6 +33,7 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
   onOpenArtist,
   ownedCd,
   stock,
+  hasMusic,
   onBuy,
   onOpenScanner,
 }) => {
@@ -73,6 +76,7 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
               project={project}
               ownedCd={ownedCd}
               stock={stock}
+              hasMusic={hasMusic}
               onBuy={onBuy}
               onOpenArtist={onOpenArtist}
               onOpenScanner={onOpenScanner}

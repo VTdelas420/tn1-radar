@@ -8,7 +8,7 @@ A TN1 é um coletivo e **gravadora** do DF e Entorno que lança projetos em **m�
 
 1. **Scanner:** o código do CD abre os extras do projeto (informações, vídeos, o artista).
 2. **Lojinha:** comprar o CD sem depender de mensagem no Instagram.
-3. **Mapa:** a curadoria do coletivo sobre a cidade e a cena: artistas, lançamentos e eventos, nossos ou não. Quem tem um disco vê também o que aquele artista deixa pela cidade (decidido em 30/12, a programar).
+3. **Mapa:** a curadoria do coletivo sobre a cidade e a cena: artistas, lançamentos e eventos, nossos ou não. Quem tem um disco resgata a música que aquele artista deixa pela cidade.
 4. **Perfil:** os CDs que a pessoa tem, com os extras de cada um.
 
 O disco é a obra; o mapa é o principal do app, porque faz a pessoa voltar. **2027 é só para os artistas do coletivo**; abrir para outros fica para o fim de 2027 ou 2028.
@@ -25,7 +25,7 @@ O disco é a obra; o mapa é o principal do app, porque faz a pessoa voltar. **2
 1. **O físico vem primeiro**, e o álbum é uma obra inteira, na ordem do artista.
 2. **Mais calma, não mais pressa:** sem feed infinito, autoplay infinito, notificação para prender ou pontos. Não é um jogo.
 3. **Sem disputa:** sem seguidores, curtidas ou contagem de plays à vista; nada ordenado por popularidade. Avaliações, notas e Top 5 foram retirados: não recriar.
-4. **O que todos veem no mapa, só o coletivo publica.** Vale na tela (`src/lib/team.ts`) e em `firestore.rules`. A exceção, a programar: o artista com disco lançado deixa coisas pela conta dele, vistas só por quem tem um disco dele. Visitante não posta.
+4. **O que todos veem no mapa, só o coletivo publica.** Vale na tela (`src/lib/team.ts`) e em `firestore.rules`. A exceção: o artista com disco lançado manda, pela conta dele e só para quem tem um disco dele, um recado por disco (sai na hora), clipes e **música** num lugar da cidade (os dois só com o sim da equipe). A trava é a marca `users/{uid}/discArtists`. No mapa, dele, só música: não é um Instagram. Visitante não posta.
 5. **O código do CD abre o vídeo do artista e, se ele quiser, o player.** O vídeo é para todo CD; a música é opcional (só no app, no app e no Spotify, ou sem player). Sem o CD, o disco leva ao Spotify (`listenUrl`), se estiver lá. O player segue a ordem do artista e para no fim do disco. Vídeo e áudio não podem ficar abertos a todos (exceção na fase de teste, desde 29/12: tudo aberto; fechar antes de vender).
 6. **Só DF e Entorno** por enquanto.
 7. **Divulgação paga no mapa** ocupa o mesmo espaço das outras. Antes de programar a cobrança, decidir com o usuário como avisar que é paga (ver `tn1/decisoes.md`). A venda está decidida (R$ 25, só Pix e só pelo app: R$ 20 do artista e R$ 5 da TN1; o artista paga R$ 10 por CD, no mínimo 35; ver `tn1/decisoes.md`, 28/12). Também em aberto: um lançamento ativo por artista (hoje o código aplica).
@@ -75,13 +75,14 @@ React 19, TypeScript, Vite, Tailwind 4, Leaflet + MapLibre, Firebase. Não há s
 | Nome e foto do link de um disco no WhatsApp | `src/data/discNames.ts`, `public/links/<slug>.jpg` (600 × 600) e `discLinks` em `vite.config.ts`; só para discos que vêm no app |
 | Eventos (só nome, data, hora, lugar e link; sem dono) | `NewEventModal.tsx`, `EventDetailModal.tsx`, `src/types/events.ts` |
 | CD e códigos | `CdScanView.tsx`, `CdScanner.tsx`, `CdCodesModal.tsx`, `src/lib/cdStore.ts` (navegador), `cdCloud.ts` (conta), `src/utils/cdCodes.ts` |
-| Compra | `CheckoutView.tsx`, `OrderView.tsx` (Pix e andamento), `SalesView.tsx` (equipe), `src/config/sales.ts` (dados de quem vende), `src/lib/sales.ts`, `ordersStore.ts` (navegador), `ordersCloud.ts` (banco), `src/utils/orders.ts`, `pix.ts` |
+| Compra | `CheckoutView.tsx`, `OrderView.tsx` (Pix e andamento), `SalesView.tsx` (equipe), `src/config/sales.ts` (dados de quem vende; entrega só por Uber Moto), `src/lib/sales.ts`, `ordersStore.ts` (navegador), `ordersCloud.ts` (banco), `src/utils/orders.ts`, `pix.ts` |
 | Venda em mãos | `HandSaleView.tsx`, `SellersSection.tsx`, `ArtistCopies.tsx`, `src/lib/sellersCloud.ts`; a trava da cópia é `withArtist` e `saleId` em `cdCodes` |
 | Privacidade, termos, apagar conta | `PrivacyView.tsx`, `TermsView.tsx`, `AccountPanel.tsx`; mudou o que se guarda, mudar o texto junto |
 | Fase de teste e músicas só para donos | `src/config/phase.ts`; `src/lib/songs.ts`, `songsCloud.ts`, `DiscSongs.tsx` (envio pela equipe) |
 | Vídeo do artista e player (de quem tem o CD) | `VideoWindow.tsx`, `DiscPlayer.tsx`; o visor de rádio com as barras em `RadioLine.tsx` e `src/utils/songBars.ts`; `src/utils/discExtras.ts`; no disco, `artistVideo`, `player` e `tracks[].audio` |
+| O que o artista manda | `ForFansView.tsx` (tela do artista: recado, clipe, música no mapa, regiões), `SentByArtists.tsx` (aprovação, em Vendas), `DropSheet.tsx` (resgatar no lugar), `ClipWindow.tsx`, `DiscCases.tsx` (recado e clipes no disco), `src/types/artistDrops.ts`, `src/lib/dropsStore.ts` (navegador), `dropsCloud.ts` (banco), `seenDrops.ts` (o sinal de novo); testes em `scripts/test-artist-map.ts` |
 | Links (Spotify, YouTube…) | `src/utils/listen.ts`; no disco, `listenUrl` e `links` |
-| Meus discos e códigos da equipe | `UserProfileView.tsx`; o disco da frente em `DiscCases.tsx`, com Faixas e Projeto (`DiscProject.tsx`), as caixinhas em `CaseStage.tsx`, a cena 3D (Three.js, carregada à parte) em `src/lib/caseScene.ts`, a luz que sai do logo do topo em `src/lib/logoLight.ts` e o fim de `src/index.css` |
+| Meus discos e códigos da equipe | `UserProfileView.tsx`; o disco da frente em `DiscCases.tsx`, com Faixas e Informações (`DiscProject.tsx`, onde ficam os créditos), as caixinhas em `CaseStage.tsx`, a cena 3D (Three.js, carregada à parte) em `src/lib/caseScene.ts`, a luz que sai do logo do topo em `src/lib/logoLight.ts` e o fim de `src/index.css` |
 | Contas e moderação | `src/lib/auth.tsx`, `AccountModals.tsx`, `ModerationPanel.tsx` |
 | Ler e gravar no banco | `src/lib/persistence.ts`, `src/lib/firebase.ts`, `firestore.rules` (não usar o Storage: é pago) |
 | Sem banco (navegador) | `src/lib/cdStore.ts`, `ordersStore.ts` |
@@ -100,8 +101,8 @@ Os componentes sem pasta indicada ficam em `src/components/`.
 
 ## Onde paramos (30/12/2026)
 
-- **O que fazer agora: `tn1/para-o-code.md`** (o artista no mapa). **Já programado:** Loja, compra com Pix, pedidos e estoque da equipe, página do disco, scanner, códigos de CD, Meus discos, conta (com privacidade, termos e apagar), página do artista, mapa com discos e eventos, denúncias.
-- **Compra (30/12), pronta e testada, mas fechada:** o Pix cai na conta da TN1 e a equipe confere à mão; não há Pix direto ao artista. Para abrir: preencher `src/config/sales.ts` (com os pontos de retirada), enviar as músicas ao banco, pôr `OPEN_TEST` em `false` (`src/config/phase.ts`), criar `admins/{uid}` e pôr o estoque em Vendas. Site e regras publicados em 30/12, já com a venda em mãos pelo QR code.
+- **O artista e quem tem o disco (30/12), pronto e testado, fora do site:** recado e clipes no disco, música no mapa que se resgata no lugar e fica para sempre, sinal de novidade no perfil, aprovação em Vendas e regiões das compras pelo app. Falta publicar (site e regras juntos) e liberar os e-mails dos artistas em Vendas. **Já programado:** Loja, compra com Pix, pedidos e estoque da equipe, página do disco, scanner, códigos de CD, Meus discos, conta (com privacidade, termos e apagar), página do artista, mapa com discos e eventos, denúncias.
+- **Compra (30/12), pronta e testada, mas fechada:** o Pix cai na conta da TN1 e a equipe confere à mão; não há Pix direto ao artista. Para abrir: preencher `src/config/sales.ts`, enviar as músicas ao banco, pôr em `false` o `OPEN_TEST` (`src/config/phase.ts`) e o `openTest()` (`firestore.rules`), juntos, criar `admins/{uid}` e pôr o estoque em Vendas. Site e regras publicados em 30/12, já com a venda em mãos pelo QR code.
 - **Ainda não existe:** aviso automático de Pix ou de pedido novo (a equipe olha Vendas), venda pelo correio. A página do artista aceita foto, texto e links, mas faltam os dados.
 - **Primeiro disco real:** *Braxília*, do Arbage (`src/data/tn1Discs.ts`). Já tem Spotify, YouTube Music e YouTube. Faltam texto, créditos, data exata, vídeos, bio, preço e quantidade de cópias: não inventar. Cópias do áudio em `material/` (fora do Git), sem uso no app.
 - **Segundo disco:** *Pirâmide*, do Malcher (2025). Fica em Samambaia. Tem 6 faixas (nomes confirmados em 29/12). Faltam links, créditos, preço e se os CDs já existem. **Terceiro disco:** *1999mxtp*, de Savita, de Águas Lindas de Goiás. **Sai no Spotify em 02/02/2027** (pôr o link nesse dia); as músicas já tocam no site, com o sim do usuário (30/12); 6 faixas e créditos pela contracapa. Faltam links e se os CDs já existem.
@@ -118,8 +119,7 @@ Os componentes sem pasta indicada ficam em `src/components/`.
 - `tn1/proximos-passos.md`: lista do que falta.
 - `tn1/ficha-do-disco.md`: o que o usuário manda para publicar um CD.
 - `tn1/manifesto.md`: princípios.
-- `tn1/piloto-df.md`: arquivado (edição do mês e prêmio); não usar como plano.
-- `tn1/prompt-visual.md`: arquivado (o visual já foi escolhido).
+- `tn1/piloto-df.md` (edição do mês e prêmio) e `tn1/prompt-visual.md`: arquivados; não usar como plano.
 - `tn1/ideias-pesquisa.md`: casos parecidos e ideias de venda, ainda não aprovadas.
 - `tn1/satelite-hub.md`: ideias ainda não aprovadas.
 - `tn1/resumo-para-compartilhar.md`: resumo para colar no ChatGPT ou no Gemini.

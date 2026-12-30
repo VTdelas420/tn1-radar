@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
-import { DELIVERY, type DeliveryId } from '../config/sales';
+import { REGION_LOCATIONS } from '../config/region';
+import { DELIVERY } from '../config/sales';
 import { useAuth } from '../lib/auth';
-import { pickupPoints } from '../lib/sales';
 import { createOrder, findWaitingOrder } from '../lib/ordersStore';
 import type { MusicProject } from '../types/music';
 import { formatBrl } from '../utils/monetization';
@@ -24,10 +24,8 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({ project, stock, onBa
   const { enabled, loading, user, requireAccount } = useAuth();
   const [name, setName] = useState('');
   const [phone, setPhone] = useState('');
-  const [delivery, setDelivery] = useState<DeliveryId>(DELIVERY[0].id);
-  const [point, setPoint] = useState(pickupPoints[0] ?? '');
-  const [address, setAddress] = useState('');
-  const place = delivery === 'retirada' ? point : address;
+  const [region, setRegion] = useState('');
+  const [place, setPlace] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const signedOut = enabled && !user;
@@ -50,7 +48,7 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({ project, stock, onBa
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
-    const form = { buyerName: name.trim(), phone, delivery, place: place.trim() };
+    const form = { buyerName: name.trim(), phone, delivery: DELIVERY[0].id, region, place: place.trim() };
     const problem = formError(form);
     if (problem) return setError(problem);
     setError(null);
@@ -121,47 +119,27 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({ project, stock, onBa
               className={`${field} font-normal`}
             />
           </label>
-          <fieldset>
-            <legend className="font-bold text-ink">Como você quer receber</legend>
-            <p className="mt-1 text-sm text-muted">Por enquanto, só no DF e Entorno.</p>
-            <div className="mt-3 space-y-2">
-              {DELIVERY.map((d) => (
-                <label
-                  key={d.id}
-                  className={`min-h-[64px] px-4 py-3 rounded-2xl flex items-center gap-4 cursor-pointer ${
-                    d.id === delivery ? 'bg-control' : 'bg-panel'
-                  }`}
-                >
-                  <input
-                    type="radio"
-                    name="delivery"
-                    checked={d.id === delivery}
-                    onChange={() => setDelivery(d.id)}
-                    className="w-5 h-5 shrink-0 accent-action"
-                  />
-                  <span>
-                    <span className="block font-bold text-ink">{d.label}</span>
-                    <span className="block text-sm text-muted">{d.about}</span>
-                  </span>
-                </label>
+          <div className="p-4 rounded-2xl bg-panel">
+            <p className="font-bold text-ink">Entrega por {DELIVERY[0].label}</p>
+            <p className="mt-1 text-sm text-muted">{DELIVERY[0].about} Por enquanto, só no DF e Entorno.</p>
+          </div>
+          <label className="block font-bold text-ink">
+            Sua cidade
+            <select value={region} onChange={(e) => setRegion(e.target.value)} className={`${field} font-normal`}>
+              <option value="" disabled>
+                Escolha
+              </option>
+              {REGION_LOCATIONS.map((c) => (
+                <option key={`${c.n}, ${c.uf}`}>
+                  {c.n}, {c.uf}
+                </option>
               ))}
-            </div>
-          </fieldset>
-          {delivery === 'retirada' ? (
-            <label className="block font-bold text-ink">
-              Onde você vai buscar
-              <select value={point} onChange={(e) => setPoint(e.target.value)} className={`${field} font-normal`}>
-                {pickupPoints.map((p) => (
-                  <option key={p}>{p}</option>
-                ))}
-              </select>
-            </label>
-          ) : (
-            <label className="block font-bold text-ink">
-              Sua cidade e bairro
-              <input value={address} onChange={(e) => setAddress(e.target.value)} maxLength={120} className={`${field} font-normal`} />
-            </label>
-          )}
+            </select>
+          </label>
+          <label className="block font-bold text-ink">
+            Bairro ou quadra
+            <input value={place} onChange={(e) => setPlace(e.target.value)} maxLength={120} className={`${field} font-normal`} />
+          </label>
           {error && (
             <p role="alert" className="text-amber-300">
               {error}

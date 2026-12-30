@@ -1,4 +1,5 @@
 import { addDoc, collection, deleteDoc, doc, getDoc, getDocs, setDoc, updateDoc } from 'firebase/firestore';
+import { cloudDecideDrop } from './dropsCloud';
 import { db, ensureSignedIn, isFirebaseEnabled } from './firebase';
 import { isEventVisible, nextStart, type CityEvent } from '../types/events';
 
@@ -36,7 +37,7 @@ export async function deleteEvent(eventId: string): Promise<void> {
 
 // ---------- Moderation ----------
 
-export type ReportTarget = 'project' | 'event';
+export type ReportTarget = 'project' | 'event' | 'drop';
 
 export interface ContentReport {
   id: string;
@@ -87,9 +88,13 @@ export async function listReports(): Promise<ContentReport[]> {
     .sort((a, b) => b.createdAt - a.createdAt);
 }
 
-/** Hides the reported event for everyone and closes the report. The discs come with the app: they are not hidden from here. */
+/** Hides the reported event, or what an artist sent, and closes the report. The discs come with the app: they are not hidden from here. */
 export async function hideReportedContent(report: ContentReport): Promise<void> {
-  await updateDoc(doc(db!, EVENTS, report.targetId), { hidden: true, hiddenAt: Date.now() });
+  if (report.targetType === 'drop') {
+    // "id/artist's name", as DropSheet.tsx sends it
+    const [id, ...name] = report.targetId.split('/');
+    await cloudDecideDrop(db!, { id, artistName: name.join('/') }, 'hidden');
+  } else await updateDoc(doc(db!, EVENTS, report.targetId), { hidden: true, hiddenAt: Date.now() });
   await deleteDoc(doc(db!, REPORTS, report.id));
 }
 

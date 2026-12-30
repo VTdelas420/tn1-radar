@@ -24,12 +24,18 @@ export const PrivacyView: React.FC<{ onBack: () => void }> = ({ onBack }) => (
         'Guardamos também os CDs que você escaneou, para eles aparecerem em qualquer celular. Só você e a equipe da TN1 veem essa lista.',
       ],
       [
+        'O que os artistas mandam',
+        'Quem tem um disco vê o recado, os clipes e a música que aquele artista deixou na cidade. Por isso guardamos, junto dos seus CDs, de quais artistas eles são. O artista não vê quem você é.',
+        'A música deixada na cidade só abre no lugar. Para mostrar quanto falta, o app pede sua localização, usa só na hora, dentro do seu celular, e não guarda nem envia. Fica guardado só que você resgatou aquela música. O que você já viu fica marcado apenas no seu aparelho.',
+        'Os clipes tocam pelo YouTube e o botão Como chegar abre o Google Maps. Os dois são do Google e seguem as regras dele.',
+      ],
+      [
         'Quando você compra',
-        'Pedimos nome, WhatsApp e o lugar da entrega. Servem para conferir o Pix, combinar a entrega e resolver problemas com a compra. Só você e a equipe da TN1 veem o pedido.',
+        'Pedimos nome, WhatsApp, cidade e o lugar da entrega. Servem para conferir o Pix, combinar a entrega e resolver problemas com a compra. Só você e a equipe da TN1 veem o pedido. O artista vê apenas quantos CDs dele foram para cada cidade, sem saber quem comprou.',
         'O Pix é feito no aplicativo do seu banco. Não recebemos senha nem dados da sua conta por aqui, mas o nome de quem pagou aparece no nosso extrato.',
       ],
       ['Quando você compra em mãos', 'Na compra direto com o artista não pedimos nenhum dado seu. Fica só o registro da venda, com o disco, a cópia, a data e o valor.'],
-      ['Se você é artista da TN1', 'Guardamos o e-mail do Google que a equipe liberou para vender em mãos e as vendas que você fez. Só a equipe e você veem.'],
+      ['Se você é artista da TN1', 'Guardamos o e-mail do Google que a equipe liberou e as vendas em mãos que você fez. Só a equipe e você veem.', 'Guardamos também o que você manda: recados, links de clipes, e as músicas com a capa e o lugar. Quem tem um disco seu vê, e a equipe também. Você tira quando quiser, mas a música que alguém já resgatou continua com essa pessoa.'],
       ['Quando você denuncia', 'Guardamos o que você escreveu e o código da sua conta, para a equipe avaliar.'],
       [
         'Câmera',
@@ -44,7 +50,8 @@ export const PrivacyView: React.FC<{ onBack: () => void }> = ({ onBack }) => (
       [
         'Por quanto tempo',
         'Os dados ficam enquanto você tiver a conta. Para apagar, abra Meus discos e toque em Apagar minha conta.',
-        'Ao apagar, seu login, sua lista de discos, seu nome, seu WhatsApp e o lugar da entrega somem. Da compra ficam só o disco, a data, o valor e um código, porque precisamos prestar contas das vendas. Com um pedido pago e ainda não entregue, a conta só pode ser apagada depois da entrega.',
+        'Ao apagar, seu login, sua lista de discos, as músicas que você resgatou, seu nome, seu WhatsApp e o lugar da entrega somem. Da compra ficam só o disco, a cidade, a data, o valor e um código, porque precisamos prestar contas das vendas. Com um pedido pago e ainda não entregue, a conta só pode ser apagada depois da entrega.',
+        'Se você é artista, tudo o que mandou some junto com a conta, até as músicas que já resgataram.',
       ],
       [
         'Seus direitos',

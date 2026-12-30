@@ -1,6 +1,8 @@
 import React, { useState } from 'react';
 import type { OwnedCd } from '../lib/cdStore';
 import type { MusicProject } from '../types/music';
+import { artistInfo } from '../data/artists';
+import { musicPromise } from '../types/artistDrops';
 import { discFacts } from '../utils/discFacts';
 import { listenLink } from '../utils/listen';
 import { formatBrl } from '../utils/monetization';
@@ -11,6 +13,8 @@ interface BuyDiscProps {
   ownedCd?: OwnedCd;
   /** CDs ready to sell; undefined while the shop is not selling this disc */
   stock?: Stock;
+  /** The artist already has music in the city, so the disc can promise it */
+  hasMusic: boolean;
   onBuy: () => void;
   onOpenArtist: () => void;
   onOpenScanner: () => void;
@@ -19,7 +23,7 @@ interface BuyDiscProps {
 const quiet = 'min-h-[44px] text-muted hover:text-ink underline decoration-line underline-offset-4';
 
 /** Under a disc's case, in the shop and on its own page: the name, the price and the one button to buy it. */
-export const BuyDisc: React.FC<BuyDiscProps> = ({ project, ownedCd, stock, onBuy, onOpenArtist, onOpenScanner }) => {
+export const BuyDisc: React.FC<BuyDiscProps> = ({ project, ownedCd, stock, hasMusic, onBuy, onOpenArtist, onOpenScanner }) => {
   const [askedToBuy, setAskedToBuy] = useState(false);
   const listen = listenLink(project);
   const forSale = project.cd && !ownedCd && project.priceBrl > 0;
@@ -55,6 +59,12 @@ export const BuyDisc: React.FC<BuyDiscProps> = ({ project, ownedCd, stock, onBuy
       {ownedCd && (
         <p className="mt-3 min-h-[56px] px-5 rounded-2xl bg-control text-ink font-bold flex items-center justify-center text-center">
           Este CD é seu · cópia {ownedCd.copy} de {ownedCd.of}
+        </p>
+      )}
+
+      {hasMusic && (
+        <p className="mt-4 text-ink leading-relaxed">
+          {musicPromise(project.artistName, artistInfo(project.artistName)?.article, ownedCd !== undefined)}
         </p>
       )}
 

@@ -115,7 +115,7 @@ export const OrderView: React.FC<{ id: string; onBack: () => void }> = ({ id, on
                 ['Pedido', order.number],
                 ['Feito em', day(order.createdAt)],
                 ['Entrega', deliveryLabel(order.delivery)],
-                ['Onde', order.place],
+                ['Onde', [order.place, order.region].filter(Boolean).join(', ')],
                 ['Pago em', order.paidAt && day(order.paidAt)],
                 ['Entregue em', order.deliveredAt && day(order.deliveredAt)],
               ] as const

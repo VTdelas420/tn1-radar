@@ -105,5 +105,5 @@ check('venda em mãos não aparece em Meus pedidos', (await cloudListMyOrders(ar
 await cloudRemoveSeller(team.db, artist.email);
 check('tirado da lista, não vende mais', await refused(sell(artist, c2)));
 await cloudAddSeller(team.db, other.email, 'Artista');
-check('apagar a conta apaga a liberação', (await cloudDeleteAccountData(other.db, other.uid, other.email)) === 'ok' && (await cloudFindSeller(team.db, other.email)) === null);
+check('apagar a conta apaga a liberação', (await cloudDeleteAccountData(other.db, other.uid, { email: other.email, name: 'Artista' })) === 'ok' && (await cloudFindSeller(team.db, other.email)) === null);
 finish();

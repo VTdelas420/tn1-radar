@@ -10,7 +10,7 @@ interface AccountPanelProps {
 
 /** Who is signed in, signing out, the legal pages and deleting the account. */
 export const AccountPanel: React.FC<AccountPanelProps> = ({ onOpenPrivacy, onOpenTerms }) => {
-  const { user, signOut, deleteAccount } = useAuth();
+  const { user, sellsFor, signOut, deleteAccount } = useAuth();
   const [asking, setAsking] = useState(false);
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
@@ -56,6 +56,7 @@ export const AccountPanel: React.FC<AccountPanelProps> = ({ onOpenPrivacy, onOpe
         <div className="mt-3 p-5 rounded-3xl bg-panel text-base">
           <p className="text-ink">
             Seu login e sua lista de discos somem e não dá para desfazer. Os códigos já usados não valem de novo.
+            {sellsFor && ' O que você mandou para quem tem seu disco some junto, até a música que já resgataram.'}
           </p>
           {problem && (
             <p role="alert" className="mt-3 text-amber-300">

@@ -8,6 +8,7 @@ const REASON_TEXT: Record<AuthReason, string> = {
   buy: 'O pedido fica guardado na sua conta, para você acompanhar a entrega.',
   report: 'Entre para denunciar um conteúdo.',
   cd: 'O disco fica guardado na sua conta e aparece em qualquer celular em que você entrar.',
+  place: 'A música fica guardada na sua conta e aparece em qualquer celular em que você entrar.',
   generic: 'Seus discos ficam guardados na sua conta e aparecem em qualquer celular.',
 };
 

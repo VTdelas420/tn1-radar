@@ -2,6 +2,22 @@
 
 Registro das decisões tomadas, com o motivo. A mais recente fica em cima.
 
+## 30/12/2026 (o recado fica no disco, a música fica na cidade)
+
+Programado em 30/12, ainda fora do site. Troca parte da decisão "o disco é a chave" (abaixo).
+
+- **No mapa, o artista só deixa música:** uma faixa ou um projeto inteiro, com capa e nome. Quem tem o disco vai até o lugar e resgata. *Motivo (palavra do usuário):* para música vale a pena ir até um local; ir só para ver um vídeo, não. E "não pode virar um Instagram", com o artista deixando qualquer coisa.
+- **O que a pessoa resgata fica em Meus discos para sempre,** mesmo que o artista tire do mapa. Só sai se a equipe esconder ou se o artista apagar a conta.
+- **O recado fica no disco,** um por vez: o novo troca o anterior, e sai na hora, sem a equipe.
+- **Os clipes ficam ao lado das faixas,** pelo link do YouTube, como vídeos que o artista for produzindo.
+- **Clipe e música esperam o sim da equipe,** em Vendas.
+- **O aviso é só dentro do app:** um ponto no perfil quando há algo novo. Notificação no celular fica para depois, porque pede um servidor: ver o custo antes.
+- **A aba Projeto passou a se chamar Informações,** e é onde ficam os créditos de cada disco, como no 1999mxtp. *Motivo:* pedido do usuário.
+- **Sem encontros e sem mensagens,** nem resposta do fã. *Motivo:* palavra do usuário.
+- **Na fase de teste, todo mundo vê e resgata,** mesmo sem o disco. Fechar junto com as músicas, antes de vender.
+- **O ponto de retirada saiu do app,** por enquanto. A entrega é só por Uber Moto.
+- **As regiões que o artista vê vêm só das compras pelo app,** somadas por cidade, sem nome de ninguém.
+
 ## 30/12/2026 (a luz sai do logo)
 
 - **A luz que bate nos CDs sai do logo da TN1, no canto de cima da tela.** Uma lâmpada só, com caimento natural, e bordas de acrílico com espessura. *Motivo:* ideia do usuário; a TN1 é a luz, e a caixinha continua sendo do artista.
@@ -9,17 +25,17 @@ Registro das decisões tomadas, com o motivo. A mais recente fica em cima.
 
 ## 30/12/2026 (o disco é a chave, o mapa é onde ela abre)
 
-Ainda não programado. O passo a passo está em `para-o-code.md`.
+Em parte trocado no mesmo dia: ver "o recado fica no disco, a música fica na cidade".
 
 - **O disco é a obra; o mapa é o principal do app.** *Motivo:* o mapa faz as pessoas voltarem e descobrirem coisas novas. Substitui "o mapa não é o principal" (22/12).
-- **O mapa é um só para todos, sem abas, e cresce com os discos.** Todos veem os CDs da TN1, os pontos de retirada e o que o coletivo coloca. Quem tem um disco de um artista vê também tudo o que ele deixa.
-- **O artista deixa coisas no mapa pela conta dele, sem passar pela equipe.** Quem lançou algo pela TN1 é liberado. *Motivo:* é o contato permanente dele com quem comprou, e é o que faz valer a pena vender pelo app. Troca "só a equipe publica no mapa" nessa parte; a curadoria que todos veem continua com a equipe.
+- **O mapa é um só para todos, sem abas, e cresce com os discos.** Todos veem os CDs da TN1 e o que o coletivo coloca. Quem tem um disco de um artista vê também a música que ele deixa.
+- ~~O artista deixa coisas no mapa pela conta dele, sem passar pela equipe. Quem lançou algo pela TN1 é liberado. *Motivo:* é o contato permanente dele com quem comprou, e é o que faz valer a pena vender pelo app. Troca "só a equipe publica no mapa" nessa parte; a curadoria que todos veem continua com a equipe.~~ (trocado em 30/12)
 - **É opcional.** O artista não é obrigado; é uma forma de divulgação.
 - **O ponto é do artista, e não de um disco:** mostra a foto de perfil dele, sem a capa, e não precisa ter ligação com o CD comprado.
 - **Quem não comprou não vê nem um sinal** de que o artista deixou algo.
-- **A frase do disco:** "Com este disco, você vê no mapa o que o Malcher deixa pela cidade." É o extra do CD, além das faixas, dos vídeos e da bio. Aparece só nos discos de artistas que já deixaram algo.
+- ~~A frase do disco: "Com este disco, você vê no mapa o que o Malcher deixa pela cidade." É o extra do CD, além das faixas, dos vídeos e da bio. Aparece só nos discos de artistas que já deixaram algo.~~ (trocado em 30/12)
 - **O artista pode deixar uma faixa num lugar,** que abre quando a pessoa com o disco vai até lá.
-- **Os pontos de retirada aparecem no mapa,** para todos.
+- ~~Os pontos de retirada aparecem no mapa, para todos.~~ (trocado em 30/12)
 - **O artista vê em que regiões vendeu mais,** para decidir onde fazer show.
 
 ## 30/12/2026 (o mapa é a nossa curadoria da cidade)
@@ -35,7 +51,7 @@ Ainda não programado. O passo a passo está em `para-o-code.md`.
 - **A venda é controlada pelo QR code de cada cópia.** A equipe marca as cópias entregues ao artista e elas ficam travadas. O artista escaneia a cópia, mostra o Pix, e só aí o código dela abre os extras. *Motivo (palavra do usuário):* vendido por fora é só um CD; pelo app tem a parte digital, e isso precisa compensar.
 - **O dinheiro é igual ao das outras vendas:** Pix na conta da TN1, dividido em R$ 20 e R$ 5.
 - **O código abre na hora em que o artista confirma que viu o comprovante,** antes de a equipe conferir o Pix. *Motivo:* quem compra abre o disco ali, com o artista. Se o Pix não caiu, a equipe cancela e o código trava de novo, se ninguém o usou. (Escolha do Claude, a confirmar.)
-- **Entrega no começo: ponto de retirada e Uber Moto.** Evento e metrô saíram; quem quer em mãos compra do artista.
+- ~~Entrega no começo: ponto de retirada e Uber Moto. Evento e metrô saíram; quem quer em mãos compra do artista.~~ (trocado em 30/12)
 
 ## 30/12/2026 (compra, privacidade e fim do Novo disco)
 

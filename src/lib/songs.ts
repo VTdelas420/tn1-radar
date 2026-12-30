@@ -1,13 +1,15 @@
 import { useEffect, useState } from 'react';
 import { OPEN_TEST } from '../config/phase';
 import type { MusicProject } from '../types/music';
+import { PLACE_PREFIX, readPlaceSong } from './dropsStore';
 import { db } from './firebase';
+import { forgetFiles, keptFile } from './keptFiles';
 import { cloudListSongs, cloudReadSong } from './songsCloud';
 
 /** Song address that means "in the database": `tn1-song:<disc>/<track>` */
 const PREFIX = 'tn1-song:';
-/** Songs already heard stay on the phone, so they are not downloaded again */
-const CACHE = 'tn1-songs';
+/** Not a file's own address: the song has to be read first */
+const isStored = (address: string) => address.startsWith(PREFIX) || address.startsWith(PLACE_PREFIX);
 
 /** The disc as its owner hears it: once the test phase is over, its songs come from the database. */
 export function withOwnedSongs(disc: MusicProject, owned: boolean): MusicProject {
@@ -18,21 +20,16 @@ export function withOwnedSongs(disc: MusicProject, owned: boolean): MusicProject
 const loaded = new Map<string, Promise<string>>();
 
 async function download(address: string): Promise<string> {
+  if (address.startsWith(PLACE_PREFIX)) return URL.createObjectURL(await readPlaceSong(address));
   const [projectId, track] = address.slice(PREFIX.length).split('/');
   const song = (await cloudListSongs(db!, projectId))[track];
   if (!song) throw new Error('missing-song');
-  const cache = 'caches' in window ? await caches.open(CACHE) : null;
-  const key = `/${CACHE}/${projectId}/${track}/${song.at}`;
-  const kept = await cache?.match(key);
-  const file = kept ? await kept.blob() : await cloudReadSong(db!, projectId, Number(track), song);
-  // A full phone still plays
-  if (!kept) await cache?.put(key, new Response(file)).catch(() => {});
-  return URL.createObjectURL(file);
+  return URL.createObjectURL(await keptFile(`${projectId}/${track}/${song.at}`, () => cloudReadSong(db!, projectId, Number(track), song)));
 }
 
 /** Gets a song ready to play. A file's own address is ready as it is. */
 export function prepareSong(address: string): Promise<string> {
-  if (!address.startsWith(PREFIX)) return Promise.resolve(address);
+  if (!isStored(address)) return Promise.resolve(address);
   let song = loaded.get(address);
   if (!song) {
     song = download(address).catch((err) => {
@@ -46,7 +43,7 @@ export function prepareSong(address: string): Promise<string> {
 
 /** The address the <audio> can play; undefined while it loads or until `wanted`. A new `attempt` tries again. */
 export function useSong(address: string, wanted: boolean, attempt: number, onError: () => void): string | undefined {
-  const direct = !address.startsWith(PREFIX);
+  const direct = !isStored(address);
   const [ready, setReady] = useState<{ address: string; url: string } | null>(null);
   useEffect(() => {
     if (direct || !wanted) return;
@@ -66,5 +63,5 @@ export function useSong(address: string, wanted: boolean, attempt: number, onErr
 export async function forgetSongs(): Promise<void> {
   for (const song of loaded.values()) song.then((url) => URL.revokeObjectURL(url)).catch(() => {});
   loaded.clear();
-  if ('caches' in window) await caches.delete(CACHE);
+  await forgetFiles();
 }

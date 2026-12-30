@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { isFirebaseEnabled, isUsingEmulators } from './lib/firebase';
 import { deleteEvent, loadEvents, saveEvent } from './lib/persistence';
 import { ArtistPageView } from './components/ArtistPageView';
@@ -6,7 +6,7 @@ import { useAuth } from './lib/auth';
 import { AccountModals } from './components/AccountModals';
 import { ModerationPanel } from './components/ModerationPanel';
 import type { MusicProject } from './types/music';
-import { TN1_DISCS } from './data/tn1Discs';
+import { LIBRARY_SAMPLE_IDS, TN1_DISCS } from './data/tn1Discs';
 import { artistKey, resolveActiveReleases } from './utils/activeReleases';
 import { discSlug, findDisc, routePath, type AppTab } from './utils/routes';
 import { useRoute } from './lib/useRoute';
@@ -16,6 +16,8 @@ import { RegionalMapSearch } from './components/RegionalMapSearch';
 import { ShopView } from './components/ShopView';
 import { UserProfileView } from './components/UserProfileView';
 import { CheckoutView } from './components/CheckoutView';
+import { DropSheet } from './components/DropSheet';
+import { ForFansView } from './components/ForFansView';
 import { OrderView } from './components/OrderView';
 import { HandSaleView } from './components/HandSaleView';
 import { SalesView } from './components/SalesView';
@@ -23,6 +25,7 @@ import { PrivacyView } from './components/PrivacyView';
 import { TermsView } from './components/TermsView';
 import { NewEventModal } from './components/NewEventModal';
 import { EventDetailModal } from './components/EventDetailModal';
+import { isPlaceMusic, unseenDrops, type PlaceMusic } from './types/artistDrops';
 import type { CityEvent } from './types/events';
 import { useIsTeam } from './lib/team';
 import { CdScanView } from './components/CdScanView';
@@ -30,10 +33,15 @@ import { CdCodesModal } from './components/CdCodesModal';
 import { listOwned, type OwnedCd } from './lib/cdStore';
 import { listStock } from './lib/ordersStore';
 import { salesReady } from './lib/sales';
+import { NO_DROPS, loadDrops, placeDiscId, redeemMusic, type DropsView } from './lib/dropsStore';
+import { keepSeen, readSeen } from './lib/seenDrops';
 import type { Stock } from './utils/orders';
 
 /** The discs come with the app (src/data/tn1Discs.ts): there is no screen to publish one. */
 const projects = resolveActiveReleases(TN1_DISCS);
+
+/** Whose discs are in the app: they can send things to who has them */
+const discArtists = [...new Set(projects.filter((p) => p.cd).map((p) => p.artistName))];
 
 /** The QR code of each CD opens …/resgatar?codigo=…, which goes straight to "Escanear CD". */
 const opensRedeemLink = () => location.pathname === '/resgatar';
@@ -88,7 +96,7 @@ export default function App() {
       cancelled = true;
     };
   }, []);
-  // A disc opened right after scanning it: it comes to the front of "Meus discos"
+  // A disc opened right after scanning it, or music just got in a place: it comes to the front of "Meus discos"
   const [scannedDiscId, setScannedDiscId] = useState<string | undefined>(undefined);
   const openScannedDisc = (project: MusicProject) => {
     setScannedDiscId(project.id);
@@ -118,6 +126,69 @@ export default function App() {
   // The discs this account may sell in person: the artist's own, or all of them for the team
   const sellable = projects.filter((p) => p.cd && (isTeam || p.artistName === account.sellsFor));
   const canSell = sellable.length > 0;
+  // The artist of this account sends things to who has their discs. Without the database there are no accounts: the team tries it.
+  const fansOf = discArtists
+    .filter((name) => (isFirebaseEnabled ? name === account.sellsFor : isTeam))
+    .map((name) => {
+      const discs = projects.filter((p) => p.cd && p.artistName === name);
+      return { name, city: discs[0].city, state: discs[0].state, discs: discs.map(({ id, title }) => ({ id, title })) };
+    });
+  const hasFans = fansOf.length > 0;
+  // What the artists sent, for who has a disc by them
+  const [dropsView, setDropsView] = useState<DropsView>(NO_DROPS);
+  const [dropsRead, setDropsRead] = useState(0);
+  const refreshDrops = () => setDropsRead((n) => n + 1);
+  // Another account: nothing from the one before stays on the screen
+  useEffect(() => setDropsView((view) => ({ ...NO_DROPS, withMusic: view.withMusic })), [signedInUid]);
+  // Opening the map or "Meus discos" reads it again: an artist may have sent something
+  const showsDrops = activeTab === 'map' || activeTab === 'profile';
+  useEffect(() => {
+    if (account.loading) return;
+    let current = true;
+    loadDrops({ artists: discArtists, owned: ownedCds, artist: account.sellsFor ?? undefined, isTeam })
+      .then((view) => current && setDropsView(view))
+      .catch((err) => console.error('Falha ao ler o que os artistas mandaram:', err));
+    return () => {
+      current = false;
+    };
+  }, [ownedCds, account.sellsFor, account.loading, signedInUid, isTeam, dropsRead, showsDrops]);
+  const owned = ownedCds.flatMap((cd) => projects.find((p) => p.id === cd.projectId) ?? []);
+  const library = [...owned, ...projects.filter((p) => LIBRARY_SAMPLE_IDS.includes(p.id) && !owned.includes(p))];
+  const redeemedIds = dropsView.redeemed.map((d) => d.id);
+  const placeMusic = dropsView.drops.filter(isPlaceMusic);
+  // The dot on the profile goes out as things are seen; what was new when the app opened stays marked in this visit
+  const [seenBefore] = useState(readSeen);
+  const [seen, setSeen] = useState(seenBefore);
+  const markSeen = (ids: string[]) => setSeen((all) => (ids.every((id) => all.includes(id)) ? all : [...new Set([...all, ...ids])]));
+  useEffect(() => keepSeen(seen), [seen]);
+  const hasNews = unseenDrops(dropsView.drops, library, redeemedIds, seen).length > 0;
+
+  const openMusic = (music: PlaceMusic) => go({ tab: 'map', drop: music.id });
+  const closeMusic = () => back({ ...route, drop: undefined });
+  const selectedMusic = (route.drop && [...placeMusic, ...dropsView.redeemed].find((d) => d.id === route.drop)) || null;
+  const listenToMusic = (music: PlaceMusic) => {
+    setScannedDiscId(placeDiscId(music.id));
+    go({ tab: 'profile' });
+  };
+  /** The person is in the place. Without an account it asks for one first: that is where the music stays. */
+  const redeem = (music: PlaceMusic) =>
+    new Promise<void>((done) => {
+      account.requireAccount('place', () => {
+        redeemMusic(music)
+          .then(() => {
+            setDropsView((view) => ({ ...view, redeemed: [music, ...view.redeemed.filter((d) => d.id !== music.id)] }));
+            refreshDrops();
+            listenToMusic(music);
+          })
+          .catch((err) => {
+            console.error('Falha ao guardar a música:', err);
+            setSyncStatus({ kind: 'error', message: 'Não deu para guardar a música. Veja a internet e tente de novo.' });
+          })
+          .finally(done);
+      });
+      // The login window took over, and may be closed without an answer
+      if (account.enabled && !account.user) done();
+    });
   // CDs on sale; empty while sales are closed, except for the team, who prepares them
   const [stock, setStock] = useState<Stock[]>([]);
   const refreshStock = () => listStock().then(setStock);
@@ -153,7 +224,7 @@ export default function App() {
 
   // These screens bring their own bar with the back button
   const isInnerPage = Boolean(
-    route.order || buyingProject || selectedProject || selectedArtist || ['privacy', 'terms'].includes(activeTab) || (activeTab === 'sales' && isTeam) || (activeTab === 'hand' && canSell)
+    route.order || buyingProject || selectedProject || selectedArtist || ['privacy', 'terms'].includes(activeTab) || (activeTab === 'sales' && isTeam) || (activeTab === 'hand' && canSell) || (activeTab === 'fans' && hasFans)
   );
 
   return (
@@ -168,6 +239,8 @@ export default function App() {
         }}
         isTeam={isTeam}
         canSell={canSell}
+        hasFans={hasFans}
+        hasNews={hasNews}
         onOpenNewEvent={openNewEvent}
         onOpenModeration={() => setIsModerationOpen(true)}
       />
@@ -196,6 +269,7 @@ export default function App() {
             onOpenArtist={() => openArtist(selectedProject.artistName)}
             ownedCd={ownedCdByProject[selectedProject.id]}
             stock={onSale.find((s) => s.projectId === selectedProject.id)}
+            hasMusic={dropsView.withMusic.includes(selectedProject.artistName)}
             onBuy={() => openCheckout(selectedProject)}
             onOpenScanner={() => openScanner()}
           />
@@ -216,6 +290,8 @@ export default function App() {
             onClearFocusedProject={() => setFocusedMapProjectId(null)}
             events={events}
             onOpenEvent={openEvent}
+            music={placeMusic}
+            onOpenMusic={openMusic}
             focusedEventId={focusedEventId}
             onClearFocusedEvent={() => setFocusedEventId(null)}
           />
@@ -241,6 +317,15 @@ export default function App() {
           <UserProfileView
             projects={projects}
             ownedCds={ownedCds}
+            library={library}
+            placeMusic={dropsView.redeemed}
+            fromArtists={{
+              drops: dropsView.drops,
+              redeemed: redeemedIds,
+              isNew: (id) => !seenBefore.includes(id),
+              onSeen: markSeen,
+              onOpenMusic: openMusic,
+            }}
             onOpenScanner={() => openScanner()}
             justScanned={scannedDiscId}
             teamReleases={isTeam ? projects : undefined}
@@ -262,13 +347,21 @@ export default function App() {
               {account.loading ? 'Carregando…' : 'Esta tela é só para artistas com disco lançado pela TN1.'}
             </p>
           )
+        ) : activeTab === 'fans' ? (
+          hasFans ? (
+            <ForFansView artists={fansOf} onBack={() => back({ tab: 'shop' })} onChanged={refreshDrops} />
+          ) : (
+            <p className="py-20 text-center text-muted">
+              {account.loading ? 'Carregando…' : 'Esta tela é só para artistas com disco lançado pela TN1.'}
+            </p>
+          )
         ) : activeTab === 'privacy' ? (
           <PrivacyView onBack={() => back({ tab: 'shop' })} />
         ) : activeTab === 'terms' ? (
           <TermsView onBack={() => back({ tab: 'shop' })} />
         ) : activeTab === 'sales' ? (
           isTeam ? (
-            <SalesView projects={projects} stock={stock} onStockChanged={refreshStock} onBack={() => back({ tab: 'shop' })} />
+            <SalesView projects={projects} stock={stock} onStockChanged={refreshStock} onDropsChanged={refreshDrops} onBack={() => back({ tab: 'shop' })} />
           ) : (
             <p className="py-20 text-center text-muted">{account.loading ? 'Carregando…' : 'Esta tela é só da equipe.'}</p>
           )
@@ -278,6 +371,7 @@ export default function App() {
             projects={projects}
             ownedCds={ownedCdByProject}
             stock={onSale}
+            onMap={dropsView.withMusic}
             onBuy={openCheckout}
             onOpenArtist={(proj) => openArtist(proj.artistName)}
             onOpenScanner={() => openScanner()}
@@ -335,6 +429,23 @@ export default function App() {
                 }
               : undefined
           }
+        />
+      )}
+
+      {selectedMusic && (
+        <DropSheet
+          key={selectedMusic.id}
+          drop={selectedMusic}
+          redeemed={redeemedIds.includes(selectedMusic.id)}
+          isTeam={isTeam}
+          canReport={selectedMusic.artistName !== account.sellsFor}
+          onRedeem={() => redeem(selectedMusic)}
+          onListen={() => listenToMusic(selectedMusic)}
+          onHidden={() => {
+            closeMusic();
+            refreshDrops();
+          }}
+          onClose={closeMusic}
         />
       )}
 

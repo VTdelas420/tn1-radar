@@ -15,8 +15,10 @@ import {
   writeBatch,
   type Firestore,
 } from 'firebase/firestore';
-import { MAX_ORDERS_PER_DISC, buildHandSale, buildOrder, isClosed, isHandSale, orderId, type Order, type OrderForm, type SoldCopy, type Stock } from '../utils/orders';
+import { MAX_ORDERS_PER_DISC, buildHandSale, buildOrder, isClosed, isHandSale, orderId, regionSales, type Order, type OrderForm, type RegionSales, type SoldCopy, type Stock } from '../utils/orders';
+import { artistId } from '../types/artistDrops';
 import type { CdCopyCode } from './cdStore';
+import { cloudDeleteDrop, cloudListDrops } from './dropsCloud';
 
 /**
  * Orders and stock in the real database. There is no server: firestore.rules checks the price,
@@ -26,6 +28,9 @@ import type { CdCopyCode } from './cdStore';
 const orderRef = (db: Firestore, id: string) => doc(db, 'orders', id);
 const stockRef = (db: Firestore, projectId: string) => doc(db, 'stock', projectId);
 const codeRef = (db: Firestore, code: string) => doc(db, 'cdCodes', code);
+const regionsRef = (db: Firestore, artistName: string) => doc(db, 'saleRegions', artistId(artistName));
+/** One CD more (or less) in the sum of its region. The artist reads only this sum, never the order. */
+const regionChange = ({ artistName, region }: Order, by: 1 | -1) => ({ artistName, regions: { [region!]: increment(by) } });
 const newestFirst = (a: Order, b: Order) => b.createdAt - a.createdAt;
 
 export async function cloudListStock(db: Firestore): Promise<Stock[]> {
@@ -125,6 +130,7 @@ export async function cloudConfirmPaid(db: Firestore, order: Order): Promise<voi
     if (stock.available < 1) throw new Error('sold-out');
     tx.update(orderRef(db, order.id), { status: 'paid', paidAt: at });
     tx.update(stockRef(db, order.projectId), { available: stock.available - 1, updatedAt: at });
+    if (now.region) tx.set(regionsRef(db, now.artistName), regionChange(now, 1), { merge: true });
   });
 }
 
@@ -138,7 +144,12 @@ export async function cloudRefund(db: Firestore, order: Order): Promise<void> {
   const write = writeBatch(db);
   write.update(orderRef(db, order.id), { status: 'refunded', closedAt: Date.now() });
   if (order.status === 'paid') write.update(stockRef(db, order.projectId), { available: increment(1), updatedAt: Date.now() });
+  if (order.region) write.set(regionsRef(db, order.artistName), regionChange(order, -1), { merge: true });
   await write.commit();
+}
+
+export async function cloudRegionSales(db: Firestore, artistName: string): Promise<RegionSales[]> {
+  return regionSales(((await getDoc(regionsRef(db, artistName))).data()?.regions as Record<string, number> | undefined) ?? {});
 }
 
 export async function cloudMarkArtistPaid(db: Firestore, orders: Order[]): Promise<void> {
@@ -149,21 +160,23 @@ export async function cloudMarkArtistPaid(db: Firestore, orders: Order[]): Promi
 
 /**
  * Deletes what an account keeps. Closed orders lose the name, the phone and the place, and stay
- * only as a sale. Refused while a CD is paid for and not delivered.
+ * only as a sale. Refused while a CD is paid for and not delivered. An artist also takes along
+ * everything they sent.
  */
-export async function cloudDeleteAccountData(db: Firestore, uid: string, sellerEmail?: string): Promise<'ok' | 'open-order'> {
+export async function cloudDeleteAccountData(db: Firestore, uid: string, artist?: { email: string; name: string }): Promise<'ok' | 'open-order'> {
   const orders = await cloudListMyOrders(db, uid);
   if (orders.some((o) => o.status === 'paid' || (o.status === 'waiting' && o.informedAt))) return 'open-order';
   for (const o of orders) {
     if (!isClosed(o.status)) await cloudCancelOrder(db, o);
     await updateDoc(orderRef(db, o.id), { buyerName: '', phone: '', place: '' });
   }
-  const discs = await getDocs(collection(db, 'users', uid, 'discs'));
+  if (artist) for (const drop of await cloudListDrops(db, artist.name, true)) await cloudDeleteDrop(db, drop);
+  const kept = await Promise.all(['discs', 'discArtists', 'redeemed'].map((name) => getDocs(collection(db, 'users', uid, name))));
   const profile = await getDoc(doc(db, 'users', uid));
   const write = writeBatch(db);
-  discs.docs.forEach((d) => write.delete(d.ref));
+  kept.forEach((list) => list.docs.forEach((d) => write.delete(d.ref)));
   if (profile.exists()) write.delete(profile.ref);
   await write.commit();
-  if (sellerEmail) await deleteDoc(doc(db, 'sellers', sellerEmail));
+  if (artist) await deleteDoc(doc(db, 'sellers', artist.email));
   return 'ok';
 }

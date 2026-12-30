@@ -1,4 +1,4 @@
-import { Bytes, doc, getDoc, setDoc, type Firestore } from 'firebase/firestore';
+import { Bytes, doc, getDoc, setDoc, type DocumentSnapshot, type Firestore } from 'firebase/firestore';
 
 /**
  * The songs in the database, in pieces, because a document holds up to 1 MB and the file storage
@@ -13,6 +13,20 @@ export interface StoredSong {
   at: number;
 }
 
+/** A file cut into pieces that fit in a document. */
+export const toPieces = (file: Uint8Array): Bytes[] =>
+  Array.from({ length: Math.ceil(file.length / PIECE) }, (_, i) => Bytes.fromUint8Array(file.slice(i * PIECE, (i + 1) * PIECE)));
+
+/** The file again, from the documents with its pieces in `data`. */
+export const joinPieces = (parts: DocumentSnapshot[], type: string): Blob =>
+  new Blob(
+    parts.map((p) => {
+      if (!p.exists()) throw new Error('missing-part');
+      return (p.data().data as Bytes).toUint8Array() as Uint8Array<ArrayBuffer>;
+    }),
+    { type }
+  );
+
 const songsRef = (db: Firestore, projectId: string) => doc(db, 'discSongs', projectId);
 const partRef = (db: Firestore, projectId: string, track: number, at: number, i: number) =>
   doc(db, 'discSongs', projectId, 'parts', `${track}-${at}-${i}`);
@@ -22,11 +36,9 @@ export async function cloudListSongs(db: Firestore, projectId: string): Promise<
 }
 
 export async function cloudSaveSong(db: Firestore, projectId: string, track: number, file: Uint8Array): Promise<void> {
-  const song: StoredSong = { parts: Math.ceil(file.length / PIECE), at: Date.now() };
-  for (let i = 0; i < song.parts; i++) {
-    const data = Bytes.fromUint8Array(file.slice(i * PIECE, (i + 1) * PIECE));
-    await setDoc(partRef(db, projectId, track, song.at, i), { data });
-  }
+  const pieces = toPieces(file);
+  const song: StoredSong = { parts: pieces.length, at: Date.now() };
+  for (const [i, data] of pieces.entries()) await setDoc(partRef(db, projectId, track, song.at, i), { data });
   // Only now does the player see it: a half-sent song never plays
   await setDoc(songsRef(db, projectId), { tracks: { [track]: song } }, { merge: true });
 }
@@ -35,11 +47,5 @@ export async function cloudReadSong(db: Firestore, projectId: string, track: num
   const parts = await Promise.all(
     Array.from({ length: song.parts }, (_, i) => getDoc(partRef(db, projectId, track, song.at, i)))
   );
-  return new Blob(
-    parts.map((p) => {
-      if (!p.exists()) throw new Error('missing-part');
-      return (p.data().data as Bytes).toUint8Array() as Uint8Array<ArrayBuffer>;
-    }),
-    { type: 'audio/mp4' }
-  );
+  return joinPieces(parts, 'audio/mp4');
 }

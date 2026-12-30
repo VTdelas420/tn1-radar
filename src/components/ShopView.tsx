@@ -11,13 +11,15 @@ interface ShopViewProps {
   ownedCds: Record<string, OwnedCd | undefined>;
   /** What is on sale now */
   stock: Stock[];
+  /** Artists who left something on the map */
+  onMap: string[];
   onBuy: (project: MusicProject) => void;
   onOpenArtist: (project: MusicProject) => void;
   onOpenScanner: () => void;
 }
 
 /** Home: the TN1 discs in their cases, as in "Meus discos". Discs with a CD ready come first, then the newest. */
-export const ShopView: React.FC<ShopViewProps> = ({ projects, ownedCds, stock, onBuy, onOpenArtist, onOpenScanner }) => {
+export const ShopView: React.FC<ShopViewProps> = ({ projects, ownedCds, stock, onMap, onBuy, onOpenArtist, onOpenScanner }) => {
   const discs = useMemo(
     () =>
       projects
@@ -39,6 +41,7 @@ export const ShopView: React.FC<ShopViewProps> = ({ projects, ownedCds, stock, o
               project={disc}
               ownedCd={ownedCds[disc.id]}
               stock={stock.find((s) => s.projectId === disc.id)}
+              hasMusic={onMap.includes(disc.artistName)}
               onBuy={() => onBuy(disc)}
               onOpenArtist={() => onOpenArtist(disc)}
               onOpenScanner={onOpenScanner}

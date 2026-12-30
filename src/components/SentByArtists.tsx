@@ -1,0 +1,147 @@
+import React, { useEffect, useState } from 'react';
+import { decideDrop, listSent, placeSongAddress, usePlaceCovers } from '../lib/dropsStore';
+import { prepareSong } from '../lib/songs';
+import { isPlaceMusic, type ArtistDrop, type PlaceMusic } from '../types/artistDrops';
+import type { MusicProject } from '../types/music';
+
+const main = 'min-h-[48px] px-5 rounded-2xl bg-action hover:bg-action-hover text-white font-bold disabled:opacity-40';
+const quiet = 'min-h-[48px] px-3 text-muted hover:text-ink disabled:opacity-40';
+const link = 'min-h-[44px] inline-flex items-center text-ink underline underline-offset-4';
+
+/** For the team: clips and music wait here for a yes, and what is out can be hidden. */
+export const SentByArtists: React.FC<{ projects: MusicProject[]; onChanged: () => void }> = ({ projects, onChanged }) => {
+  const [sent, setSent] = useState<ArtistDrop[]>([]);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const covers = usePlaceCovers(sent.filter(isPlaceMusic));
+
+  const load = () => listSent([...new Set(projects.filter((p) => p.cd).map((p) => p.artistName))]).then(setSent);
+  useEffect(() => {
+    load().catch((err) => {
+      console.error('Falha ao ler o que os artistas mandaram:', err);
+      setError('Não deu para ler o que os artistas mandaram.');
+    });
+  }, []);
+
+  const decide = async (drop: ArtistDrop, status: 'live' | 'hidden') => {
+    setBusy(true);
+    setError(null);
+    try {
+      await decideDrop(drop, status);
+      await load();
+      onChanged();
+    } catch (err) {
+      console.error('Falha ao decidir:', err);
+      setError('Não deu para salvar. Tente de novo.');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const waiting = sent.filter((d) => d.status === 'waiting');
+  const live = sent.filter((d) => d.status === 'live');
+  if (waiting.length + live.length === 0 && !error) return null;
+
+  const line = (d: ArtistDrop) => {
+    const place = isPlaceMusic(d) ? `Música em ${d.city}, ${d.state}` : `${d.kind === 'note' ? 'Recado' : 'Clipe'} em ${projects.find((p) => p.id === d.projectId)?.title ?? 'um disco'}`;
+    return (
+      <li key={d.id} className="p-4 rounded-2xl bg-panel">
+        <div className="flex items-start gap-4">
+          {isPlaceMusic(d) && <img src={covers[d.id]} alt="" className="w-20 h-20 rounded-2xl object-cover bg-control shrink-0" />}
+          <div className="min-w-0">
+            <p className="font-bold text-ink break-words whitespace-pre-line">{d.kind === 'note' ? d.text : d.title}</p>
+            <p className="text-sm text-muted">
+              {d.artistName} · {place}
+            </p>
+          </div>
+        </div>
+        {d.kind === 'clip' && (
+          <a href={`https://www.youtube.com/watch?v=${d.youtubeId}`} target="_blank" rel="noreferrer" className={link}>
+            Ver o clipe
+          </a>
+        )}
+        {isPlaceMusic(d) && d.status === 'waiting' && <Check drop={d} />}
+        <div className="mt-2 flex flex-wrap gap-2">
+          {d.status === 'waiting' && (
+            <button disabled={busy} onClick={() => decide(d, 'live')} className={main}>
+              Publicar
+            </button>
+          )}
+          <button
+            disabled={busy}
+            onClick={() => confirm(d.status === 'waiting' ? 'Recusar? O artista vê que a equipe não publicou.' : 'Esconder de todo mundo?') && decide(d, 'hidden')}
+            className={quiet}
+          >
+            {d.status === 'waiting' ? 'Recusar' : 'Esconder'}
+          </button>
+        </div>
+      </li>
+    );
+  };
+
+  return (
+    <section aria-labelledby="sent-by-artists">
+      <h2 id="sent-by-artists" className="text-lg font-bold text-ink">
+        Dos artistas
+      </h2>
+      {error && (
+        <p role="alert" className="mt-2 text-amber-300">
+          {error}
+        </p>
+      )}
+      {waiting.length > 0 && (
+        <>
+          <p className="text-sm text-muted">Esperando a equipe. Ouça e veja antes de publicar.</p>
+          <ul className="mt-3 space-y-3">{waiting.map(line)}</ul>
+        </>
+      )}
+      {live.length > 0 && (
+        <>
+          <p className="mt-4 text-sm text-muted">No ar.</p>
+          <ul className="mt-3 space-y-3">{live.map(line)}</ul>
+        </>
+      )}
+    </section>
+  );
+};
+
+/** Listening to the songs and seeing the place before saying yes. */
+const Check: React.FC<{ drop: PlaceMusic }> = ({ drop }) => {
+  const [playing, setPlaying] = useState<{ index: number; url?: string }>();
+  const [failed, setFailed] = useState(false);
+  const listen = async (index: number) => {
+    setFailed(false);
+    setPlaying({ index });
+    try {
+      const url = await prepareSong(placeSongAddress(drop, index));
+      setPlaying((now) => (now?.index === index ? { index, url } : now));
+    } catch {
+      setFailed(true);
+      setPlaying(undefined);
+    }
+  };
+  return (
+    <div className="mt-3">
+      {drop.text && <p className="text-ink whitespace-pre-line break-words">{drop.text}</p>}
+      <a href={`https://www.google.com/maps/search/?api=1&query=${drop.coordinates.lat},${drop.coordinates.lng}`} target="_blank" rel="noreferrer" className={link}>
+        Ver o lugar
+      </a>
+      <ol>
+        {drop.songs.map((song, i) => (
+          <li key={i}>
+            <button onClick={() => listen(i)} aria-pressed={playing?.index === i} className={`w-full min-h-[48px] text-left ${playing?.index === i ? 'text-ink font-bold' : 'text-muted hover:text-ink'}`}>
+              {i + 1}. {song.title}
+              {playing?.index === i && !playing.url && ' (abrindo…)'}
+            </button>
+          </li>
+        ))}
+      </ol>
+      {playing?.url && <audio key={playing.url} src={playing.url} controls autoPlay className="mt-2 w-full" />}
+      {failed && (
+        <p role="alert" className="text-amber-300">
+          A faixa não abriu. Tente de novo.
+        </p>
+      )}
+    </div>
+  );
+};

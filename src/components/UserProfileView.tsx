@@ -1,20 +1,26 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { ChevronRight, ScanLine } from 'lucide-react';
 import type { MusicProject } from '../types/music';
 import type { OwnedCd } from '../lib/cdStore';
-import { LIBRARY_SAMPLE_IDS } from '../data/tn1Discs';
+import { placeDisc, usePlaceCovers } from '../lib/dropsStore';
+import { unseenDrops, type PlaceMusic } from '../types/artistDrops';
 import { useAuth } from '../lib/auth';
 import type { Order } from '../utils/orders';
 import { AccountPanel } from './AccountPanel';
-import { DiscCases } from './DiscCases';
+import { DiscCases, type FromArtists } from './DiscCases';
 import { MyOrders } from './MyOrders';
 
 interface UserProfileViewProps {
   projects: MusicProject[];
+  /** The discs of this person's library: their own and, in the test phase, everyone's */
+  library: MusicProject[];
   /** CDs in the person's account (or in this browser, without the database), newest first */
   ownedCds: OwnedCd[];
+  /** Music this person got in places of the city: each one is a disc of the library too */
+  placeMusic: PlaceMusic[];
+  fromArtists: FromArtists;
   onOpenScanner: () => void;
-  /** The disc that was just scanned, to open on it */
+  /** The disc that was just scanned, or the music just got, to open on it */
   justScanned?: string;
   /** The team's releases, to manage their CD codes; undefined when the person is not on the team */
   teamReleases?: MusicProject[];
@@ -27,7 +33,10 @@ interface UserProfileViewProps {
 /** "Meus discos": the CDs this person has, in their cases, with the songs, the artist's video and the details of the one in front. The team also reaches the CD codes from here. */
 export const UserProfileView: React.FC<UserProfileViewProps> = ({
   projects,
+  library,
   ownedCds,
+  placeMusic,
+  fromArtists,
   onOpenScanner,
   justScanned,
   teamReleases,
@@ -38,12 +47,14 @@ export const UserProfileView: React.FC<UserProfileViewProps> = ({
 }) => {
   const { enabled, loading, user, openAuth } = useAuth();
   const found = ownedCds.map((cd) => ({ cd, project: projects.find((p) => p.id === cd.projectId) }));
-  const owned = found.flatMap(({ project }) => project ?? []);
-  const sample = projects.filter((p) => LIBRARY_SAMPLE_IDS.includes(p.id) && !owned.some((o) => o.id === p.id));
-  const library = [...owned, ...sample];
+  const covers = usePlaceCovers(placeMusic);
+  // Opening on the disc that has something new saves looking for it
+  const [startId] = useState(
+    () => justScanned ?? library.find((disc) => unseenDrops(fromArtists.drops, [disc], fromArtists.redeemed, []).some(fromArtists.isNew))?.id
+  );
   // Only on this computer: /?estante=12 fills the screen with repeated discs, to try how they pass
   const fill = import.meta.env.DEV ? Number(new URLSearchParams(location.search).get('estante')) : 0;
-  const discs = fill > 0 ? Array.from({ length: fill }, (_, i) => projects[i % projects.length]) : library;
+  const discs = fill > 0 ? Array.from({ length: fill }, (_, i) => projects[i % projects.length]) : [...library, ...placeMusic.flatMap((m) => (covers[m.id] ? placeDisc(m, covers[m.id]) : []))];
   // Discs from before the example catalogue was removed are not real CDs
   const missing = found.filter(({ cd, project }) => !project && !cd.projectTitle.startsWith('[DEMO]'));
 
@@ -53,7 +64,13 @@ export const UserProfileView: React.FC<UserProfileViewProps> = ({
       <h1 className={discs.length > 0 ? 'sr-only' : 'text-3xl font-bold text-ink'}>Meus discos</h1>
 
       {discs.length > 0 && (
-        <DiscCases discs={discs} ownedCd={(p) => ownedCds.find((c) => c.projectId === p.id)} justScanned={justScanned} />
+        <DiscCases
+          discs={discs}
+          ownedCd={(p) => ownedCds.find((c) => c.projectId === p.id)}
+          fromArtists={fromArtists}
+          startId={startId}
+          justScanned={justScanned}
+        />
       )}
       {missing.length > 0 && (
         <ul className="space-y-3">

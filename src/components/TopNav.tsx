@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { CalendarPlus, MapPin, Menu, HandCoins, ReceiptText, ScanLine, Shield, Store, User, X } from 'lucide-react';
+import { CalendarPlus, Disc3, MapPin, Menu, HandCoins, ReceiptText, ScanLine, Shield, Store, User, X } from 'lucide-react';
 import { useAuth } from '../lib/auth';
 import type { AppTab } from '../utils/routes';
 import { iconButton } from './PageBar';
@@ -24,9 +24,12 @@ interface TopNavProps {
   isTeam: boolean;
   /** Artists with a disc out sell their CDs in person */
   canSell: boolean;
+  /** The same artists send things to who has their discs */
+  hasFans: boolean;
+  /** Something an artist sent that this person has not seen: a dot on the profile */
+  hasNews: boolean;
   onOpenNewEvent: () => void;
   onOpenModeration: () => void;
-  /** The signed-in artist's own page */
 }
 
 /** One bar for the whole app: the menu, the name, the scanner and the person's profile (their discs and account). */
@@ -35,6 +38,8 @@ export const TopNav: React.FC<TopNavProps> = ({
   setActiveTab,
   isTeam,
   canSell,
+  hasFans,
+  hasNews,
   onOpenNewEvent,
   onOpenModeration,
 }) => {
@@ -55,6 +60,7 @@ export const TopNav: React.FC<TopNavProps> = ({
 
   const small: { label: string; Icon: typeof MapPin; run: () => void }[] = [
     ...(canSell ? [{ label: 'Vender em mãos', Icon: HandCoins, run: () => setActiveTab('hand') }] : []),
+    ...(hasFans ? [{ label: 'Para quem tem o disco', Icon: Disc3, run: () => setActiveTab('fans') }] : []),
     ...(isTeam
       ? [
           { label: 'Vendas', Icon: ReceiptText, run: () => setActiveTab('sales') },
@@ -159,11 +165,14 @@ export const TopNav: React.FC<TopNavProps> = ({
           <button
             onClick={() => setActiveTab('profile')}
             onPointerMove={followMouse}
-            aria-label="Meu perfil"
+            aria-label={hasNews ? 'Meu perfil, com novidade' : 'Meu perfil'}
             aria-current={activeTab === 'profile' ? 'page' : undefined}
             className={`${iconButton} glow ${activeTab === 'profile' ? 'bg-control' : ''}`}
           >
-            <User className="w-6 h-6" />
+            <span className="relative">
+              <User className="w-6 h-6" />
+              {hasNews && <span className="absolute -top-0.5 -right-1 w-2.5 h-2.5 rounded-full bg-athos-300" />}
+            </span>
           </button>
         </div>
       </div>

@@ -37,9 +37,15 @@ export const CaseStage: React.FC<CaseStageProps> = ({ discs, screen, startId, pu
     lastSeen[screen] = disc.id;
   }, [screen, disc.id]);
 
+  /** The disc asked for may arrive after the screen opens (its cover is still coming) */
+  const awaited = useRef(startId && disc.id !== startId ? startId : undefined);
   const ids = discs.map((d) => d.id).join();
   useEffect(() => {
     let current = true;
+    if (awaited.current && discs.some((d) => d.id === awaited.current)) {
+      shown.current = awaited.current;
+      awaited.current = undefined;
+    }
     // More discs may arrive after the screen opened: stay on the one in front
     const start = Math.max(0, discs[index]?.id === shown.current ? index : discs.findIndex((d) => d.id === shown.current));
     setFront(start);

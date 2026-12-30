@@ -9,11 +9,17 @@ export interface ArtistInfo {
   /** As on the disc */
   name: string;
   photo?: string;
+  /** "o Malcher", "a …": only when we were told; without it the texts use the name alone */
+  article?: 'o' | 'a';
   bio?: string;
   /** Instagram, Spotify…: the name of the service comes from the address */
   links?: string[];
 }
 
-const ARTISTS: ArtistInfo[] = [{ name: 'Arbage' }, { name: 'Malcher' }, { name: 'Savita' }];
+const ARTISTS: ArtistInfo[] = [
+  { name: 'Arbage', article: 'o' },
+  { name: 'Malcher', article: 'o' },
+  { name: 'Savita', article: 'o' },
+];
 
 export const artistInfo = (name: string): ArtistInfo | undefined => ARTISTS.find((a) => artistKey(a.name) === artistKey(name));

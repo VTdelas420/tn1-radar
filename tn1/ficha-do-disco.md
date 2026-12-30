@@ -27,7 +27,7 @@ O que mandar para o Claude publicar um CD no app. Copie, preencha e mande junto 
 - [ ] **Arquivos das faixas** em WAV, com os nomes 1.wav, 2.wav, 3.wav… (se tiver player)
 - [ ] **Vídeo pessoal do artista** para quem escaneia o CD: MP4, até uns 2 minutos
 
-## 4. Área Projeto
+## 4. Área Informações
 
 - [ ] **Texto do projeto:** 3 a 8 linhas, com as palavras do artista
 - [ ] **Créditos:** quem fez o quê (produção, mixagem, masterização, capa, fotos, participações)

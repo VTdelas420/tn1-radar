@@ -1,6 +1,9 @@
 import React, { useState, useMemo, useEffect, useRef, useCallback } from 'react';
 import { MusicProject } from '../types/music';
 import { eventSchedule, isEventHappening, isEventVisible, type CityEvent } from '../types/events';
+import { songCount, type PlaceMusic } from '../types/artistDrops';
+import { artistInfo } from '../data/artists';
+import { ArtistFace } from './ArtistFace';
 import { CalendarDays, ChevronRight, Disc3, LocateFixed, MapPin, Minus, Plus, Search, User as UserIcon, X } from 'lucide-react';
 import L from 'leaflet';
 import { DF_ADMINISTRATIVE_REGIONS, spreadOverlappingProjects } from '../utils/releaseValidation';
@@ -54,6 +57,9 @@ interface RegionalMapSearchProps {
   events: CityEvent[];
   onSelectProject: (project: MusicProject) => void;
   onOpenEvent: (event: CityEvent) => void;
+  /** Music that artists left in places, for this person: only from artists they have a disc by */
+  music: PlaceMusic[];
+  onOpenMusic: (music: PlaceMusic) => void;
   /** Pin to open as soon as the map shows (just published) */
   focusedProjectId: string | null;
   onClearFocusedProject: () => void;
@@ -138,6 +144,8 @@ export const RegionalMapSearch: React.FC<RegionalMapSearchProps> = ({
   events,
   onSelectProject,
   onOpenEvent,
+  music,
+  onOpenMusic,
   focusedProjectId,
   onClearFocusedProject,
   focusedEventId,
@@ -147,6 +155,7 @@ export const RegionalMapSearch: React.FC<RegionalMapSearchProps> = ({
   const [searchOpen, setSearchOpen] = useState(false);
   const [searchIndex, setSearchIndex] = useState(0);
   const [activePinEvent, setActivePinEvent] = useState<CityEvent | null>(null);
+  const [activePinExtra, setActivePinExtra] = useState<PlaceMusic | null>(null);
   const [searchQuery, setSearchQuery] = useState<string>('');
   const [currentZoom, setCurrentZoom] = useState<number>(DEFAULT_ZOOM);
   const mapContainerRef = useRef<HTMLDivElement | null>(null);
@@ -175,6 +184,15 @@ export const RegionalMapSearch: React.FC<RegionalMapSearchProps> = ({
     const now = Date.now();
     return events.filter((ev) => isEventVisible(ev, now) && isInRegion(ev.coordinates.lat, ev.coordinates.lng, 15));
   }, [events]);
+
+  const extraPins = useMemo(() => music.filter((m) => isInRegion(m.coordinates.lat, m.coordinates.lng, 15)), [music]);
+  // Opening a disc or an event closes the extra point, and so does losing sight of it
+  useEffect(() => {
+    if (activePinProject || activePinEvent) setActivePinExtra(null);
+  }, [activePinProject, activePinEvent]);
+  useEffect(() => {
+    setActivePinExtra((open) => (open && extraPins.some((p) => p.id === open.id) ? open : null));
+  }, [extraPins]);
 
   // Places the search can take you to: RAs, Entorno cities and neighbourhoods
   const searchResults = useMemo<SearchResult[]>(() => {
@@ -205,6 +223,7 @@ export const RegionalMapSearch: React.FC<RegionalMapSearchProps> = ({
     if (r.kind === 'place') {
       setActivePinProject(null);
       setActivePinEvent(null);
+      setActivePinExtra(null);
       mapInstanceRef.current?.flyTo([r.lat, r.lng], r.zoom, { duration: 0.9 });
       return;
     }
@@ -221,7 +240,7 @@ export const RegionalMapSearch: React.FC<RegionalMapSearchProps> = ({
       if (!map) return;
 
       const finalZoom = Math.max(map.getZoom(), targetZoom);
-      const spreadAtTarget = spreadOverlappingProjects([...filteredProjects, ...filteredEvents], finalZoom);
+      const spreadAtTarget = spreadOverlappingProjects([...filteredProjects, ...filteredEvents, ...extraPins], finalZoom);
       const pos = spreadAtTarget.get(proj.id);
       const destLat = pos ? pos.lat : proj.coordinates.lat;
       const destLng = pos ? pos.lng : proj.coordinates.lng;
@@ -231,7 +250,7 @@ export const RegionalMapSearch: React.FC<RegionalMapSearchProps> = ({
         easeLinearity: 0.2,
       });
     },
-    [filteredProjects, filteredEvents]
+    [filteredProjects, filteredEvents, extraPins]
   );
 
   const flyToEventPin = useCallback(
@@ -241,13 +260,13 @@ export const RegionalMapSearch: React.FC<RegionalMapSearchProps> = ({
       setActivePinProject(null);
       if (!map) return;
       const finalZoom = Math.max(map.getZoom(), targetZoom);
-      const pos = spreadOverlappingProjects([...filteredProjects, ...filteredEvents], finalZoom).get(ev.id);
+      const pos = spreadOverlappingProjects([...filteredProjects, ...filteredEvents, ...extraPins], finalZoom).get(ev.id);
       map.flyTo([pos ? pos.lat : ev.coordinates.lat, pos ? pos.lng : ev.coordinates.lng], finalZoom, {
         duration: 0.85,
         easeLinearity: 0.2,
       });
     },
-    [filteredProjects, filteredEvents]
+    [filteredProjects, filteredEvents, extraPins]
   );
 
   // Reset to the launch region overview (DF + Entorno)
@@ -256,6 +275,7 @@ export const RegionalMapSearch: React.FC<RegionalMapSearchProps> = ({
     map?.flyToBounds(REGION_BOUNDS, { padding: [24, 24], duration: 0.9 });
     setActivePinProject(null);
     setActivePinEvent(null);
+    setActivePinExtra(null);
   }, []);
 
   // Focus & fly to newly published project
@@ -305,6 +325,7 @@ export const RegionalMapSearch: React.FC<RegionalMapSearchProps> = ({
       if (e.key !== 'Escape') return;
       setActivePinProject(null);
       setActivePinEvent(null);
+      setActivePinExtra(null);
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
@@ -652,6 +673,7 @@ export const RegionalMapSearch: React.FC<RegionalMapSearchProps> = ({
       if (isDisposed) return;
       setActivePinProject(null);
       setActivePinEvent(null);
+      setActivePinExtra(null);
     });
 
     map.on('zoomend', () => {
@@ -886,8 +908,8 @@ export const RegionalMapSearch: React.FC<RegionalMapSearchProps> = ({
 
   // Compute current spread positions & multi-point area peers
   const currentSpreadMap = useMemo(
-    () => spreadOverlappingProjects([...pinProjects, ...filteredEvents], currentZoom),
-    [pinProjects, filteredEvents, currentZoom]
+    () => spreadOverlappingProjects([...pinProjects, ...filteredEvents, ...extraPins], currentZoom),
+    [pinProjects, filteredEvents, extraPins, currentZoom]
   );
 
 
@@ -1042,11 +1064,58 @@ export const RegionalMapSearch: React.FC<RegionalMapSearchProps> = ({
         }),
       }).addTo(group);
     });
-  }, [pinProjects, densityGroups, currentSpreadMap, activePinProject, currentZoom, flyToProjectPin, filteredEvents, activePinEvent, flyToEventPin]);
+
+    // Music an artist left in a place: their face in a circle, for it is theirs, not the disc's
+    const esc = (t: string) => t.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
+    extraPins.forEach((pin) => {
+      const pos = currentSpreadMap.get(pin.id);
+      const isSelected = activePinExtra?.id === pin.id;
+      const photo = artistInfo(pin.artistName)?.photo;
+      const body = `<div class="w-11 h-11 rounded-full overflow-hidden border-2 bg-athos-600 text-white text-lg font-bold flex items-center justify-center ${
+        isSelected ? 'border-white' : 'border-athos-300'
+      }" style="box-shadow: 0 0 ${isSelected ? 28 : 16}px rgba(107,141,245,0.8)">${
+        photo ? `<img src="${esc(photo)}" alt="" class="w-full h-full object-cover" />` : esc(pin.artistName.trim().charAt(0).toUpperCase())
+      }</div>`;
+      const html = `
+        <div class="relative" style="width: 44px; height: 44px;">
+          ${body}
+          ${
+            isSelected || currentZoom >= 10.5
+              ? `<div class="absolute left-1/2 -translate-x-1/2 -bottom-6 px-1.5 py-0.5 bg-black/85 text-[12px] whitespace-nowrap pointer-events-none ${
+                  isSelected ? 'font-bold text-white' : 'text-azulejo/90'
+                }">Música</div>`
+              : ''
+          }
+        </div>`;
+      const point: L.LatLngTuple = [pos ? pos.lat : pin.coordinates.lat, pos ? pos.lng : pin.coordinates.lng];
+      const marker = L.marker(point, {
+        icon: L.divIcon({ html, className: 'custom-substream-pin', iconSize: [44, 44], iconAnchor: [22, 22] }),
+        zIndexOffset: isSelected ? 1000 : 475,
+        title: `Música de ${pin.artistName}`,
+        keyboard: true,
+      });
+      marker.on('click', (e) => {
+        L.DomEvent.stopPropagation(e);
+        setActivePinProject(null);
+        setActivePinEvent(null);
+        setActivePinExtra(pin);
+        map.panTo(point);
+      });
+      marker.addTo(group);
+    });
+  }, [pinProjects, densityGroups, currentSpreadMap, activePinProject, currentZoom, flyToProjectPin, filteredEvents, activePinEvent, flyToEventPin, extraPins, activePinExtra]);
 
   const moved = Math.abs(currentZoom - DEFAULT_ZOOM) > 1;
   const control = 'w-11 h-11 flex items-center justify-center rounded-2xl bg-panel hover:bg-control-hover text-ink';
-  const card = activePinProject
+  const card: {
+    image?: string;
+    face?: React.ReactNode;
+    title: string;
+    line: string;
+    place: string;
+    open: () => void;
+    close: () => void;
+  } | null = activePinProject
     ? {
         image: activePinProject.coverArt,
         title: activePinProject.title,
@@ -1064,7 +1133,16 @@ export const RegionalMapSearch: React.FC<RegionalMapSearchProps> = ({
           open: () => onOpenEvent(activePinEvent),
           close: () => setActivePinEvent(null),
         }
-      : null;
+      : activePinExtra
+        ? {
+            face: <ArtistFace name={activePinExtra.artistName} className="w-16 h-16 text-2xl" />,
+            title: activePinExtra.title,
+            line: `${songCount(activePinExtra.songs.length)} de ${activePinExtra.artistName}`,
+            place: `${activePinExtra.city}, ${activePinExtra.state}`,
+            open: () => onOpenMusic(activePinExtra),
+            close: () => setActivePinExtra(null),
+          }
+        : null;
 
   return (
     <div className="fixed inset-0 overflow-hidden bg-black">
@@ -1169,10 +1247,11 @@ export const RegionalMapSearch: React.FC<RegionalMapSearchProps> = ({
         )}
       </div>
 
-      {/* The open pin: a disc or an event */}
+      {/* The open pin: a disc, an event or music an artist left in a place */}
       {card && (
         <div className="absolute z-30 bottom-6 left-3 right-3 sm:left-6 sm:right-auto sm:w-96 flex items-center rounded-3xl bg-panel">
           <button onClick={card.open} className="flex-1 min-w-0 p-3 flex items-center gap-4 text-left">
+            {card.face}
             {card.image && <img src={card.image} alt="" className="w-20 h-20 rounded-2xl object-cover bg-control shrink-0" />}
             <span className="flex-1 min-w-0">
               <span className="flex items-center gap-1 text-lg leading-tight font-bold text-ink">

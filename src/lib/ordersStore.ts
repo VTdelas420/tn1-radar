@@ -1,4 +1,4 @@
-import { MAX_ORDERS_PER_DISC, buildHandSale, buildOrder, isHandSale, whyNotForSale, type NotForSale, type Order, type OrderForm, type Stock } from '../utils/orders';
+import { MAX_ORDERS_PER_DISC, buildHandSale, buildOrder, isHandSale, regionSales, whyNotForSale, type NotForSale, type Order, type OrderForm, type RegionSales, type Stock } from '../utils/orders';
 import { parseCode } from '../utils/cdCodes';
 import { findCode, setLocalSale } from './cdStore';
 import { db as cloud, ensureSignedIn } from './firebase';
@@ -16,6 +16,7 @@ import {
   cloudMarkArtistPaid,
   cloudMarkDelivered,
   cloudRefund,
+  cloudRegionSales,
   cloudSaveStock,
   cloudWatchOrder,
 } from './ordersCloud';
@@ -144,6 +145,15 @@ export async function refund(order: Order): Promise<void> {
   if (order.code) await setLocalSale(order.code, undefined);
   change(order.id, { status: 'refunded', closedAt: Date.now() });
   if (order.status === 'paid') addToStock(order.projectId, 1);
+}
+
+/** CDs of this artist sold in the app, by region. What is sold in person keeps nothing about who bought it. */
+export async function listRegionSales(artistName: string): Promise<RegionSales[]> {
+  if (cloud) return cloudRegionSales(cloud, artistName);
+  const counts: Record<string, number> = {};
+  for (const o of read<Order>(ORDERS))
+    if (o.artistName === artistName && o.region && (o.status === 'paid' || o.status === 'delivered')) counts[o.region] = (counts[o.region] ?? 0) + 1;
+  return regionSales(counts);
 }
 
 export async function markArtistPaid(orders: Order[]): Promise<void> {

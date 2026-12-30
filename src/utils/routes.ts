@@ -1,6 +1,6 @@
 import { artistKey } from './activeReleases';
 
-export type AppTab = 'shop' | 'cd' | 'map' | 'profile' | 'sales' | 'hand' | 'privacy' | 'terms';
+export type AppTab = 'shop' | 'cd' | 'map' | 'profile' | 'sales' | 'hand' | 'fans' | 'privacy' | 'terms';
 
 /** Where the person is: one of the main screens, with a disc, an artist or an event open on top of it. */
 export interface Route {
@@ -11,6 +11,8 @@ export interface Route {
   artist?: string;
   /** The event's id */
   event?: string;
+  /** Music an artist left in a place */
+  drop?: string;
   /** Buying this disc (discSlug) */
   buy?: string;
   /** The order's id */
@@ -24,14 +26,16 @@ const TAB_PATHS: Record<AppTab, string> = {
   profile: '/meus-discos',
   sales: '/vendas',
   hand: '/vender',
+  fans: '/para-os-fas',
   privacy: '/privacidade',
   terms: '/termos',
 };
 
-export function routePath({ tab, disc, artist, event, buy, order }: Route): string {
+export function routePath({ tab, disc, artist, event, drop, buy, order }: Route): string {
   if (order) return `/pedido/${encodeURIComponent(order)}`;
   if (buy) return `/comprar/${encodeURIComponent(buy)}`;
   if (event) return `/evento/${encodeURIComponent(event)}`;
+  if (drop) return `/musica/${encodeURIComponent(drop)}`;
   if (disc) return `/disco/${encodeURIComponent(disc)}`;
   if (artist) return `/artista/${encodeURIComponent(artist)}`;
   return TAB_PATHS[tab];
@@ -49,6 +53,7 @@ export function parsePath(pathname: string): Route {
   if (id && kind === 'disco') return { tab: 'shop', disc: id };
   if (id && kind === 'artista') return { tab: 'shop', artist: artistKey(id) };
   if (id && kind === 'evento') return { tab: 'map', event: id };
+  if (id && kind === 'musica') return { tab: 'map', drop: id };
   if (id && kind === 'comprar') return { tab: 'shop', buy: id };
   if (id && kind === 'pedido') return { tab: 'profile', order: id };
   // The QR code of each CD opens /resgatar?codigo=…
@@ -57,6 +62,7 @@ export function parsePath(pathname: string): Route {
   if (kind === 'meus-discos') return { tab: 'profile' };
   if (kind === 'vendas') return { tab: 'sales' };
   if (kind === 'vender') return { tab: 'hand' };
+  if (kind === 'para-os-fas') return { tab: 'fans' };
   if (kind === 'privacidade') return { tab: 'privacy' };
   if (kind === 'termos') return { tab: 'terms' };
   return { tab: 'shop' };

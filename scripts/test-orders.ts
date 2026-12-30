@@ -27,7 +27,7 @@ const disc = `disco-${run}`;
 const stock: Stock = {
   projectId: disc, projectTitle: 'Teste', artistName: 'Artista', priceBrl: 25, artistBrl: 20, tn1Brl: 5, available: 2, updatedAt: Date.now(),
 };
-const form = { buyerName: 'Ana', phone: '61999998888', delivery: 'retirada', place: 'Ceilândia' } as const;
+const form = { buyerName: 'Ana', phone: '61999998888', delivery: 'uber', region: 'Ceilândia, DF', place: 'QNM 1' } as const;
 const available = async () => (await getDoc(doc(out.db, 'stock', disc))).data()?.available;
 const now = async (id: string) => (await getDoc(doc(team.db, 'orders', id))).data() as Order;
 

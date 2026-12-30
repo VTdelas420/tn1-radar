@@ -11,6 +11,7 @@ test('every screen has an address that opens it again', () => {
     { tab: 'shop', disc: 'braxilia' },
     { tab: 'shop', artist: 'arbage' },
     { tab: 'map', event: 'ev-1' },
+    { tab: 'map', drop: 'm-1' },
   ];
   for (const r of routes) assert.deepEqual(parsePath(routePath(r)), r);
 });
@@ -33,6 +34,7 @@ test('buying, orders and the legal pages have addresses that open again', () => 
     { tab: 'profile', order: 'tn1-braxilia_aB3_1' },
     { tab: 'sales' },
     { tab: 'hand' },
+    { tab: 'fans' },
     { tab: 'privacy' },
     { tab: 'terms' },
   ] as const)

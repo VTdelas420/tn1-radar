@@ -1,13 +1,13 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { isSellerComplete, SELLER } from '../config/sales';
-import { whyNotForSale, artistPayouts, buildHandSale, buildOrder, cleanPhone, formError, newOrderNumber, statusText, type Order, type Stock } from './orders';
+import { whyNotForSale, artistPayouts, buildHandSale, buildOrder, cleanPhone, formError, newOrderNumber, regionSales, statusText, type Order, type Stock } from './orders';
 import { buildPixPayload } from './pix';
 
 const stock: Stock = {
   projectId: 'd', projectTitle: 'Disco', artistName: 'Ana', priceBrl: 25, artistBrl: 20, tn1Brl: 5, available: 3, updatedAt: 1,
 };
-const form = { buyerName: 'Bia', phone: '61999998888', delivery: 'uber', place: 'Ceilândia' } as const;
+const form = { buyerName: 'Bia', phone: '61999998888', delivery: 'uber', region: 'Ceilândia, DF', place: 'QNM 1' } as const;
 const order = (more: Partial<Order> = {}): Order => ({ ...buildOrder(stock, 'u', 1, form), ...more });
 
 test('an order keeps the price and its division, and waits for the Pix', () => {
@@ -32,7 +32,15 @@ test('phones are kept as digits with area code', () => {
 test('the form says what is missing', () => {
   assert.equal(formError(form), null);
   assert.match(formError({ ...form, phone: '123' })!, /WhatsApp/);
+  assert.match(formError({ ...form, region: '' })!, /cidade/);
   assert.match(formError({ ...form, place: ' ' })!, /onde/);
+});
+
+test('the artist sees where the CDs went, most first, without what was given back', () => {
+  assert.deepEqual(regionSales({ 'Gama, DF': 1, 'Ceilândia, DF': 3, 'Guará, DF': 0 }), [
+    { region: 'Ceilândia, DF', count: 3 },
+    { region: 'Gama, DF', count: 1 },
+  ]);
 });
 
 test('artists are paid for CDs handed over, once', () => {

@@ -49,7 +49,7 @@
         ]
       },
       {
-        "source": "/@(mapa|escanear|meus-discos|resgatar|vendas|vender|privacidade|termos)",
+        "source": "/@(mapa|escanear|meus-discos|resgatar|vendas|vender|para-os-fas|privacidade|termos)",
         "headers": [
           {
             "key": "Cache-Control",
@@ -58,7 +58,7 @@
         ]
       },
       {
-        "source": "/@(disco|artista|evento|comprar|pedido)/**",
+        "source": "/@(disco|artista|evento|musica|comprar|pedido)/**",
         "headers": [
           {
             "key": "Cache-Control",

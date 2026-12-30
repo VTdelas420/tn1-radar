@@ -31,12 +31,8 @@ export const SELLER: Seller = {
   deliveryDays: 0,
 };
 
-/** Where people pick their CD up: "Nome do lugar, endereço, horário". Sales need at least one. */
-export const PICKUP_POINTS: string[] = [];
-
 /** How a CD bought in the app reaches the person, only in DF + Entorno (tn1/decisoes.md, 30/12). */
 export const DELIVERY = [
-  { id: 'retirada', label: 'Ponto de retirada', about: 'Você busca o CD, sem custo.' },
   { id: 'uber', label: 'Uber Moto', about: 'A corrida é por sua conta, combinada antes.' },
 ] as const;
 
