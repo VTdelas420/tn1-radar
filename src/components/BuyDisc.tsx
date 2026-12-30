@@ -4,10 +4,14 @@ import type { MusicProject } from '../types/music';
 import { discFacts } from '../utils/discFacts';
 import { listenLink } from '../utils/listen';
 import { formatBrl } from '../utils/monetization';
+import type { Stock } from '../utils/orders';
 
 interface BuyDiscProps {
   project: MusicProject;
   ownedCd?: OwnedCd;
+  /** CDs ready to sell; undefined while the shop is not selling this disc */
+  stock?: Stock;
+  onBuy: () => void;
   onOpenArtist: () => void;
   onOpenScanner: () => void;
 }
@@ -15,7 +19,7 @@ interface BuyDiscProps {
 const quiet = 'min-h-[44px] text-muted hover:text-ink underline decoration-line underline-offset-4';
 
 /** Under a disc's case, in the shop and on its own page: the name, the price and the one button to buy it. */
-export const BuyDisc: React.FC<BuyDiscProps> = ({ project, ownedCd, onOpenArtist, onOpenScanner }) => {
+export const BuyDisc: React.FC<BuyDiscProps> = ({ project, ownedCd, stock, onBuy, onOpenArtist, onOpenScanner }) => {
   const [askedToBuy, setAskedToBuy] = useState(false);
   const listen = listenLink(project);
   const forSale = project.cd && !ownedCd && project.priceBrl > 0;
@@ -30,18 +34,19 @@ export const BuyDisc: React.FC<BuyDiscProps> = ({ project, ownedCd, onOpenArtist
             {project.artistName}
           </button>
         </div>
-        {forSale && <p className="shrink-0 pt-1.5 text-2xl font-bold text-ink">{formatBrl(project.priceBrl)}</p>}
+        {forSale && <p className="shrink-0 pt-1.5 text-2xl font-bold text-ink">{formatBrl(stock?.priceBrl ?? project.priceBrl)}</p>}
       </div>
 
-      {/* Shop front only: there is no checkout yet, and the button says so when tapped */}
       {forSale &&
-        (askedToBuy ? (
+        (stock?.available === 0 ? (
+          <p className="mt-3 min-h-[56px] rounded-2xl bg-panel text-muted font-bold flex items-center justify-center">Esgotado</p>
+        ) : askedToBuy && !stock ? (
           <p role="status" className="mt-3 p-4 rounded-2xl bg-panel text-ink">
             As vendas ainda não abriram. Em breve você compra este CD por aqui.
           </p>
         ) : (
           <button
-            onClick={() => setAskedToBuy(true)}
+            onClick={() => (stock ? onBuy() : setAskedToBuy(true))}
             className="mt-3 w-full min-h-[56px] rounded-2xl bg-action hover:bg-action-hover text-white font-bold"
           >
             Comprar

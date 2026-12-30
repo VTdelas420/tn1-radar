@@ -29,7 +29,7 @@ Tudo no app é apoio à venda e ao disco; o mapa não é o principal. **2027 é 
 5. **O código do CD abre o vídeo do artista e, se ele quiser, o player.** O vídeo é para todo CD; a música é opcional (só no app, no app e no Spotify, ou sem player). Sem o CD, o disco leva ao Spotify (`listenUrl`), se estiver lá. O player segue a ordem do artista e para no fim do disco. Vídeo e áudio não podem ficar abertos a todos (exceção na fase de teste, desde 29/12: tudo aberto; fechar antes de vender).
 6. **Só DF e Entorno** por enquanto.
 7. **Divulgação paga no mapa** ocupa o mesmo espaço das outras. Antes de programar a cobrança, decidir com o usuário como avisar que é paga (ver `tn1/decisoes.md`). A venda está decidida (R$ 25, só Pix e só pelo app: R$ 20 do artista e R$ 5 da TN1; o artista paga R$ 10 por CD, no mínimo 35; ver `tn1/decisoes.md`, 28/12). Também em aberto: um lançamento ativo por artista (hoje o código aplica).
-8. **Um código por cópia de CD, que vale uma vez.**
+8. **Um código por cópia de CD, que vale uma vez.** A cópia que está com o artista só abre depois de vendida no app.
 9. Edição do mês, prêmio, votação e audições **saíram do plano**. Não propor.
 
 ## Visual do app
@@ -38,7 +38,7 @@ Tudo no app é apoio à venda e ao disco; o mapa não é o principal. **2027 é 
 - **Preto, limpo e objetivo:** a simplicidade do [untitled] com a identidade da TN1. Fundo preto, texto quase branco, capas grandes com canto bem arredondado (`rounded-3xl`), logo oficial no topo. Não copiar telas do [untitled].
 - As cores têm nome em `src/index.css`: `page`, `panel`, `control`, `line`, `ink`, `muted`, `action` (azul do logo, clareado). Usar esses nomes, não `neutral-*` nem branco solto. QR code fica sempre sobre branco.
 - Botão principal azul (`bg-action`), secundário azul escuro (`bg-control`). Uma ação principal por tela. Antes de pôr um botão novo, ver se dá para não pôr.
-- Azul Athos (`athos-*`) no mapa e em links. Amarelo ipê (`ipe`) só no Pix. Helvetica.
+- Azul Athos (`athos-*`) no mapa e em links. Amarelo ipê (`ipe`) só no botão do Pix. Helvetica.
 - Esfera = música; triângulo invertido = evento; luz azul levemente pixelada.
 - Os textos **não usam** palavras de ônibus e metrô (parada, estação, linha, rota, partida), mesmo que documentos antigos usem.
 - Tem que funcionar no celular; botões com pelo menos 44 px de altura.
@@ -52,14 +52,14 @@ Tudo no app é apoio à venda e ao disco; o mapa não é o principal. **2027 é 
 | `npm run emulators` + `npm run dev:emu` | Desenvolver com banco local, sem tocar no real (precisa de Java) |
 | `npx vite --port=3001 --mode demo` | Modo demonstração, sem banco. Abrir com `?equipe=1` mostra as ferramentas da equipe neste navegador (`?equipe=0` esconde) |
 | `npm run lint` e `npm test` | Tipos e testes; rodar os dois antes de dizer que terminou |
-| `npm run test:rules` | Regras do banco (equipe, um lançamento ativo); precisa dos emuladores ligados |
+| `npm run test:rules` | Regras do banco (códigos, pedidos, acessos); precisa dos emuladores ligados |
 | `npm run songs -- <disco>` | Deixa as músicas de um disco leves e mede as barras do visor (só no Windows) |
 | `npm run deploy` | Publica o app com login e as regras do banco. **Só quando o usuário pedir** |
 | `npm run deploy:demo` | Antigo, sem login: não usar mais, tira o login de https://tn1-app.web.app. **Só quando o usuário pedir** |
 
 ## Onde fica cada coisa
 
-React 19, TypeScript, Vite, Tailwind 4, Leaflet + MapLibre, Firebase. Não há servidor próprio nem biblioteca de rotas: `src/App.tsx` guarda o estado e troca as telas por `activeTab`. O link `/resgatar?codigo=…` abre "Escanear CD".
+React 19, TypeScript, Vite, Tailwind 4, Leaflet + MapLibre, Firebase. Não há servidor próprio nem biblioteca de rotas: cada tela tem um endereço (`src/utils/routes.ts`, `src/lib/useRoute.ts`), então o Voltar do celular volta uma tela, e `src/App.tsx` mostra a tela do endereço. Para trocar de tela, usar `go` e `back`. O link `/resgatar?codigo=…` abre "Escanear CD".
 
 | Assunto | Arquivos |
 |---|---|
@@ -69,18 +69,22 @@ React 19, TypeScript, Vite, Tailwind 4, Leaflet + MapLibre, Firebase. Não há s
 | Quem é da equipe | `src/lib/team.ts`; com banco, é a coleção `admins` |
 | Mapa, pinos, busca | `src/components/RegionalMapSearch.tsx` (mais de 1.100 linhas: buscar o trecho, não ler inteiro), `src/utils/pin.ts`, `mapSearch.ts`, `tacticalVectorLayer.ts` |
 | Região permitida | `src/config/region.ts` e `inRegion` em `firestore.rules` (mudar os dois juntos) |
-| Publicar disco | `NewProjectModal.tsx`, `src/utils/releaseValidation.ts`, `duration.ts` |
+| Publicar disco | Sem tela: o usuário manda a ficha (`tn1/ficha-do-disco.md`) e o disco entra em `tn1Discs.ts` e `discNames.ts` |
 | Página do lançamento e do artista | `ProjectDetailView.tsx`, `ArtistPageView.tsx`; o disco usa a mesma caixinha e o mesmo `BuyDisc.tsx` da Loja; `DiscCover.tsx` é a capa simples, para aparelho sem 3D |
-| Um ativo por artista | `src/lib/activeRelease.ts` (banco), `src/utils/activeReleases.ts` (tela) |
+| Um ativo por artista no mapa (pelo nome do artista) | `src/utils/activeReleases.ts` |
+| Nome e foto do link de um disco no WhatsApp | `src/data/discNames.ts`, `public/links/<slug>.jpg` (600 × 600) e `discLinks` em `vite.config.ts`; só para discos que vêm no app |
 | Eventos | `NewEventModal.tsx`, `EventDetailModal.tsx`, `src/types/events.ts` |
 | CD e códigos | `CdScanView.tsx`, `CdScanner.tsx`, `CdCodesModal.tsx`, `src/lib/cdStore.ts` (navegador), `cdCloud.ts` (conta), `src/utils/cdCodes.ts` |
-| Pix | `SupportPixModal.tsx`, `src/utils/pix.ts` |
+| Compra | `CheckoutView.tsx`, `OrderView.tsx` (Pix e andamento), `SalesView.tsx` (equipe), `src/config/sales.ts` (dados de quem vende), `src/lib/sales.ts`, `ordersStore.ts` (navegador), `ordersCloud.ts` (banco), `src/utils/orders.ts`, `pix.ts` |
+| Venda em mãos | `HandSaleView.tsx`, `SellersSection.tsx`, `ArtistCopies.tsx`, `src/lib/sellersCloud.ts`; a trava da cópia é `withArtist` e `saleId` em `cdCodes` |
+| Privacidade, termos, apagar conta | `PrivacyView.tsx`, `TermsView.tsx`, `AccountPanel.tsx`; mudou o que se guarda, mudar o texto junto |
+| Fase de teste e músicas só para donos | `src/config/phase.ts`; `src/lib/songs.ts`, `songsCloud.ts`, `DiscSongs.tsx` (envio pela equipe) |
 | Vídeo do artista e player (de quem tem o CD) | `VideoWindow.tsx`, `DiscPlayer.tsx`; o visor de rádio com as barras em `RadioLine.tsx` e `src/utils/songBars.ts`; `src/utils/discExtras.ts`; no disco, `artistVideo`, `player` e `tracks[].audio` |
 | Links (Spotify, YouTube…) | `src/utils/listen.ts`; no disco, `listenUrl` e `links` |
-| Meus discos e códigos da equipe | `UserProfileView.tsx`; o disco da frente em `DiscCases.tsx`, as caixinhas em `CaseStage.tsx`, a cena 3D (Three.js, carregada à parte) em `src/lib/caseScene.ts` e o fim de `src/index.css` |
+| Meus discos e códigos da equipe | `UserProfileView.tsx`; o disco da frente em `DiscCases.tsx`, com Faixas e Projeto (`DiscProject.tsx`), as caixinhas em `CaseStage.tsx`, a cena 3D (Three.js, carregada à parte) em `src/lib/caseScene.ts` e o fim de `src/index.css` |
 | Contas e moderação | `src/lib/auth.tsx`, `AccountModals.tsx`, `ModerationPanel.tsx` |
-| Ler e gravar no banco | `src/lib/persistence.ts`, `src/lib/firebase.ts`, `firestore.rules`, `storage.rules` |
-| Sem banco (navegador) | `src/lib/localReleases.ts`, `src/lib/cdStore.ts` |
+| Ler e gravar no banco | `src/lib/persistence.ts`, `src/lib/firebase.ts`, `firestore.rules` (não usar o Storage: é pago) |
+| Sem banco (navegador) | `src/lib/cdStore.ts`, `ordersStore.ts` |
 | Discos do coletivo | `src/data/tn1Discs.ts` (não há dados de exemplo) |
 
 Os componentes sem pasta indicada ficam em `src/components/`.
@@ -94,20 +98,17 @@ Os componentes sem pasta indicada ficam em `src/components/`.
 - `public/data/` e `package-lock.json` são enormes: não ler inteiros.
 - Commit, push e publicação só quando o usuário pedir.
 
-## Onde paramos (22/12/2026)
+## Onde paramos (30/12/2026)
 
-- **Telas refeitas do zero em 22/12,** a partir de imagens do [untitled] mandadas pelo usuário. Saíram player, salvos, filtros do mapa e todos os discos e eventos de exemplo. Imagens em `telas-atuais/`.
-- **Já programado:** Loja (vitrine), página do disco, scanner, códigos de CD, Meus discos, conta do visitante (guarda os discos), página do artista, mapa com discos e eventos, Pix, denúncias.
-- **Ainda não existe:** compra na Loja, editar um disco já publicado, foto do artista.
+- **Já programado:** Loja, compra com Pix, pedidos e estoque da equipe, página do disco, scanner, códigos de CD, Meus discos, conta (com privacidade, termos e apagar), página do artista, mapa com discos e eventos, denúncias.
+- **Compra (30/12), pronta e testada, mas fechada:** o Pix cai na conta da TN1 e a equipe confere à mão; não há Pix direto ao artista. Para abrir: preencher `src/config/sales.ts` (com os pontos de retirada), enviar as músicas ao banco, pôr `OPEN_TEST` em `false` (`src/config/phase.ts`), criar `admins/{uid}` e pôr o estoque em Vendas. Site e regras publicados em 30/12, já com a venda em mãos pelo QR code.
+- **Ainda não existe:** aviso automático de Pix ou de pedido novo (a equipe olha Vendas), venda pelo correio, foto do artista.
 - **Primeiro disco real:** *Braxília*, do Arbage (`src/data/tn1Discs.ts`). Já tem Spotify, YouTube Music e YouTube. Faltam texto, créditos, data exata, vídeos, bio, preço e quantidade de cópias: não inventar. Cópias do áudio em `material/` (fora do Git), sem uso no app.
-- **Segundo disco:** *Pirâmide*, do Malcher (2025). Fica em Samambaia. Tem 6 faixas (29/12, nomes dos arquivos do artista, com a grafia corrigida: confirmar). Faltam links, créditos, preço e se os CDs já existem.
-- **Preço de R$ 25 e botão Comprar são só vitrine** (`TEST_PRICE_BRL`, em `tn1Discs.ts`): tocar avisa que as vendas ainda não abriram. Trocar pelo preço real antes de vender.
-- **Fase de teste (29/12):** os dois discos aparecem para todo mundo sem código (`LIBRARY_SAMPLE_IDS`, em `tn1Discs.ts`) e as músicas tocam no site, abertas. **Fechar as duas coisas antes de vender CDs.** O plano grátis do site dá 10 GB por mês (umas 200 pessoas ouvindo os dois discos); passou disso, o site sai do ar até virar o mês.
+- **Segundo disco:** *Pirâmide*, do Malcher (2025). Fica em Samambaia. Tem 6 faixas (nomes confirmados em 29/12). Faltam links, créditos, preço e se os CDs já existem.
+- **Fase de teste (29/12):** os dois discos aparecem para todo mundo sem código e as músicas tocam no site, abertas (`OPEN_TEST`). **Fechar antes de vender.** O plano grátis dá 10 GB por mês no site (umas 200 pessoas ouvindo os dois discos) e outros 10 GB no banco; passou disso, para até virar o mês.
 - **Meus discos (no site desde 29/12):** as caixinhas de acrílico em 3D (aprovadas): puxar para o lado passa, tocar vira, e a inclinação do celular ou o mouse move tudo (o principal; não mexer nas quantidades). Embaixo, só o disco da frente: título, tocar, visor de rádio dos anos 2000 com barras em blocos e degradê (acesas no que já tocou, apagadas no que falta; sem fileira de duração à parte; apagado antes de tocar, some aos poucos na pausa), faixas e vídeo. Não há mais página separada: o scanner abre esta tela no disco escaneado, com o vídeo do artista na primeira vez. Para testar cheia, só no computador: `/?estante=30`. As barras vêm medidas de antes (`npm run songs`), não do som do player: assim a música não para com a tela do iPhone bloqueada nem é baixada duas vezes. Recusados, não recriar: leque, prateleira parada, encarte de folhear, CD girando, tela inteira de rádio. Protótipos antigos em `prototipos/`.
-- **Músicas e vídeo no site:** o vídeo do Braxília é um trailer (`src/assets/discos/braxilia/video.mp4`, 6 MB). As músicas ficam em `material/musicas/<disco>/1.m4a…`, fora do Git (o repositório é público), e só entram no site publicado deste computador; quem baixar o código publica sem player. Disco novo: pôr as faixas em `material/<disco>/1.wav…` e rodar `npm run songs -- <disco>`. Para fechar: guardar em lugar com regra que confere `users/{uid}/discs/{projectId}` (Storage pede plano Blaze, com cartão; no Firestore, em pedaços, é grátis) e a tela da equipe para enviar os arquivos.
-- **O login com Google está no site** (22/12, `npm run deploy`, com as regras do banco). E-mail e senha seguem desligados no Firebase; quando o usuário ligar, trocar `EMAIL_LOGIN` em `AccountModals.tsx`. Falta criar `admins/{uid}` da equipe no painel, para gerar códigos e publicar.
-- **Perfis:** o visitante só tem a conta com os discos, sem página; a página do artista é montada pela equipe.
-- **Ordem proposta** (`tn1/proximos-passos.md`): banco real e conta da equipe; scanner com resgate no servidor e página do disco; lojinha; mapa com curadoria.
+- **Músicas e vídeo no site:** o vídeo do Braxília é um trailer (`src/assets/discos/braxilia/video.mp4`, 6 MB). As músicas ficam em `material/musicas/<disco>/1.m4a…`, fora do Git (o repositório é público), e só entram no site publicado deste computador; quem baixar o código publica sem player. Disco novo: pôr as faixas em `material/<disco>/1.wav…` e rodar `npm run songs -- <disco>`. O trailer está no repositório público: um vídeo só para donos precisa ir para o banco, como as músicas.
+- **O login com Google está no site** (22/12, `npm run deploy`, com as regras do banco). E-mail e senha seguem desligados no Firebase; quando o usuário ligar, trocar `EMAIL_LOGIN` em `AccountModals.tsx`. Falta criar `admins/{uid}` da equipe no painel, para gerar códigos e publicar. O visitante só tem a conta com os discos, sem página; a página do artista é montada pela equipe.
 - **Git:** trabalho na branch `feat/regiao-df-entorno`; a principal é `main`.
 
 ## Documentos (abrir só se a tarefa pedir)
@@ -115,6 +116,7 @@ Os componentes sem pasta indicada ficam em `src/components/`.
 - `tn1/decisoes.md`: decisões com data e motivo. A mais recente vale; itens riscados foram trocados.
 - `tn1/estado-atual.md`: funções do app em detalhe e como testar.
 - `tn1/proximos-passos.md`: lista do que falta.
+- `tn1/ficha-do-disco.md`: o que o usuário manda para publicar um CD.
 - `tn1/manifesto.md`: princípios.
 - `tn1/piloto-df.md`: arquivado (edição do mês e prêmio); não usar como plano.
 - `tn1/prompt-visual.md`: arquivado (o visual já foi escolhido).

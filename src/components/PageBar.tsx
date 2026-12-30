@@ -14,11 +14,11 @@ export const PageBar: React.FC<{ onBack: () => void; children?: React.ReactNode 
   </div>
 );
 
-/** Opens the phone's share sheet, or copies the text where there is none. */
-export const ShareButton: React.FC<{ text: string }> = ({ text }) => {
+/** Opens the phone's share sheet with this page's own link, or copies it where there is none. */
+export const ShareButton: React.FC<{ text: string; path: string }> = ({ text, path }) => {
   const [copied, setCopied] = useState(false);
   const share = async () => {
-    const url = window.location.origin;
+    const url = window.location.origin + path;
     try {
       if (navigator.share) {
         await navigator.share({ title: text, text, url });

@@ -28,6 +28,8 @@ interface CaseSceneOptions {
 
 export interface CaseScene {
   goTo: (index: number) => void;
+  /** Turns the case in front once, back to its cover */
+  spin: () => void;
   dispose: () => void;
 }
 
@@ -428,6 +430,10 @@ export function createCaseScene(stage: HTMLElement, discs: CaseDisc[], options: 
 
   return {
     goTo,
+    spin: () => {
+      if (!still) turn = -2.6;
+      turnTo = 0;
+    },
     dispose: () => {
       cancelAnimationFrame(request);
       listening.abort();

@@ -1,4 +1,4 @@
-// Starts the Firebase emulators (Auth, Firestore, Storage) and keeps their data
+// Starts the Firebase emulators (Auth, Firestore) and keeps their data
 // in ./emulator-data between runs. Usage: npm run emulators
 import { spawn, spawnSync } from 'node:child_process';
 import { existsSync, readdirSync } from 'node:fs';
@@ -7,7 +7,7 @@ import path from 'node:path';
 const dataDir = './emulator-data';
 const env = { ...process.env };
 
-// The Storage/Firestore emulators need Java. If it was installed after this
+// The Firestore emulator needs Java. If it was installed after this
 // terminal opened, it may not be on PATH yet: look in the usual JDK folders.
 const hasJava = spawnSync('java', ['-version'], { stdio: 'ignore', shell: true }).status === 0;
 if (!hasJava && process.platform === 'win32') {

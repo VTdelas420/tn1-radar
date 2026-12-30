@@ -2,6 +2,7 @@ import {
   collection,
   deleteField,
   doc,
+  getDoc,
   getDocs,
   query,
   runTransaction,
@@ -10,7 +11,7 @@ import {
   type Firestore,
 } from 'firebase/firestore';
 import type { MusicProject } from '../types/music';
-import { generateUniqueCodes } from '../utils/cdCodes';
+import { generateUniqueCodes, isLocked } from '../utils/cdCodes';
 import type { CdCopyCode, OwnedCd, RedeemResult } from './cdStore';
 
 /**
@@ -64,13 +65,25 @@ export async function cloudCreatePressing(
 
 export async function cloudDeletePressing(db: Firestore, projectId: string, batch: number): Promise<boolean> {
   const list = (await cloudListCodes(db, projectId)).filter((c) => c.batch === batch);
-  if (list.some((c) => c.redeemedAt)) return false;
+  if (list.some((c) => c.redeemedAt || c.saleId)) return false;
   for (const part of chunks(list)) {
     const write = writeBatch(db);
     part.forEach((c) => write.delete(codeRef(db, c.code)));
     await write.commit();
   }
   return true;
+}
+
+export async function cloudFindCode(db: Firestore, code: string): Promise<CdCopyCode | null> {
+  return ((await getDoc(codeRef(db, code))).data() as StoredCode | undefined) ?? null;
+}
+
+export async function cloudHandToArtist(db: Firestore, copies: CdCopyCode[], withArtist: boolean): Promise<void> {
+  for (const part of chunks(copies)) {
+    const write = writeBatch(db);
+    part.forEach((c) => write.update(codeRef(db, c.code), { withArtist }));
+    await write.commit();
+  }
 }
 
 /** Spends the code and puts the disc in the account, both or neither. */
@@ -82,6 +95,7 @@ export async function cloudRedeem(db: Firestore, uid: string, code: string): Pro
     // Checked first: scanning one's own CD again should say "you have it", not "used"
     if ((await tx.get(discRef(db, uid, projectId))).exists()) return { ok: false, reason: 'ja_tem', projectId, projectTitle };
     if (found.redeemedBy) return { ok: false, reason: 'usado', projectId, projectTitle };
+    if (isLocked(found)) return { ok: false, reason: 'travado', projectId, projectTitle };
     const owned: OwnedCd = { projectId, projectTitle, artistName, code, batch, copy, of, redeemedAt: Date.now() };
     tx.update(codeRef(db, code), { redeemedAt: owned.redeemedAt, redeemedBy: uid });
     tx.set(discRef(db, uid, projectId), owned);

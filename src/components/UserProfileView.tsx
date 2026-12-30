@@ -4,7 +4,10 @@ import type { MusicProject } from '../types/music';
 import type { OwnedCd } from '../lib/cdStore';
 import { LIBRARY_SAMPLE_IDS } from '../data/tn1Discs';
 import { useAuth } from '../lib/auth';
+import type { Order } from '../utils/orders';
+import { AccountPanel } from './AccountPanel';
 import { DiscCases } from './DiscCases';
+import { MyOrders } from './MyOrders';
 
 interface UserProfileViewProps {
   projects: MusicProject[];
@@ -16,6 +19,9 @@ interface UserProfileViewProps {
   /** The team's releases, to manage their CD codes; undefined when the person is not on the team */
   teamReleases?: MusicProject[];
   onOpenCdCodes: (project: MusicProject) => void;
+  onOpenOrder: (order: Order) => void;
+  onOpenPrivacy: () => void;
+  onOpenTerms: () => void;
 }
 
 /** "Meus discos": the CDs this person has, in their cases, with the songs, the artist's video and the details of the one in front. The team also reaches the CD codes from here. */
@@ -26,8 +32,11 @@ export const UserProfileView: React.FC<UserProfileViewProps> = ({
   justScanned,
   teamReleases,
   onOpenCdCodes,
+  onOpenOrder,
+  onOpenPrivacy,
+  onOpenTerms,
 }) => {
-  const { enabled, loading, user, openAuth, signOut } = useAuth();
+  const { enabled, loading, user, openAuth } = useAuth();
   const found = ownedCds.map((cd) => ({ cd, project: projects.find((p) => p.id === cd.projectId) }));
   const owned = found.flatMap(({ project }) => project ?? []);
   const sample = projects.filter((p) => LIBRARY_SAMPLE_IDS.includes(p.id) && !owned.some((o) => o.id === p.id));
@@ -69,6 +78,8 @@ export const UserProfileView: React.FC<UserProfileViewProps> = ({
         </div>
       )}
 
+      <MyOrders account={user?.uid} onOpen={onOpenOrder} />
+
       {enabled && !loading && !user && (
         <div className="max-w-lg mx-auto p-5 rounded-3xl bg-panel">
           <p className="text-ink">Entre para guardar seus discos e ver todos eles em qualquer celular.</p>
@@ -104,14 +115,7 @@ export const UserProfileView: React.FC<UserProfileViewProps> = ({
         </section>
       )}
 
-      {user && (
-        <p className="max-w-lg mx-auto text-sm text-muted flex items-center gap-3">
-          <span className="truncate">{user.displayName || user.email}</span>
-          <button onClick={() => void signOut()} className="min-h-[44px] shrink-0 text-ink underline underline-offset-4">
-            Sair
-          </button>
-        </p>
-      )}
+      <AccountPanel onOpenPrivacy={onOpenPrivacy} onOpenTerms={onOpenTerms} />
     </div>
   );
 };

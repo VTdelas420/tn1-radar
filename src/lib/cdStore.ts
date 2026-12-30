@@ -1,6 +1,6 @@
 import type { MusicProject } from '../types/music';
-import { generateUniqueCodes, parseCode } from '../utils/cdCodes';
-import { cloudCreatePressing, cloudDeletePressing, cloudListCodes, cloudListOwned, cloudRedeem, cloudUndoRedeem } from './cdCloud';
+import { generateUniqueCodes, isLocked, parseCode } from '../utils/cdCodes';
+import { cloudCreatePressing, cloudDeletePressing, cloudFindCode, cloudHandToArtist, cloudListCodes, cloudListOwned, cloudRedeem, cloudUndoRedeem } from './cdCloud';
 import { db as cloud, ensureSignedIn } from './firebase';
 
 /**
@@ -22,6 +22,10 @@ export interface CdCopyCode {
   of: number;
   createdAt: number;
   redeemedAt?: number;
+  /** Handed to the artist to sell in person: locked until the sale is made in the app */
+  withArtist?: boolean;
+  /** The sale in person that unlocked it (orders) */
+  saleId?: string;
 }
 
 /** A CD the person has */
@@ -38,7 +42,7 @@ export interface OwnedCd {
 
 export type RedeemResult =
   | { ok: true; owned: OwnedCd }
-  | { ok: false; reason: 'formato' | 'nao_existe' | 'usado' | 'ja_tem' | 'falha'; projectId?: string; projectTitle?: string };
+  | { ok: false; reason: 'formato' | 'nao_existe' | 'usado' | 'travado' | 'ja_tem' | 'falha'; projectId?: string; projectTitle?: string };
 
 const DB_NAME = 'tn1-radar-cd';
 const CODES = 'codes';
@@ -120,12 +124,41 @@ export async function createPressing(project: Pick<MusicProject, 'id' | 'title' 
 export async function deletePressing(projectId: string, batch: number): Promise<boolean> {
   if (cloud) return cloudDeletePressing(cloud, projectId, batch);
   const list = (await listCodes(projectId)).filter((c) => c.batch === batch);
-  if (list.some((c) => c.redeemedAt)) return false;
+  if (list.some((c) => c.redeemedAt || c.saleId)) return false;
   const db = await openDb();
   const tx = db.transaction(CODES, 'readwrite');
   list.forEach((c) => tx.objectStore(CODES).delete(c.code));
   await done(tx);
   return true;
+}
+
+/** One copy by its code, or null. */
+export async function findCode(code: string): Promise<CdCopyCode | null> {
+  if (cloud) {
+    await ensureSignedIn();
+    return cloudFindCode(cloud, code);
+  }
+  const db = await openDb();
+  return (await result(db.transaction(CODES).objectStore(CODES).get(code) as IDBRequest<CdCopyCode | undefined>)) ?? null;
+}
+
+/** The team gives copies to the artist to sell (locked), or takes them back. Used and sold copies stay as they are. */
+export async function handToArtist(copies: CdCopyCode[], withArtist: boolean): Promise<void> {
+  const free = copies.filter((c) => !c.redeemedAt && !c.saleId);
+  if (cloud) return cloudHandToArtist(cloud, free, withArtist);
+  const db = await openDb();
+  const tx = db.transaction(CODES, 'readwrite');
+  free.forEach((c) => tx.objectStore(CODES).put({ ...c, withArtist }));
+  await done(tx);
+}
+
+/** Without the database: the sale unlocks the copy, or locks it again when undone. */
+export async function setLocalSale(code: string, saleId: string | undefined): Promise<void> {
+  const db = await openDb();
+  const tx = db.transaction(CODES, 'readwrite');
+  const found = (await result(tx.objectStore(CODES).get(code))) as CdCopyCode | undefined;
+  if (found && !found.redeemedAt) tx.objectStore(CODES).put({ ...found, saleId });
+  await done(tx);
 }
 
 /**
@@ -158,6 +191,10 @@ export async function redeemCode(input: string): Promise<RedeemResult> {
   if (await result(owned.get(found.projectId))) {
     tx.abort();
     return { ok: false, reason: 'ja_tem', ...info };
+  }
+  if (isLocked(found)) {
+    tx.abort();
+    return { ok: false, reason: 'travado', ...info };
   }
   const now = Date.now();
   const mine: OwnedCd = {

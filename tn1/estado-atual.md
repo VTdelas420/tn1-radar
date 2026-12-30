@@ -1,4 +1,4 @@
-# Estado atual do app (22/12/2026)
+# Estado atual do app (30/12/2026)
 
 Código no GitHub: `VTdelas420/tn1-radar`, branch `feat/regiao-df-entorno`.
 Demonstração: https://tn1-app.web.app (versão antiga até a próxima publicação).
@@ -7,20 +7,23 @@ Demonstração: https://tn1-app.web.app (versão antiga até a próxima publica�
 
 Fundo preto, logo da TN1, capas grandes e poucos botões, no espírito do [untitled]. O menu (três riscos) tem **Loja e Mapa**. No topo ficam sempre o botão de **escanear** e o **perfil** (Meus discos e a conta).
 
-- **Loja:** os CDs em caixinhas 3D, como em Meus discos, um por vez, com preço e Comprar embaixo. É vitrine: ainda não vende.
+- **Loja:** os CDs em caixinhas 3D, como em Meus discos, um por vez, com preço e Comprar embaixo. A compra pede login, nome, WhatsApp e lugar, e mostra o Pix. Está fechada até os dados de quem vende estarem completos.
 - **Página do disco:** capa que vira, "Ouvir no Spotify" (só quando há link), "Já tenho este CD" e um texto curto. O que está vazio não aparece.
 - **Escanear CD:** câmera, foto ou código digitado. Avisa quando o código não existe, já foi usado, ou quando a pessoa já tem o disco (o código não é gasto).
 - **Meus discos:** os CDs da pessoa em caixinhas de acrílico em 3D. Puxar para o lado passa os discos, tocar vira a caixinha, e embaixo ficam o player, as faixas, o vídeo do artista, o número da cópia e os links. Com o banco ligado, os discos ficam na conta e aparecem em qualquer celular; no modo demonstração, só neste navegador.
-- **Página do artista:** nome, bio, links, Pix (se houver chave), discos e próximos eventos.
+- **Página do artista:** nome, bio, links, discos e próximos eventos.
 - **Mapa:** ocupa a tela toda. Tem busca, aproximar, afastar e os pinos. Esfera = disco, triângulo invertido = evento. Tocar no pino abre um cartão; tocar no cartão abre a página. Limitado ao DF e Entorno.
 
-O app **não toca música**.
+- **Vender em mãos** (só artistas com disco): escanear o CD, mostrar o Pix e entregar. O código da cópia só abre depois disso.
+- **Pedido:** Pix, andamento e contato. **Privacidade** e **Termos de compra** ficam no fim de Meus discos, com Apagar minha conta.
 
 ## Ferramentas da equipe
 
 Sem banco, abrir o app uma vez com `?equipe=1` no fim do endereço (`?equipe=0` esconde).
 
-- **Novo disco** e **Novo evento**, no menu. O formulário não inventa nenhum texto.
+- **Vendas**, no menu: conferir o Pix, marcar a entrega, repassar ao artista e pôr o estoque.
+- **Quem vende em mãos**, em Vendas: liberar o e-mail do Google de cada artista. **Cópias com o artista**, nos códigos do disco: marcar as que foram entregues a ele.
+- **Novo evento**, no menu. O formulário não inventa nenhum texto.
 - **Códigos dos CDs**, no fim de Meus discos: gerar uma tiragem, imprimir com QR code, baixar a lista para a gráfica, testar o resgate e liberar um código de novo.
 - **Denúncias**, no menu, só com o banco ligado.
 
@@ -34,9 +37,9 @@ A câmera só abre em https ou no localhost; fora disso, ler de uma foto e digit
 
 ## Segurança e testes
 
-- As regras do banco conferem equipe, região, datas, links e um lançamento ativo por artista.
+- As regras do banco conferem equipe, região, datas, links, códigos, preço e andamento dos pedidos, e quem pode ouvir cada disco.
 - Testes automáticos: `npm test`. Regras contra o banco local: `npm run test:rules`.
 
 ## Ainda não está ligado
 
-- A conta da equipe no banco real (o login com Google já está no site) e o armazenamento de imagens. Até lá, discos publicados, códigos e resgates ficam só no navegador onde foram feitos.
+- A conta da equipe no banco real (o login com Google já está no site). Até lá, estoque, pedidos, códigos e resgates ficam só no navegador onde foram feitos.

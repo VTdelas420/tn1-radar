@@ -25,8 +25,8 @@ test('needs at least two letters', () => {
 
 test('artists appear once, with their release on the map; archived releases are not searched', () => {
   const projects = [
-    rel('old', { artistName: 'MC Cerrado', ownerUid: 'A', createdAt: 1, mapStatus: 'archived', title: 'Antigo' }),
-    rel('new', { artistName: 'MC Cerrado', ownerUid: 'A', createdAt: 2, mapStatus: 'active', title: 'Novo' }),
+    rel('old', { artistName: 'MC Cerrado', createdAt: 1, mapStatus: 'archived', title: 'Antigo' }),
+    rel('new', { artistName: 'MC Cerrado', createdAt: 2, mapStatus: 'active', title: 'Novo' }),
   ];
   const r = searchMap('cerrado', { projects, events: [], places: [] });
   const artist = r.find((x) => x.kind === 'artist');
@@ -44,8 +44,8 @@ test('events are found by name, venue or style', () => {
 
 test('better matches come first, never by popularity', () => {
   const projects = [
-    rel('a', { title: 'Noite no Gama', ownerUid: 'A', mapStatus: 'active' }),
-    rel('b', { title: 'Gama Noturno', ownerUid: 'B', mapStatus: 'active' }),
+    rel('a', { title: 'Noite no Gama', mapStatus: 'active' }),
+    rel('b', { title: 'Gama Noturno', mapStatus: 'active' }),
   ];
   const r = searchMap('gama', { projects, events: [], places: [] }).filter((x) => x.kind === 'release');
   assert.deepEqual(r.map((x) => x.label), ['Gama Noturno', 'Noite no Gama']);

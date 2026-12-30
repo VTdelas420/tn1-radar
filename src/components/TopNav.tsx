@@ -1,10 +1,9 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { CalendarPlus, MapPin, Menu, Pencil, Plus, ScanLine, Shield, Store, User, X } from 'lucide-react';
+import { CalendarPlus, MapPin, Menu, HandCoins, Pencil, ReceiptText, ScanLine, Shield, Store, User, X } from 'lucide-react';
 import { useAuth } from '../lib/auth';
+import type { AppTab } from '../utils/routes';
 import { iconButton } from './PageBar';
 import { Tn1Logo } from './Tn1Logo';
-
-export type AppTab = 'shop' | 'cd' | 'map' | 'profile';
 
 const AREAS: { id: AppTab; label: string; about: string; Icon: typeof MapPin }[] = [
   { id: 'shop', label: 'Loja', about: 'Adquira os CDs da TN1', Icon: Store },
@@ -23,7 +22,8 @@ interface TopNavProps {
   setActiveTab: (tab: AppTab) => void;
   /** The TN1 team gets the publishing items */
   isTeam: boolean;
-  onOpenNewProject: () => void;
+  /** Artists with a disc out sell their CDs in person */
+  canSell: boolean;
   onOpenNewEvent: () => void;
   onOpenModeration: () => void;
   /** The signed-in artist's own page */
@@ -35,7 +35,7 @@ export const TopNav: React.FC<TopNavProps> = ({
   activeTab,
   setActiveTab,
   isTeam,
-  onOpenNewProject,
+  canSell,
   onOpenNewEvent,
   onOpenModeration,
   onOpenMyPage,
@@ -56,9 +56,10 @@ export const TopNav: React.FC<TopNavProps> = ({
   }, [open]);
 
   const small: { label: string; Icon: typeof MapPin; run: () => void }[] = [
+    ...(canSell ? [{ label: 'Vender em mãos', Icon: HandCoins, run: () => setActiveTab('hand') }] : []),
     ...(isTeam
       ? [
-          { label: 'Novo disco', Icon: Plus, run: onOpenNewProject },
+          { label: 'Vendas', Icon: ReceiptText, run: () => setActiveTab('sales') },
           { label: 'Novo evento', Icon: CalendarPlus, run: onOpenNewEvent },
         ]
       : []),

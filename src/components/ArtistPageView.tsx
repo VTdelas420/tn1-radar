@@ -1,15 +1,15 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { Heart, Pencil, Trash2 } from 'lucide-react';
+import { Pencil, Trash2 } from 'lucide-react';
 import type { MusicProject } from '../types/music';
 import { eventWhen, isEventHappening, isEventVisible, nextStart, type CityEvent } from '../types/events';
 import type { AccountProfile } from '../lib/auth';
 import { fetchPublicProfile } from '../lib/persistence';
-import { newestFirst } from '../utils/activeReleases';
+import { artistKey, newestFirst } from '../utils/activeReleases';
 import { discFacts } from '../utils/discFacts';
 import { DiscGrid } from './DiscGrid';
 import { iconButton, PageBar, ShareButton } from './PageBar';
 
-/** Who the page is about: an account (uid) or, for the built-in discs, just a name. */
+/** Who the page is about: a name and, if known, an account that may be theirs. */
 export interface ArtistRef {
   uid?: string;
   name: string;
@@ -17,6 +17,8 @@ export interface ArtistRef {
 
 interface ArtistPageViewProps {
   artist: ArtistRef;
+  /** This page's address, to share */
+  path: string;
   projects: MusicProject[];
   events: CityEvent[];
   /** The signed-in account's uid: on its own page, the profile and events can be edited */
@@ -24,7 +26,6 @@ interface ArtistPageViewProps {
   onBack: () => void;
   onSelectProject: (project: MusicProject) => void;
   onOpenEvent: (event: CityEvent) => void;
-  onSupport: (project: MusicProject) => void;
   onEditEvent: (event: CityEvent) => void;
   onDeleteEvent: (event: CityEvent) => void;
   onEditProfile?: () => void;
@@ -42,59 +43,63 @@ const LINK_LABELS: [keyof NonNullable<AccountProfile['links']>, string][] = [
 
 const isWebLink = (url?: string): url is string => !!url && /^https?:\/\//i.test(url);
 
-/** An artist (or whoever organises events): name, links, discs, events and direct Pix support. No counts. */
+/** An artist (or whoever organises events): name, links, discs and events. No counts. */
 export const ArtistPageView: React.FC<ArtistPageViewProps> = ({
   artist,
+  path,
   projects,
   events,
   viewerUid,
   onBack,
   onSelectProject,
   onOpenEvent,
-  onSupport,
   onEditEvent,
   onDeleteEvent,
   onEditProfile,
   isTeam,
 }) => {
-  const [profile, setProfile] = useState<AccountProfile | null>(null);
+  const [account, setAccount] = useState<AccountProfile | null>(null);
   const [confirmDelete, setConfirmDelete] = useState<string | null>(null);
 
   useEffect(() => {
     let cancelled = false;
-    setProfile(null);
-    if (artist.uid) fetchPublicProfile(artist.uid).then((p) => !cancelled && setProfile(p));
+    setAccount(null);
+    if (artist.uid) fetchPublicProfile(artist.uid).then((p) => !cancelled && setAccount(p));
     return () => {
       cancelled = true;
     };
   }, [artist.uid]);
 
+  const key = artistKey(artist.name);
+  // The team publishes for every artist: the account's bio and links are only shown when it is this artist's
+  const profile = account && artistKey(account.name) === key ? account : null;
+  const isOwnPage = Boolean(profile && viewerUid && artist.uid === viewerUid);
+
   const releases = useMemo(
     () =>
       projects
-        .filter((p) => (artist.uid ? p.ownerUid === artist.uid : !p.ownerUid && p.artistName === artist.name))
+        .filter((p) => artistKey(p.artistName) === key)
         .sort(newestFirst),
-    [projects, artist]
+    [projects, key]
   );
   const theirEvents = useMemo(
     () =>
       events
-        .filter((e) => (artist.uid ? e.ownerUid === artist.uid : !e.ownerUid && e.organizerName === artist.name))
+        // On one's own page, also the events posted under an earlier name
+        .filter((e) => artistKey(e.organizerName) === key || (isOwnPage && e.ownerUid === viewerUid))
         .filter((e) => isEventVisible(e))
         .sort((a, b) => nextStart(a) - nextStart(b)),
-    [events, artist]
+    [events, key, isOwnPage, viewerUid]
   );
 
-  const isOwnPage = Boolean(artist.uid && viewerUid && artist.uid === viewerUid);
   const name = profile?.name ?? artist.name;
   const bio = profile?.bio || releases[0]?.artistBio;
   const links = LINK_LABELS.filter(([key]) => isWebLink(profile?.links?.[key]));
-  const supportRelease = profile?.pixKey ? releases.find((p) => p.ownerUid) : undefined;
 
   return (
     <div>
       <PageBar onBack={onBack}>
-        <ShareButton text={`${name} na TN1`} />
+        <ShareButton text={`${name} na TN1`} path={path} />
         {isOwnPage && onEditProfile && (
           <button onClick={onEditProfile} aria-label="Editar perfil" className={iconButton}>
             <Pencil className="w-5 h-5" />
@@ -126,14 +131,6 @@ export const ArtistPageView: React.FC<ArtistPageViewProps> = ({
             ))}
           </div>
         )}
-        {supportRelease && (
-          <button
-            onClick={() => onSupport(supportRelease)}
-            className="mt-5 min-h-[52px] px-6 rounded-2xl bg-ipe hover:brightness-105 text-black font-bold flex items-center gap-2"
-          >
-            <Heart className="w-5 h-5" /> Apoiar no Pix
-          </button>
-        )}
       </header>
 
       {releases.length > 0 && (
@@ -160,8 +157,9 @@ export const ArtistPageView: React.FC<ArtistPageViewProps> = ({
                     {isEventHappening(ev) ? 'Acontecendo agora' : eventWhen(ev)} · {ev.venueName}
                   </span>
                 </button>
-                {isOwnPage &&
-                  isTeam &&
+                {isTeam &&
+                  viewerUid &&
+                  ev.ownerUid === viewerUid &&
                   (confirmDelete === ev.id ? (
                     <>
                       <button

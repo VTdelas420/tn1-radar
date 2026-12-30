@@ -1,30 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  validateCoverDimensions,
   resolveBrazilCoordinates,
   spreadOverlappingProjects,
   DF_ADMINISTRATIVE_REGIONS,
 } from './releaseValidation';
-
-test('validateCoverDimensions accepts dimensions up to 3000x3000 px', () => {
-  const res1 = validateCoverDimensions(1500, 1500);
-  assert.equal(res1.valid, true);
-  assert.equal(res1.error, undefined);
-
-  const resBoundary = validateCoverDimensions(3000, 3000);
-  assert.equal(resBoundary.valid, true);
-});
-
-test('validateCoverDimensions rejects dimensions exceeding 3000x3000 px', () => {
-  const resWidthOver = validateCoverDimensions(3001, 2000);
-  assert.equal(resWidthOver.valid, false);
-  assert.match(resWidthOver.error || '', /3000x3000 px/);
-
-  const resHeightOver = validateCoverDimensions(2500, 3400);
-  assert.equal(resHeightOver.valid, false);
-  assert.match(resHeightOver.error || '', /3000x3000 px/);
-});
 
 test('resolveBrazilCoordinates preserves valid coordinates and resolves DF administrative regions', () => {
   const validCoord = resolveBrazilCoordinates('Campinas', 'SP', -22.9099, -47.0626);

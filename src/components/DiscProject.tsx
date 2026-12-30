@@ -1,0 +1,53 @@
+import React from 'react';
+import { ArrowUpRight } from 'lucide-react';
+import type { OwnedCd } from '../lib/cdStore';
+import type { MusicProject } from '../types/music';
+import { projectLinks } from '../utils/listen';
+
+/** "Projeto", beside the songs: what is known about the disc and about this copy. Empty facts stay out. */
+export const DiscProject: React.FC<{ disc: MusicProject; cd?: OwnedCd }> = ({ disc, cd }) => {
+  const links = projectLinks(disc);
+  const story = [disc.description, disc.linerNotes].filter(Boolean).join('\n\n');
+  const minutes = Math.round(disc.tracks.reduce((sum, t) => sum + t.durationSec, 0) / 60);
+  const facts: [string, string | false | undefined][] = [
+    ['Lançamento', disc.releaseDate.slice(0, 4)],
+    ['Lugar', [disc.city, disc.state].filter(Boolean).join(', ')],
+    ['Formato', disc.cd && 'CD'],
+    ['Duração', minutes > 0 && `${minutes} min`],
+    ...(disc.credits ?? []),
+    ['Sua cópia', cd && `${cd.copy} de ${cd.of}`],
+    ['Seu desde', cd && new Date(cd.redeemedAt).toLocaleDateString('pt-BR')],
+  ];
+  return (
+    <div>
+      <dl>
+        {facts.map(
+          ([label, value]) =>
+            value && (
+              <div key={label} className="min-h-[46px] py-2 flex items-center justify-between gap-6 border-b border-line">
+                <dt className="text-muted">{label}</dt>
+                <dd className="text-right text-ink">{value}</dd>
+              </div>
+            )
+        )}
+      </dl>
+      {story && <p className="mt-5 text-ink leading-relaxed whitespace-pre-line">{story}</p>}
+      {links.length > 0 && (
+        <ul className="mt-2 flex flex-wrap gap-x-5">
+          {links.map((link) => (
+            <li key={link.url}>
+              <a
+                href={link.url}
+                target="_blank"
+                rel="noreferrer"
+                className="min-h-[44px] inline-flex items-center gap-1 text-sm text-muted hover:text-ink"
+              >
+                {link.name} <ArrowUpRight className="w-4 h-4" />
+              </a>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+};

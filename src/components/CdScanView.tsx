@@ -13,6 +13,8 @@ interface CdScanViewProps {
   onRedeemed: (owned: OwnedCd) => void;
   /** To "Meus discos", where the disc is kept */
   onOpenLibrary: () => void;
+  /** Only for who sells in person: sells the copy that was scanned */
+  onSell?: (code: string) => void;
   /** The disc's page, with the artist's video and the player */
   onOpenDisc: (project: MusicProject) => void;
 }
@@ -21,6 +23,7 @@ const ERRORS: Record<Exclude<RedeemResult, { ok: true }>['reason'], string> = {
   formato: 'Esse código não está completo. São 12 letras e números, como ABCD-EFGH-JKMN.',
   nao_existe: 'Não encontramos esse código. Confira se digitou igual ao do CD.',
   usado: 'Esse código já foi usado. Cada CD libera o disco uma vez só.',
+  travado: 'Este CD ainda não foi vendido pelo app. Peça para quem vendeu registrar a venda: o disco abre na hora.',
   ja_tem: 'Você já tem esse disco em Meus discos.',
   falha: 'Não deu para conferir o código agora. Veja se a internet está funcionando e tente de novo.',
 };
@@ -29,7 +32,7 @@ const primary = 'w-full min-h-[56px] rounded-2xl bg-action hover:bg-action-hover
 const secondary = 'w-full min-h-[56px] rounded-2xl bg-control hover:bg-control-hover text-ink font-bold';
 
 /** "Escanear CD": the QR code (or the typed code) that comes with each CD puts the disc in "Meus discos". */
-export const CdScanView: React.FC<CdScanViewProps> = ({ projects, initialCode, onInitialCodeUsed, onRedeemed, onOpenLibrary, onOpenDisc }) => {
+export const CdScanView: React.FC<CdScanViewProps> = ({ projects, initialCode, onInitialCodeUsed, onRedeemed, onOpenLibrary, onSell, onOpenDisc }) => {
   const { loading, requireAccount } = useAuth();
   const [mode, setMode] = useState<'scan' | 'type'>(initialCode ? 'type' : 'scan');
   const [typed, setTyped] = useState(initialCode ?? '');
@@ -125,6 +128,11 @@ export const CdScanView: React.FC<CdScanViewProps> = ({ projects, initialCode, o
           {failure.reason === 'ja_tem' && (
             <button onClick={onOpenLibrary} className="min-h-[44px] font-bold underline underline-offset-4">
               Ver em Meus discos
+            </button>
+          )}
+          {failure.reason === 'travado' && onSell && (
+            <button onClick={() => onSell(typed)} className="min-h-[44px] font-bold underline underline-offset-4">
+              Vender este CD
             </button>
           )}
         </div>

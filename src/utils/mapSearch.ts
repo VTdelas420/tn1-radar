@@ -74,10 +74,13 @@ export function searchMap(
 
   // One entry per artist that has a release on the map
   const artists = new Map<string, MusicProject>();
-  for (const p of [...onMap].sort(newestFirst)) if (!artists.has(artistKey(p))) artists.set(artistKey(p), p);
+  for (const p of [...onMap].sort(newestFirst)) {
+    const key = artistKey(p.artistName);
+    if (!artists.has(key)) artists.set(key, p);
+  }
   const artistResults = best([...artists.values()], (p) => [p.artistName, p.artistHandle], q, limitPerGroup).map<SearchResult>((p) => ({
     kind: 'artist',
-    id: `artist:${artistKey(p)}`,
+    id: `artist:${artistKey(p.artistName)}`,
     label: p.artistName,
     sub: p.genre ? `${p.genre} em ${p.city}` : p.city,
     release: p,

@@ -11,15 +11,6 @@ service cloud.firestore {
     function isAdmin() {
       return signedIn() && exists(/databases/$(database)/documents/admins/$(request.auth.uid));
     }
-    function profile() {
-      return get(/databases/$(database)/documents/users/$(request.auth.uid)).data;
-    }
-    function hasProfile() {
-      return signedIn() && exists(/databases/$(database)/documents/users/$(request.auth.uid));
-    }
-    function isArtist() {
-      return hasProfile() && profile().role == 'artist';
-    }
     // Only these fields change when a moderator hides something
     function onlyHiding() {
       return request.resource.data.diff(resource.data).affectedKeys().hasOnly(['hidden', 'hiddenAt'])
@@ -40,15 +31,9 @@ service cloud.firestore {
     function webLinkOrAbsent(d, field) {
       return !(field in d) || (d[field] is string && d[field].size() <= 500 && d[field].matches('^https?://.+'));
     }
-    function validProject(d) {
-      return d.title is string
-        && d.title.size() > 0
-        && d.title.size() <= 200
-        && d.regionVerifiedAt is number
-        && webLinkOrAbsent(d, 'listenUrl')
-        // rules cannot walk a list: the app only turns https addresses into links
-        && (!('links' in d) || (d.links is list && d.links.size() <= 8))
-        && inRegion(d);
+    // The flyer goes inside the event, as a light picture (src/lib/flyerImage.ts)
+    function validFlyer(flyer) {
+      return flyer is string && flyer.size() <= 400000 && flyer[0:23] == 'data:image/jpeg;base64,';
     }
     function validEvent(d) {
       return d.title is string
@@ -70,7 +55,7 @@ service cloud.firestore {
         && (!('recurrence' in d) || d.recurrence in ['none', 'weekly', 'biweekly'])
         && (!('repeatUntil' in d) || (d.repeatUntil is number && d.repeatUntil >= d.startsAt))
         && webLinkOrAbsent(d, 'ticketUrl')
-        && webLinkOrAbsent(d, 'flyerUrl')
+        && (webLinkOrAbsent(d, 'flyerUrl') || validFlyer(d.flyerUrl))
         && inRegion(d);
     }
     // The owner (still on the team) edits their own item: same owner, still valid, cannot un-hide it
@@ -81,20 +66,29 @@ service cloud.firestore {
     }
 
     // ---- public profiles: users/{uid} ----
+    // Only the team fills one in (who organises an event); a visitor's account has no page.
     match /users/{uid} {
-      allow read: if true;
-      allow create, update: if signedIn() && request.auth.uid == uid
+      allow get: if true;
+      allow list: if isAdmin();
+      allow create, update: if isAdmin() && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(
+          ['uid', 'name', 'handle', 'role', 'city', 'state', 'bio', 'links', 'createdAt'])
         && request.resource.data.uid == uid
-        && request.resource.data.role in ['listener', 'artist']
+        && request.resource.data.role == 'artist'
         && request.resource.data.name is string
         && request.resource.data.name.size() >= 2
         && request.resource.data.name.size() <= 80
         && request.resource.data.handle is string
         && request.resource.data.handle.matches('^[a-z0-9_.]{3,30}$')
-        && (!('pixKey' in request.resource.data)
-          || (request.resource.data.pixKey is string && request.resource.data.pixKey.size() <= 77))
-        // Artists must be from DF + Entorno
-        && (request.resource.data.role != 'artist' || request.resource.data.state in ['DF', 'GO']);
+        && request.resource.data.city is string
+        && request.resource.data.city.size() <= 80
+        && request.resource.data.state in ['DF', 'GO']
+        && request.resource.data.get('bio', '') is string
+        && request.resource.data.get('bio', '').size() <= 600
+        && request.resource.data.get('links', {}) is map
+        && request.resource.data.get('links', {}).keys().hasOnly(
+          ['instagram', 'soundcloud', 'bandcamp', 'youtube', 'spotify'])
+        && request.resource.data.createdAt is number;
       allow delete: if signedIn() && request.auth.uid == uid;
     }
 
@@ -116,8 +110,28 @@ service cloud.firestore {
         && get(codePath(request.resource.data.code)).data.projectId == projectId
         && get(codePath(request.resource.data.code)).data.copy == request.resource.data.copy;
       allow update: if false;
-      // the team frees a code again after a test
-      allow delete: if isAdmin();
+      // the team frees a code again after a test; the person deletes their account (the code stays used)
+      allow delete: if isAdmin() || (signedIn() && request.auth.uid == uid);
+    }
+
+    // The team hands a copy to the artist, takes it back, or undoes its sale
+    function teamMovesCopy() {
+      let changed = request.resource.data.diff(resource.data).affectedKeys();
+      return !('redeemedBy' in resource.data)
+        && ((changed.hasOnly(['withArtist']) && !('saleId' in resource.data) && request.resource.data.withArtist is bool)
+          || (changed.hasOnly(['saleId']) && !('saleId' in request.resource.data)));
+    }
+    // The seller unlocks the copy together with the sale: one sale per copy
+    function soldInPerson(code) {
+      let sale = getAfter(orderPath(request.resource.data.saleId)).data;
+      return request.resource.data.diff(resource.data).affectedKeys().hasOnly(['saleId'])
+        && !('saleId' in resource.data)
+        && !('redeemedBy' in resource.data)
+        && resource.data.withArtist == true
+        && sale.code == code
+        && sale.sellerUid == request.auth.uid
+        && sale.status == 'waiting'
+        && sale.informedAt is number;
     }
 
     // ---- cdCodes/{code}: one per CD copy, made by the team ----
@@ -130,15 +144,20 @@ service cloud.firestore {
         && request.resource.data.code == code
         && request.resource.data.projectId is string
         && !('redeemedBy' in request.resource.data)
-        && !('redeemedAt' in request.resource.data);
-      allow update: if signedIn()
+        && !('redeemedAt' in request.resource.data)
+        && !('saleId' in request.resource.data);
+      allow update: if (signedIn()
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['redeemedAt', 'redeemedBy'])
         && ((!('redeemedBy' in resource.data)
+            // a copy with the artist only opens after its sale in the app
+            && (resource.data.get('withArtist', false) == false || 'saleId' in resource.data)
             && request.resource.data.redeemedBy == request.auth.uid
             && request.resource.data.redeemedAt is number
             && getAfter(/databases/$(database)/documents/users/$(request.auth.uid)/discs/$(resource.data.projectId)).data.code == code)
-          || (isAdmin() && !('redeemedBy' in request.resource.data) && !('redeemedAt' in request.resource.data)));
-      allow delete: if isAdmin() && !('redeemedBy' in resource.data);
+          || (isAdmin() && !('redeemedBy' in request.resource.data) && !('redeemedAt' in request.resource.data))))
+        || (isAdmin() && teamMovesCopy())
+        || (signedIn() && soldInPerson(code));
+      allow delete: if isAdmin() && !('redeemedBy' in resource.data) && !('saleId' in resource.data);
     }
 
     // ---- admins/{uid}: created by hand in the Firebase console ----
@@ -147,52 +166,153 @@ service cloud.firestore {
       allow write: if false;
     }
 
-    // ---- releases: only the TN1 team (admins) publishes ----
-    // One active release per artist: activeReleases/{uid}.projectId names it.
-    // A release can only be created or made 'active' when, after the same write,
-    // the artist's pointer names it; the pointer can only move once the release it
-    // named is archived (or gone). So an artist never has two active releases.
-    function pointerAfter(uid) {
-      return getAfter(/databases/$(database)/documents/activeReleases/$(uid));
+    // ---- the songs of the discs, in pieces: only for who has the CD ----
+    function hasDisc(projectId) {
+      return signedIn() && exists(/databases/$(database)/documents/users/$(request.auth.uid)/discs/$(projectId));
     }
-    function statusOf(d) {
-      return d.get('mapStatus', 'active');
-    }
-
-    match /projects/{projectId} {
-      allow read: if true;
-      allow create: if isAdmin() && isArtist()
-        && request.resource.data.ownerUid == request.auth.uid
-        && !('hidden' in request.resource.data)
-        && request.resource.data.mapStatus == 'active'
-        && pointerAfter(request.auth.uid).data.projectId == projectId
-        && validProject(request.resource.data);
-      // Owner can edit (staying valid and in the region) and archive it once the
-      // pointer names another release; moderators can only hide
-      allow update: if (ownerEdit() && validProject(request.resource.data)
-          && (statusOf(request.resource.data) == statusOf(resource.data)
-            || (statusOf(request.resource.data) == 'archived'
-              && pointerAfter(request.auth.uid).data.projectId != projectId)
-            || (statusOf(request.resource.data) == 'active'
-              && pointerAfter(request.auth.uid).data.projectId == projectId)))
-        || (isAdmin() && onlyHiding());
-      allow delete: if signedIn() && resource.data.ownerUid == request.auth.uid;
+    match /discSongs/{projectId} {
+      allow get: if hasDisc(projectId) || isAdmin();
+      allow write: if isAdmin();
+      match /parts/{part} {
+        allow get: if hasDisc(projectId) || isAdmin();
+        allow write: if isAdmin();
+      }
     }
 
-    // ---- activeReleases/{uid}: the artist's one release on the map ----
-    match /activeReleases/{uid} {
+    // ---- stock/{projectId}: CDs ready to sell, with the price and how it is divided ----
+    match /stock/{projectId} {
       allow read: if true;
-      allow create, update: if isAdmin() && isArtist() && request.auth.uid == uid
-        && request.resource.data.keys().hasOnly(['projectId', 'updatedAt'])
-        && request.resource.data.projectId is string
-        // it names a release of this artist that is active after this write
-        && getAfter(/databases/$(database)/documents/projects/$(request.resource.data.projectId)).data.ownerUid == uid
-        && getAfter(/databases/$(database)/documents/projects/$(request.resource.data.projectId)).data.mapStatus == 'active'
-        // and the release it named before is no longer active
-        && (resource == null
-          || resource.data.projectId == request.resource.data.projectId
-          || !existsAfter(/databases/$(database)/documents/projects/$(resource.data.projectId))
-          || getAfter(/databases/$(database)/documents/projects/$(resource.data.projectId)).data.mapStatus == 'archived');
+      allow create, update: if isAdmin()
+        && request.resource.data.keys().hasOnly(
+          ['projectId', 'projectTitle', 'artistName', 'priceBrl', 'artistBrl', 'tn1Brl', 'available', 'updatedAt'])
+        && request.resource.data.projectId == projectId
+        && request.resource.data.projectTitle is string
+        && request.resource.data.artistName is string
+        && request.resource.data.priceBrl is number
+        && request.resource.data.priceBrl > 0
+        && request.resource.data.artistBrl >= 0
+        && request.resource.data.tn1Brl >= 0
+        && request.resource.data.available is int
+        && request.resource.data.available >= 0;
+      allow delete: if false;
+    }
+
+    // ---- sellers/{email}: artists with a disc out who sell in person, set by the team ----
+    function verifiedEmail() {
+      return signedIn() && request.auth.token.email_verified == true ? request.auth.token.email.lower() : '';
+    }
+    function sellsFor(artistName) {
+      let link = /databases/$(database)/documents/sellers/$(verifiedEmail());
+      return verifiedEmail() != '' && exists(link) && get(link).data.artistName == artistName;
+    }
+    match /sellers/{email} {
+      allow get: if isAdmin() || verifiedEmail() == email;
+      allow list: if isAdmin();
+      allow create, update: if isAdmin()
+        && request.resource.data.keys().hasOnly(['email', 'artistName', 'addedAt'])
+        && request.resource.data.email == email
+        && email == email.lower()
+        && request.resource.data.artistName is string
+        && request.resource.data.artistName.size() > 0
+        && request.resource.data.artistName.size() <= 200;
+      allow delete: if isAdmin() || verifiedEmail() == email;
+    }
+
+    // ---- orders/{disc}_{account}_{n}: one CD bought ----
+    // The price comes from the stock, never from the buyer. A new order of the same disc only
+    // enters once the one before is out of "waiting". Only the team says the money arrived.
+    function orderPath(id) {
+      return /databases/$(database)/documents/orders/$(id);
+    }
+    function sameAsStock(d) {
+      let stock = get(/databases/$(database)/documents/stock/$(d.projectId)).data;
+      return d.projectTitle == stock.projectTitle
+        && d.artistName == stock.artistName
+        && d.priceBrl == stock.priceBrl
+        && d.artistBrl == stock.artistBrl
+        && d.tn1Brl == stock.tn1Brl;
+    }
+    function validOrder(id, d) {
+      return d.keys().hasOnly(['id', 'n', 'number', 'buyerUid', 'projectId', 'projectTitle', 'artistName',
+          'priceBrl', 'artistBrl', 'tn1Brl', 'buyerName', 'phone', 'delivery', 'place', 'status', 'createdAt'])
+        && d.id == id
+        && d.buyerUid == request.auth.uid
+        && d.projectId is string
+        && d.n is int && d.n >= 1 && d.n <= 9
+        && id == d.projectId + '_' + request.auth.uid + '_' + string(d.n)
+        && d.number.matches('^[2-9A-HJKMNP-Z]{8}$')
+        && d.buyerName is string && d.buyerName.size() >= 2 && d.buyerName.size() <= 80
+        && d.phone.matches('^[1-9][0-9]{9,10}$')
+        && d.delivery in ['retirada', 'uber']
+        && d.place is string && d.place.size() >= 2 && d.place.size() <= 120
+        && d.status == 'waiting'
+        && d.createdAt is number;
+    }
+    function inStock(projectId) {
+      return get(/databases/$(database)/documents/stock/$(projectId)).data.available > 0;
+    }
+    // orders/mao_{account}_{number}: one copy sold in person. Nothing about the buyer is kept.
+    function validHandSale(id, d) {
+      let copy = get(codePath(d.code)).data;
+      return d.keys().hasOnly(['id', 'n', 'number', 'buyerUid', 'sellerUid', 'code', 'copy', 'projectId', 'projectTitle', 'artistName',
+          'priceBrl', 'artistBrl', 'tn1Brl', 'buyerName', 'phone', 'delivery', 'place', 'status', 'createdAt'])
+        && d.id == id
+        && d.sellerUid == request.auth.uid
+        && d.number.matches('^[2-9A-HJKMNP-Z]{8}$')
+        && id == 'mao_' + request.auth.uid + '_' + d.number
+        && d.n == 0 && d.buyerUid == '' && d.buyerName == '' && d.phone == '' && d.place == ''
+        && d.delivery == 'maos'
+        && d.status == 'waiting'
+        && d.createdAt is number
+        && copy.projectId == d.projectId && copy.copy == d.copy
+        && copy.withArtist == true && !('saleId' in copy) && !('redeemedBy' in copy)
+        && (isAdmin() || sellsFor(d.artistName));
+    }
+    // The seller: the CD was handed over, or the sale did not happen
+    function sellerStep() {
+      let changed = request.resource.data.diff(resource.data).affectedKeys();
+      let after = request.resource.data;
+      return resource.data.status == 'waiting' && !('informedAt' in resource.data)
+        && ((changed.hasOnly(['informedAt']) && after.informedAt is number
+            && getAfter(codePath(resource.data.code)).data.saleId == resource.data.id)
+          || (changed.hasOnly(['status', 'closedAt']) && after.status == 'cancelled' && after.closedAt is number));
+    }
+    // The buyer: says they paid, gives up before that, or deletes their data from a closed order
+    function buyerStep() {
+      let changed = request.resource.data.diff(resource.data).affectedKeys();
+      let after = request.resource.data;
+      return (changed.hasOnly(['informedAt']) && resource.data.status == 'waiting' && after.informedAt is number)
+        || (changed.hasOnly(['status', 'closedAt']) && resource.data.status == 'waiting'
+          && !('informedAt' in resource.data) && after.status == 'cancelled' && after.closedAt is number)
+        || (changed.hasOnly(['buyerName', 'phone', 'place'])
+          && resource.data.status in ['delivered', 'cancelled', 'refunded']
+          && after.buyerName == '' && after.phone == '' && after.place == '');
+    }
+    // The team: waiting > paid > delivered, cancelled before the money or refunded after it
+    function teamStep() {
+      let from = resource.data.status;
+      let to = request.resource.data.status;
+      return request.resource.data.diff(resource.data).affectedKeys()
+          .hasOnly(['status', 'paidAt', 'deliveredAt', 'closedAt', 'artistPaidAt'])
+        && ((from == 'waiting' && to in ['paid', 'cancelled'] && !(to == 'paid' && resource.data.delivery == 'maos'))
+          || (from == 'waiting' && to == 'delivered' && resource.data.delivery == 'maos')
+          || (from == 'paid' && to in ['delivered', 'refunded'])
+          || (from == 'delivered' && to in ['delivered', 'refunded']));
+    }
+    match /orders/{id} {
+      // "resource == null": looking for the next free order number
+      allow get: if signedIn() && (resource == null || resource.data.buyerUid == request.auth.uid
+        || resource.data.get('sellerUid', '') == request.auth.uid || isAdmin());
+      allow list: if (signedIn() && (resource.data.buyerUid == request.auth.uid || resource.data.sellerUid == request.auth.uid))
+        || isAdmin();
+      allow create: if signedIn()
+        && sameAsStock(request.resource.data)
+        && (validHandSale(id, request.resource.data) || (validOrder(id, request.resource.data) && inStock(request.resource.data.projectId) && (request.resource.data.n == 1
+          || get(orderPath(request.resource.data.projectId + '_' + request.auth.uid + '_'
+            + string(request.resource.data.n - 1))).data.status != 'waiting')));
+      allow update: if (signedIn() && resource.data.buyerUid == request.auth.uid && buyerStep())
+        || (signedIn() && resource.data.get('sellerUid', '') == request.auth.uid && sellerStep())
+        || (isAdmin() && teamStep());
       allow delete: if false;
     }
 
@@ -214,9 +334,14 @@ service cloud.firestore {
     // ---- reports: anyone signed in can file one; only admins read/close them ----
     match /reports/{reportId} {
       allow create: if signedIn()
+        && request.resource.data.keys().hasOnly(
+          ['targetType', 'targetId', 'targetTitle', 'reason', 'reporterUid', 'createdAt'])
         && request.resource.data.reporterUid == request.auth.uid
         && request.resource.data.targetType in ['project', 'event']
         && request.resource.data.targetId is string
+        && request.resource.data.targetId.size() <= 200
+        && request.resource.data.targetTitle is string
+        && request.resource.data.targetTitle.size() <= 200
         && request.resource.data.reason is string
         && request.resource.data.reason.size() <= 1000;
       allow read, delete: if isAdmin();

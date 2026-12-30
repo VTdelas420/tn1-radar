@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Pause, Play } from 'lucide-react';
 import type { MusicProject, Track } from '../types/music';
+import { prepareSong, useSong } from '../lib/songs';
 import { formatDuration } from '../utils/duration';
 import { RadioLine } from './RadioLine';
 
@@ -13,10 +14,12 @@ interface DiscPlayerProps {
   pulse: React.RefObject<number>;
   /** The disc's name, beside the play button */
   children: React.ReactNode;
+  /** What goes under the radio, around the list of songs */
+  frame: (songs: React.ReactNode) => React.ReactNode;
 }
 
 /** Plays the disc in the artist's order and stops at its end: no shuffle, no repeat, nothing after it. */
-export const DiscPlayer: React.FC<DiscPlayerProps> = ({ project, tracks, held, pulse, children }) => {
+export const DiscPlayer: React.FC<DiscPlayerProps> = ({ project, tracks, held, pulse, children, frame }) => {
   const audioRef = useRef<HTMLAudioElement>(null);
   const [index, setIndex] = useState(0);
   const [playing, setPlaying] = useState(false);
@@ -28,13 +31,26 @@ export const DiscPlayer: React.FC<DiscPlayerProps> = ({ project, tracks, held, p
   // Changing the track keeps playing only when the person was already listening
   const resume = useRef(false);
   const track = tracks[index];
+  const [attempt, setAttempt] = useState(0);
+  /** Undefined while a song kept in the database is on its way */
+  const url = useSong(track.audio!, begun, attempt, () => {
+    resume.current = false;
+    setFailed(true);
+  });
+  const loading = begun && !url && !failed;
 
   const play = () => {
     setFailed(false);
     setBegun(true);
+    if (!url) {
+      resume.current = true;
+      if (failed) setAttempt((n) => n + 1);
+      return;
+    }
     audioRef.current?.play().catch((err: DOMException) => {
-      // AbortError: another track was chosen before this one loaded
-      if (err.name !== 'AbortError') setFailed(true);
+      // AbortError: another track was chosen before this one loaded.
+      // NotAllowedError: the song took long to arrive and the phone wants another tap
+      if (err.name !== 'AbortError' && err.name !== 'NotAllowedError') setFailed(true);
     });
   };
   const toggle = () => (playing ? audioRef.current?.pause() : play());
@@ -62,9 +78,20 @@ export const DiscPlayer: React.FC<DiscPlayerProps> = ({ project, tracks, held, p
   };
 
   useEffect(() => {
-    if (resume.current) play();
+    if (!resume.current) return;
+    if (!url) {
+      setFailed(false);
+      return setBegun(true);
+    }
     resume.current = false;
-  }, [index]);
+    play();
+  }, [index, url]);
+
+  // The next song is ready before this one ends, even with the screen locked
+  const following = tracks[index + 1]?.audio;
+  useEffect(() => {
+    if (playing && following) prepareSong(following).catch(() => {});
+  }, [playing, following]);
 
   const waiting = useRef(false);
   useEffect(() => {
@@ -105,7 +132,7 @@ export const DiscPlayer: React.FC<DiscPlayerProps> = ({ project, tracks, held, p
     <section aria-label="Player">
       <audio
         ref={audioRef}
-        src={track.audio}
+        src={url}
         preload="metadata"
         onPlay={() => setPlaying(true)}
         onPause={() => setPlaying(false)}
@@ -118,8 +145,9 @@ export const DiscPlayer: React.FC<DiscPlayerProps> = ({ project, tracks, held, p
         <div className="flex-1 min-w-0">{children}</div>
         <button
           onClick={toggle}
-          aria-label={playing ? 'Pausar' : 'Tocar'}
-          className="shrink-0 w-16 h-16 rounded-full bg-action hover:bg-action-hover text-white flex items-center justify-center"
+          aria-label={playing ? 'Pausar' : loading ? 'Carregando' : 'Tocar'}
+          aria-busy={loading}
+          className="shrink-0 w-16 h-16 rounded-full bg-action hover:bg-action-hover text-white flex items-center justify-center aria-busy:animate-pulse"
         >
           {playing ? <Pause className="w-7 h-7 fill-current" /> : <Play className="w-7 h-7 fill-current ml-1" />}
         </button>
@@ -139,7 +167,7 @@ export const DiscPlayer: React.FC<DiscPlayerProps> = ({ project, tracks, held, p
           Não deu para tocar esta música. Veja a internet e tente de novo.
         </p>
       )}
-      <ol>
+      {frame(<ol>
         {tracks.map((t, i) => {
           const current = begun && i === index;
           return (
@@ -156,7 +184,7 @@ export const DiscPlayer: React.FC<DiscPlayerProps> = ({ project, tracks, held, p
             </li>
           );
         })}
-      </ol>
+      </ol>)}
     </section>
   );
 };
@@ -171,7 +199,7 @@ const TrackLine: React.FC<{ track: Track }> = ({ track }) => (
 
 /** The songs as printed on the disc, when they do not play here. */
 export const TrackList: React.FC<{ tracks: Track[] }> = ({ tracks }) => (
-  <ol className="mt-4">
+  <ol>
     {[...tracks]
       .sort((a, b) => a.trackNumber - b.trackNumber)
       .map((t) => (

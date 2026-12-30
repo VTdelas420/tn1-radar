@@ -1,89 +1,22 @@
 import { addDoc, collection, deleteDoc, doc, getDoc, getDocs, setDoc, updateDoc } from 'firebase/firestore';
-import { getDownloadURL, ref, uploadBytes } from 'firebase/storage';
-import { db, storage, ensureSignedIn, isFirebaseEnabled } from './firebase';
-import type { MusicProject } from '../types/music';
+import { db, ensureSignedIn, isFirebaseEnabled } from './firebase';
 import { isEventVisible, nextStart, type CityEvent } from '../types/events';
 import type { AccountProfile } from './auth';
-import { commitActiveRelease } from './activeRelease';
-import { resolveActiveReleases } from '../utils/activeReleases';
+import { flyerImage } from './flyerImage';
 
-/** File picked in the "Novo Lançamento" modal, uploaded when the release is saved. */
-export interface ReleaseFiles {
-  cover?: File;
-}
-
-const PROJECTS = 'projects';
 const REPORTS = 'reports';
 const ADMINS = 'admins';
 const EVENTS = 'events';
 
-function safeName(name: string) {
-  return name.replace(/[^a-zA-Z0-9._-]+/g, '_').slice(-80);
-}
-
-async function uploadFile(path: string, file: File): Promise<string> {
-  const fileRef = ref(storage!, path);
-  await uploadBytes(fileRef, file, { contentType: file.type || undefined });
-  return getDownloadURL(fileRef);
-}
-
-/**
- * Uploads the cover to Storage and writes the release to Firestore.
- * The new release becomes the artist's one active release on the map and their
- * previous one is archived (kept on their page), in a single transaction.
- * Returns the project with the permanent cover URL in place of the temporary blob: one,
- * plus the id of the release that was archived.
- */
-export async function publishProject(
-  project: MusicProject,
-  files: ReleaseFiles
-): Promise<{ stored: MusicProject; archivedId: string | null }> {
-  if (!isFirebaseEnabled) return { stored: project, archivedId: null };
-  const uid = await ensureSignedIn();
-  if (!uid) throw new Error('Entre na sua conta para continuar.');
-
-  const base = `releases/${project.id}`;
-  const coverArt = files.cover
-    ? await uploadFile(`${base}/cover-${safeName(files.cover.name)}`, files.cover)
-    : project.coverArt.startsWith('blob:')
-      ? ''
-      : project.coverArt;
-
-  const stored = { ...project, coverArt, ownerUid: uid, createdAt: Date.now(), mapStatus: 'active' as const };
-  const archivedId = await commitActiveRelease(db!, uid, stored);
-  // Keep ownerUid on the in-memory copy too (support modal and profile use it)
-  return { stored, archivedId };
-}
-
-/**
- * Loads saved releases and merges them with the collective's built-in discs.
- * Saved releases come first (newest first).
- */
-export async function loadCatalog(seed: MusicProject[]): Promise<MusicProject[]> {
-  if (!isFirebaseEnabled) return seed;
-  await ensureSignedIn();
-
-  const projectSnap = await getDocs(collection(db!, PROJECTS));
-
-  // Releases hidden by moderation never reach the map
-  const saved = projectSnap.docs
-    .map((d) => d.data() as MusicProject & { createdAt?: number; hidden?: boolean })
-    .filter((p) => !p.hidden)
-    .sort((a, b) => (b.createdAt ?? 0) - (a.createdAt ?? 0));
-
-  const savedIds = new Set(saved.map((p) => p.id));
-  return resolveActiveReleases([...saved, ...seed.filter((p) => !savedIds.has(p.id))]);
-}
-
 // ---------- Events ----------
 
-/** Uploads the flyer (if any) and writes the event. Returns it with the permanent flyer URL. */
+/** Writes the event, with its flyer (if any) inside. Returns it as stored. */
 export async function publishEvent(event: CityEvent, flyer?: File): Promise<CityEvent> {
   if (!isFirebaseEnabled) return event;
   const uid = await ensureSignedIn();
   if (!uid) throw new Error('Entre na sua conta para continuar.');
   const flyerUrl = flyer
-    ? await uploadFile(`events/${event.id}/flyer-${safeName(flyer.name)}`, flyer)
+    ? await flyerImage(flyer)
     : event.flyerUrl?.startsWith('blob:')
       ? undefined
       : event.flyerUrl;
@@ -112,7 +45,7 @@ export async function updateEvent(event: CityEvent, flyer?: File): Promise<CityE
   const uid = await ensureSignedIn();
   if (!uid) throw new Error('Entre na sua conta para continuar.');
   const flyerUrl = flyer
-    ? await uploadFile(`events/${event.id}/flyer-${Date.now()}-${safeName(flyer.name)}`, flyer)
+    ? await flyerImage(flyer)
     : event.flyerUrl?.startsWith('blob:')
       ? undefined
       : event.flyerUrl;
@@ -192,10 +125,9 @@ export async function listReports(): Promise<ContentReport[]> {
     .sort((a, b) => b.createdAt - a.createdAt);
 }
 
-/** Hides the reported release or event for everyone and closes the report. */
+/** Hides the reported event for everyone and closes the report. The discs come with the app: they are not hidden from here. */
 export async function hideReportedContent(report: ContentReport): Promise<void> {
-  const col = report.targetType === 'project' ? PROJECTS : EVENTS;
-  await updateDoc(doc(db!, col, report.targetId), { hidden: true, hiddenAt: Date.now() });
+  await updateDoc(doc(db!, EVENTS, report.targetId), { hidden: true, hiddenAt: Date.now() });
   await deleteDoc(doc(db!, REPORTS, report.id));
 }
 

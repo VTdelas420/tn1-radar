@@ -2,13 +2,15 @@ import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
 import fs from 'fs';
 import path from 'path';
-import {defineConfig, type Plugin} from 'vite';
+import {defineConfig, loadEnv, type Plugin} from 'vite';
+import {OPEN_TEST} from './src/config/phase';
+import {DISC_NAMES} from './src/data/discNames';
 
 const MEDIA: Record<string, string> = {'.m4a': 'audio/mp4', '.mp3': 'audio/mpeg', '.mp4': 'video/mp4', '.webm': 'video/webm'};
 
 /**
- * The songs in `material/musicas` (out of Git): served to the dev server and, while the app is
- * being tested, copied to the site. Nothing else from `material` leaves this computer.
+ * The songs in `material/musicas` (out of Git): served to the dev server and, in the test
+ * phase, copied to the site. Nothing else from `material` leaves this computer.
  */
 const SONGS = path.resolve(__dirname, 'material/musicas');
 // A checkout without the songs still builds, with no player
@@ -19,7 +21,7 @@ function discSongs(): Plugin {
   return {
     name: 'tn1-disc-songs',
     generateBundle() {
-      if (!fs.existsSync(root)) return;
+      if (!OPEN_TEST || !fs.existsSync(root)) return;
       for (const file of fs.readdirSync(root, {recursive: true}) as string[]) {
         if (!/\.m4a$/.test(file)) continue;
         this.emitFile({type: 'asset', fileName: `musicas/${file.replaceAll('\\', '/')}`, source: fs.readFileSync(path.join(root, file))});
@@ -60,9 +62,41 @@ function discSongs(): Plugin {
   };
 }
 
-export default defineConfig(() => {
+const escapeHtml = (s: string) => s.replace(/[&<>"]/g, (c) => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'})[c]!);
+
+/**
+ * WhatsApp and Instagram read a link's name and picture from the page itself, before the app
+ * runs: each disc that comes with the app gets its own copy of the page (/disco/<slug>).
+ */
+function discLinks(site: string): Plugin {
   return {
-    plugins: [react(), tailwindcss(), discSongs()],
+    name: 'tn1-disc-links',
+    enforce: 'post',
+    transformIndexHtml: () => [{tag: 'meta', attrs: {property: 'og:image', content: `${site}/links/tn1.jpg`}, injectTo: 'head'}],
+    generateBundle(_options, bundle) {
+      const page = bundle['index.html'];
+      if (page?.type !== 'asset') return this.error('index.html não encontrado para os links dos discos');
+      const html = String(page.source);
+      for (const {slug, title, artistName} of Object.values(DISC_NAMES)) {
+        const name = escapeHtml(`${title}, de ${artistName}`);
+        this.emitFile({
+          type: 'asset',
+          fileName: `disco/${slug}.html`,
+          source: html
+            .replace(/<title>.*?<\/title>/s, `<title>${name}</title>`)
+            .replace(/(property="og:title" content=")[^"]*/, `$1${name}`)
+            .replace(/((?:name="|property="og:)description" content=")[^"]*/g, '$1Veja o CD na TN1, gravadora de Brasília.')
+            .replaceAll(`${site}/links/tn1.jpg`, `${site}/links/${slug}.jpg`),
+        });
+      }
+    },
+  };
+}
+
+export default defineConfig(({mode}) => {
+  const site = (loadEnv(mode, __dirname).VITE_PUBLIC_URL || 'https://tn1-app.web.app').replace(/\/+$/, '');
+  return {
+    plugins: [react(), tailwindcss(), discSongs(), discLinks(site)],
     resolve: {
       alias: {
         '@': path.resolve(__dirname, '.'),

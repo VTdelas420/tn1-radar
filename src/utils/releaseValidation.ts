@@ -1,38 +1,3 @@
-export const MAX_COVER_DIMENSION_PX = 3000;
-
-export interface CoverValidationResult {
-  valid: boolean;
-  width: number;
-  height: number;
-  error?: string;
-}
-
-export function validateCoverDimensions(width: number, height: number): CoverValidationResult {
-  if (width <= 0 || height <= 0 || !Number.isFinite(width) || !Number.isFinite(height)) {
-    return {
-      valid: false,
-      width,
-      height,
-      error: 'Dimensões de imagem inválidas.',
-    };
-  }
-
-  if (width > MAX_COVER_DIMENSION_PX || height > MAX_COVER_DIMENSION_PX) {
-    return {
-      valid: false,
-      width,
-      height,
-      error: `A imagem selecionada possui ${width}x${height} px. O tamanho máximo permitido para a capa é ${MAX_COVER_DIMENSION_PX}x${MAX_COVER_DIMENSION_PX} px.`,
-    };
-  }
-
-  return {
-    valid: true,
-    width,
-    height,
-  };
-}
-
 export interface BrazilLocationPreset {
   city: string;
   state: string;

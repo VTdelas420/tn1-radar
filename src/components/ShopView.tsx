@@ -1,6 +1,7 @@
 import React, { useMemo } from 'react';
 import type { OwnedCd } from '../lib/cdStore';
 import type { MusicProject } from '../types/music';
+import type { Stock } from '../utils/orders';
 import { newestFirst } from '../utils/activeReleases';
 import { BuyDisc } from './BuyDisc';
 import { CaseStage } from './CaseStage';
@@ -8,12 +9,15 @@ import { CaseStage } from './CaseStage';
 interface ShopViewProps {
   projects: MusicProject[];
   ownedCds: Record<string, OwnedCd | undefined>;
+  /** What is on sale now */
+  stock: Stock[];
+  onBuy: (project: MusicProject) => void;
   onOpenArtist: (project: MusicProject) => void;
   onOpenScanner: () => void;
 }
 
 /** Home: the TN1 discs in their cases, as in "Meus discos". Discs with a CD ready come first, then the newest. */
-export const ShopView: React.FC<ShopViewProps> = ({ projects, ownedCds, onOpenArtist, onOpenScanner }) => {
+export const ShopView: React.FC<ShopViewProps> = ({ projects, ownedCds, stock, onBuy, onOpenArtist, onOpenScanner }) => {
   const discs = useMemo(
     () =>
       projects
@@ -34,6 +38,8 @@ export const ShopView: React.FC<ShopViewProps> = ({ projects, ownedCds, onOpenAr
               key={disc.id}
               project={disc}
               ownedCd={ownedCds[disc.id]}
+              stock={stock.find((s) => s.projectId === disc.id)}
+              onBuy={() => onBuy(disc)}
               onOpenArtist={() => onOpenArtist(disc)}
               onOpenScanner={onOpenScanner}
             />

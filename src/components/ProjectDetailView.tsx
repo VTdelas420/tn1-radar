@@ -5,21 +5,35 @@ import type { OwnedCd } from '../lib/cdStore';
 import { isFirebaseEnabled } from '../lib/firebase';
 import { reportContent } from '../lib/persistence';
 import type { MusicProject } from '../types/music';
+import type { Stock } from '../utils/orders';
 import { BuyDisc } from './BuyDisc';
 import { CaseStage } from './CaseStage';
 import { iconButton, PageBar, ShareButton } from './PageBar';
 
 interface ProjectDetailViewProps {
   project: MusicProject;
+  /** This page's address, to share */
+  path: string;
   onBack: () => void;
   onOpenArtist: () => void;
   /** This browser has the CD of this release (redeemed code) */
   ownedCd?: OwnedCd;
+  stock?: Stock;
+  onBuy: () => void;
   onOpenScanner: () => void;
 }
 
 /** A disc opened from the map or from its artist: the same case and the same button as in the shop. */
-export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({ project, onBack, onOpenArtist, ownedCd, onOpenScanner }) => {
+export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
+  project,
+  path,
+  onBack,
+  onOpenArtist,
+  ownedCd,
+  stock,
+  onBuy,
+  onOpenScanner,
+}) => {
   const { requireAccount } = useAuth();
   const [reportOpen, setReportOpen] = useState(false);
   const [reason, setReason] = useState('');
@@ -40,7 +54,7 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({ project, o
   return (
     <div className="max-w-5xl mx-auto">
       <PageBar onBack={onBack}>
-        <ShareButton text={`${project.title}, de ${project.artistName}`} />
+        <ShareButton text={`${project.title}, de ${project.artistName}`} path={path} />
         {isFirebaseEnabled && (
           <button
             onClick={() => requireAccount('report', () => setReportOpen(true))}
@@ -55,7 +69,14 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({ project, o
       <CaseStage discs={[project]} screen="disc">
         {() => (
           <>
-            <BuyDisc project={project} ownedCd={ownedCd} onOpenArtist={onOpenArtist} onOpenScanner={onOpenScanner} />
+            <BuyDisc
+              project={project}
+              ownedCd={ownedCd}
+              stock={stock}
+              onBuy={onBuy}
+              onOpenArtist={onOpenArtist}
+              onOpenScanner={onOpenScanner}
+            />
             {reportOpen &&
               (reportState === 'sent' ? (
                 <p role="status" className="mt-10 text-ink">

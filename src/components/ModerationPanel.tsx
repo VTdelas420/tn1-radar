@@ -30,9 +30,7 @@ export const ModerationPanel: React.FC<{ onClose: () => void }> = ({ onClose }) 
       setReports((prev) => prev?.filter((x) => x.id !== r.id) ?? null);
     } catch (err) {
       console.error(err);
-      setError(
-        'Não foi possível concluir. Os discos do coletivo que vêm no app não podem ser ocultados por aqui.'
-      );
+      setError('Não foi possível concluir. Tente de novo.');
     } finally {
       setBusyId(null);
     }
@@ -66,13 +64,13 @@ export const ModerationPanel: React.FC<{ onClose: () => void }> = ({ onClose }) 
               </div>
               <p className="text-sm text-ink whitespace-pre-wrap">{r.reason || '(sem motivo)'}</p>
               <div className="flex gap-2 pt-1">
-                <button
+                {r.targetType === 'event' && <button
                   disabled={busyId === r.id}
                   onClick={() => act(r, hideReportedContent)}
                   className="min-h-[44px] px-3 rounded-lg bg-red-950 border border-red-900 text-red-400 text-xs font-semibold flex items-center gap-1.5 disabled:opacity-50"
                 >
                   <EyeOff className="w-4 h-4" /> Ocultar para todos
-                </button>
+                </button>}
                 <button
                   disabled={busyId === r.id}
                   onClick={() => act(r, dismissReport)}

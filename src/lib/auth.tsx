@@ -2,7 +2,9 @@ import React, { createContext, useCallback, useContext, useEffect, useMemo, useS
 import {
   GoogleAuthProvider,
   createUserWithEmailAndPassword,
+  deleteUser,
   onAuthStateChanged,
+  reauthenticateWithPopup,
   sendPasswordResetEmail,
   signInWithEmailAndPassword,
   signInWithPopup,
@@ -11,7 +13,10 @@ import {
 } from 'firebase/auth';
 import { doc, getDoc, setDoc } from 'firebase/firestore';
 import { auth, db, isFirebaseEnabled } from './firebase';
+import { cloudDeleteAccountData } from './ordersCloud';
 import { isCurrentUserAdmin } from './persistence';
+import { cloudFindSeller } from './sellersCloud';
+import { forgetSongs } from './songs';
 
 export type AccountRole = 'listener' | 'artist';
 
@@ -25,13 +30,11 @@ export interface AccountProfile {
   state?: string; // 'DF' | 'GO'
   bio?: string;
   links?: { instagram?: string; soundcloud?: string; bandcamp?: string; youtube?: string; spotify?: string };
-  /** Artist's Pix key for direct support (public: shown to supporters). */
-  pixKey?: string;
   createdAt: number;
 }
 
 /** Why the login window was opened — shown as its subtitle. */
-export type AuthReason = 'publish' | 'event' | 'report' | 'cd' | 'generic';
+export type AuthReason = 'buy' | 'event' | 'report' | 'cd' | 'generic';
 
 interface AuthContextValue {
   enabled: boolean;
@@ -39,6 +42,8 @@ interface AuthContextValue {
   user: User | null;
   profile: AccountProfile | null;
   isAdmin: boolean;
+  /** The artist whose CDs this account sells in person, as the team set */
+  sellsFor: string | null;
   /** Login window state (rendered by <AuthModals/> in App). */
   authModal: AuthReason | null;
   profileModal: { forceArtist: boolean } | null;
@@ -56,6 +61,8 @@ interface AuthContextValue {
   signUpWithEmail: (email: string, password: string) => Promise<void>;
   resetPassword: (email: string) => Promise<void>;
   signOut: () => Promise<void>;
+  /** Erases the account and what it keeps; refused while a paid CD is still to be handed over. */
+  deleteAccount: () => Promise<'ok' | 'open-order'>;
   saveProfile: (data: Omit<AccountProfile, 'uid' | 'createdAt'>) => Promise<void>;
 }
 
@@ -86,6 +93,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const [user, setUser] = useState<User | null>(null);
   const [profile, setProfile] = useState<AccountProfile | null>(null);
   const [isAdmin, setIsAdmin] = useState(false);
+  const [sellsFor, setSellsFor] = useState<string | null>(null);
   const [authModal, setAuthModal] = useState<AuthReason | null>(null);
   const [profileModal, setProfileModal] = useState<{ forceArtist: boolean } | null>(null);
   // Action waiting for login/profile to finish (e.g. "open the publish form")
@@ -105,6 +113,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       if (!u) {
         setProfile(null);
         setIsAdmin(false);
+        setSellsFor(null);
         setLoading(false);
         return;
       }
@@ -116,6 +125,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         setProfile(null);
       }
       setIsAdmin(await isCurrentUserAdmin());
+      const link = u.email && u.emailVerified ? await cloudFindSeller(db!, u.email).catch(() => null) : null;
+      setSellsFor(link?.artistName ?? null);
       setLoading(false);
     });
   }, []);
@@ -160,6 +171,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       user,
       profile,
       isAdmin,
+      sellsFor,
       authModal,
       profileModal,
       openAuth: (reason = 'generic') => setAuthModal(reason),
@@ -188,6 +200,20 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       signOut: async () => {
         setPending(null);
         await fbSignOut(auth!);
+        await forgetSongs();
+      },
+      deleteAccount: async () => {
+        if (!user) throw new Error('Entre na sua conta primeiro.');
+        // Firebase only deletes an account that signed in just now: ask before erasing anything
+        if (user.providerData.some((p) => p.providerId === 'google.com')) {
+          await reauthenticateWithPopup(user, new GoogleAuthProvider());
+        }
+        const result = await cloudDeleteAccountData(db!, user.uid, sellsFor ? user.email!.toLowerCase() : undefined);
+        if (result === 'ok') {
+          await deleteUser(user);
+          await forgetSongs();
+        }
+        return result;
       },
       saveProfile: async (data) => {
         if (!user) throw new Error('Entre na sua conta primeiro.');
@@ -202,7 +228,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         setProfileModal(null);
       },
     }),
-    [loading, user, profile, isAdmin, authModal, profileModal, requireAccount]
+    [loading, user, profile, isAdmin, sellsFor, authModal, profileModal, requireAccount]
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

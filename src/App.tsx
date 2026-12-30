@@ -1,60 +1,72 @@
 import React, { useEffect, useState } from 'react';
 import { isFirebaseEnabled, isUsingEmulators } from './lib/firebase';
-import { deleteEvent, loadCatalog, loadEvents, publishEvent, publishProject, updateEvent, type ReleaseFiles } from './lib/persistence';
+import { deleteEvent, loadEvents, publishEvent, updateEvent } from './lib/persistence';
 import { ArtistPageView, type ArtistRef } from './components/ArtistPageView';
 import { useAuth } from './lib/auth';
 import { AccountModals } from './components/AccountModals';
 import { ModerationPanel } from './components/ModerationPanel';
-import { SupportPixModal } from './components/SupportPixModal';
-import { MusicProject } from './types/music';
+import type { MusicProject } from './types/music';
 import { TN1_DISCS } from './data/tn1Discs';
-import { activateRelease, resolveActiveReleases } from './utils/activeReleases';
+import { artistKey, resolveActiveReleases } from './utils/activeReleases';
+import { discSlug, findDisc, routePath, type AppTab } from './utils/routes';
+import { useRoute } from './lib/useRoute';
 import { TopNav } from './components/TopNav';
 import { ProjectDetailView } from './components/ProjectDetailView';
 import { RegionalMapSearch } from './components/RegionalMapSearch';
 import { ShopView } from './components/ShopView';
 import { UserProfileView } from './components/UserProfileView';
-import { NewProjectModal } from './components/NewProjectModal';
+import { CheckoutView } from './components/CheckoutView';
+import { OrderView } from './components/OrderView';
+import { HandSaleView } from './components/HandSaleView';
+import { SalesView } from './components/SalesView';
+import { PrivacyView } from './components/PrivacyView';
+import { TermsView } from './components/TermsView';
 import { NewEventModal } from './components/NewEventModal';
 import { EventDetailModal } from './components/EventDetailModal';
 import type { CityEvent } from './types/events';
 import { useIsTeam } from './lib/team';
-import type { AppTab } from './components/TopNav';
 import { CdScanView } from './components/CdScanView';
 import { CdCodesModal } from './components/CdCodesModal';
-import { createPressing, listOwned, type OwnedCd } from './lib/cdStore';
-import { loadLocalReleases, saveLocalRelease } from './lib/localReleases';
+import { listOwned, type OwnedCd } from './lib/cdStore';
+import { listStock } from './lib/ordersStore';
+import { salesReady } from './lib/sales';
+import type { Stock } from './utils/orders';
+
+/** The discs come with the app (src/data/tn1Discs.ts): there is no screen to publish one. */
+const projects = resolveActiveReleases(TN1_DISCS);
 
 /** The QR code of each CD opens …/resgatar?codigo=…, which goes straight to "Escanear CD". */
 const opensRedeemLink = () => location.pathname === '/resgatar';
 
 export default function App() {
   const account = useAuth();
-  // Only the TN1 team publishes releases and events
+  // The screen, the disc, the artist and the event that are open, all in the address
+  const { route, go, back } = useRoute();
+  const activeTab = route.tab;
+  // Only the TN1 team posts events, sees the orders and makes CD codes
   const isTeam = useIsTeam();
   const [isModerationOpen, setIsModerationOpen] = useState(false);
-  // Publishing needs an artist account (opens login / profile setup first)
-  const openNewProject = () => account.requireAccount('publish', () => setIsNewProjectModalOpen(true), { artist: true });
-  const [projects, setProjects] = useState<MusicProject[]>(() => resolveActiveReleases(TN1_DISCS));
   // Events in the city (triangles on the map), posted by the team
   const [events, setEvents] = useState<CityEvent[]>([]);
-  const [selectedEvent, setSelectedEvent] = useState<CityEvent | null>(null);
   const [isNewEventOpen, setIsNewEventOpen] = useState(false);
   const [editingEvent, setEditingEvent] = useState<CityEvent | null>(null);
-  // Public page of an artist / organiser (releases, events, bio, Pix)
-  const [selectedArtist, setSelectedArtist] = useState<ArtistRef | null>(null);
-  const artistOfProject = (p: MusicProject): ArtistRef => ({
-    uid: (p as MusicProject & { ownerUid?: string }).ownerUid,
-    name: p.artistName,
-  });
-  // The disc the artist page was opened from, so "voltar" returns to it
-  const [artistFrom, setArtistFrom] = useState<MusicProject | null>(null);
-  const openArtist = (ref: ArtistRef) => {
-    setArtistFrom(selectedProject);
-    setSelectedProject(null);
-    setSelectedEvent(null);
-    setSelectedArtist(ref);
+  const openArtist = (name: string) => go({ tab: route.tab, artist: artistKey(name) });
+  const openEvent = (ev: CityEvent) => go({ ...route, event: ev.id });
+  const selectedProject = (route.disc && findDisc(route.disc, projects)) || null;
+  const selectedEvent = (route.event && events.find((e) => e.id === route.event)) || null;
+  /** The artist (or organiser) of the address, with the account that may be theirs */
+  const artistOf = (key: string): ArtistRef | null => {
+    const { profile } = account;
+    if (profile && artistKey(profile.name) === key) return { uid: profile.uid, name: profile.name };
+    const event = events.find((e) => artistKey(e.organizerName) === key);
+    const disc = projects.find((p) => artistKey(p.artistName) === key);
+    if (!event && !disc) return null;
+    return { uid: event?.ownerUid, name: disc?.artistName ?? event!.organizerName };
   };
+  const selectedArtist = route.artist ? artistOf(route.artist) : null;
+  const buyingProject = (route.buy && findDisc(route.buy, projects)) || null;
+  const openCheckout = (p: MusicProject) => go({ tab: route.tab, buy: discSlug(p, projects) });
+  const openDisc = (p: MusicProject) => go({ tab: route.tab, disc: discSlug(p, projects) });
   const removeEvent = (ev: CityEvent) => {
     setEvents((prev) => prev.filter((e) => e.id !== ev.id));
     if (isFirebaseEnabled) {
@@ -85,12 +97,11 @@ export default function App() {
       cancelled = true;
     };
   }, []);
-  const [selectedProject, setSelectedProject] = useState<MusicProject | null>(null);
   // A disc opened right after scanning it: it comes to the front of "Meus discos"
   const [scannedDiscId, setScannedDiscId] = useState<string | undefined>(undefined);
   const openScannedDisc = (project: MusicProject) => {
     setScannedDiscId(project.id);
-    setActiveTab('profile');
+    go({ tab: 'profile' });
   };
 
   // CDs: the ones this person has, the code that came in a QR link, and the codes screen of a release
@@ -105,9 +116,6 @@ export default function App() {
       .then(setOwnedCds)
       .catch((err) => console.error('Falha ao ler os discos da pessoa:', err));
 
-  // Releases published without the database stay in this browser (with their files)
-  const [localReleaseIds, setLocalReleaseIds] = useState<string[]>([]);
-
   // Signing in brings the person's discs; signing out takes them off the screen
   const signedInUid = account.user?.uid;
   useEffect(() => {
@@ -115,49 +123,22 @@ export default function App() {
     if (!account.loading) refreshOwnedCds();
   }, [signedInUid, account.loading]);
 
+  const [codeToSell, setCodeToSell] = useState<string>();
+  // The discs this account may sell in person: the artist's own, or all of them for the team
+  const sellable = projects.filter((p) => p.cd && (isTeam || p.artistName === account.sellsFor));
+  const canSell = sellable.length > 0;
+  // CDs on sale; empty while sales are closed, except for the team, who prepares them
+  const [stock, setStock] = useState<Stock[]>([]);
+  const refreshStock = () => listStock().then(setStock);
   useEffect(() => {
-    if (opensRedeemLink()) history.replaceState(null, '', '/');
-    if (isFirebaseEnabled) return;
-    let cancelled = false;
-    loadLocalReleases()
-      .then((list) => {
-        if (cancelled || list.length === 0) return;
-        const ids = new Set(list.map((p) => p.id));
-        setProjects((prev) => resolveActiveReleases([...list, ...prev.filter((p) => !ids.has(p.id))]));
-        setLocalReleaseIds(list.map((p) => p.id));
-      })
-      .catch((err) => console.error('Falha ao carregar os lançamentos deste navegador:', err));
-    return () => {
-      cancelled = true;
-    };
-  }, []);
+    if (salesReady || isTeam) refreshStock().catch((err) => console.error('Falha ao ler o estoque:', err));
+  }, [isTeam]);
+  const onSale = salesReady ? stock : [];
 
   // Cloud sync status shown in a small toast (only when Firebase is configured)
   const [syncStatus, setSyncStatus] = useState<
     { kind: 'saving' | 'saved' | 'error'; message: string } | null
   >(null);
-
-  useEffect(() => {
-    if (!isFirebaseEnabled) return;
-    let cancelled = false;
-    loadCatalog(TN1_DISCS)
-      .then((catalog) => {
-        if (cancelled) return;
-        // Keep anything published in this session before the load finished
-        setProjects((prev) => {
-          const ids = new Set(catalog.map((p) => p.id));
-          const unsaved = prev.filter((p) => !ids.has(p.id) && p.id.startsWith('proj-'));
-          return [...unsaved, ...catalog];
-        });
-      })
-      .catch((err) => {
-        console.error('Falha ao carregar catálogo do Firebase:', err);
-        if (!cancelled) setSyncStatus({ kind: 'error', message: 'Não foi possível carregar os lançamentos salvos.' });
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, []);
 
   useEffect(() => {
     if (syncStatus?.kind !== 'saved') return;
@@ -166,52 +147,42 @@ export default function App() {
   }, [syncStatus]);
 
   const accountUid = account.profile?.uid ?? null;
-  // The collective's discs, plus releases published by this account (or in this browser
-  // when there is no database)
-  const myReleases = projects.filter(
-    (p) => TN1_DISCS.some((d) => d.id === p.id) || (accountUid && p.ownerUid === accountUid) || localReleaseIds.includes(p.id)
-  );
-
-  // The discs are the home page (a CD's QR link opens "Escanear CD")
-  const [activeTab, setActiveTab] = useState<AppTab>(() => (opensRedeemLink() ? 'cd' : 'shop'));
   const openScanner = (code?: string) => {
-    setSelectedProject(null);
-    setSelectedArtist(null);
     setInitialCdCode(code);
-    setActiveTab('cd');
+    go({ tab: 'cd' });
     window.scrollTo({ top: 0 });
   };
 
   // Every screen opens from the top
   useEffect(() => {
     window.scrollTo({ top: 0 });
-  }, [activeTab, selectedProject?.id, selectedArtist]);
+  }, [activeTab, route.disc, route.artist, route.buy, route.order]);
 
   // Modals
-  const [checkoutProject, setCheckoutProject] = useState<MusicProject | null>(null);
-  const [isNewProjectModalOpen, setIsNewProjectModalOpen] = useState<boolean>(false);
   const [focusedMapProjectId, setFocusedMapProjectId] = useState<string | null>(null);
+
+  // These screens bring their own bar with the back button
+  const isInnerPage = Boolean(
+    route.order || buyingProject || selectedProject || selectedArtist || ['privacy', 'terms'].includes(activeTab) || (activeTab === 'sales' && isTeam) || (activeTab === 'hand' && canSell)
+  );
 
   return (
     <div className="min-h-dvh bg-page text-ink flex flex-col font-sans selection:bg-action selection:text-white">
-      {/* Inner pages (disc, artist) bring their own bar with the back button */}
-      {!selectedProject && !selectedArtist && (
+      {!isInnerPage && (
       <TopNav
         activeTab={activeTab}
         setActiveTab={(tab) => {
-          setActiveTab(tab);
-          setSelectedProject(null);
-          setSelectedArtist(null);
+          go({ tab });
           setInitialCdCode(undefined);
           setScannedDiscId(undefined);
         }}
         isTeam={isTeam}
-        onOpenNewProject={openNewProject}
+        canSell={canSell}
         onOpenNewEvent={openNewEvent}
         onOpenModeration={() => setIsModerationOpen(true)}
         onOpenMyPage={
           account.profile?.role === 'artist'
-            ? () => openArtist({ uid: account.profile!.uid, name: account.profile!.name })
+            ? () => openArtist(account.profile!.name)
             : undefined
         }
       />
@@ -220,32 +191,39 @@ export default function App() {
       {/* Main Container */}
       <main
         className={`flex-1 max-w-6xl w-full mx-auto ${
-          activeTab === 'map' && !selectedProject && !selectedArtist ? '' : 'px-6 pb-20'
+          activeTab === 'map' && !isInnerPage ? '' : 'px-6 pb-20'
         }`}
       >
-        {/* If a project detail is open, view it */}
-        {selectedProject ? (
+        {route.order ? (
+          <OrderView id={route.order} onBack={() => back({ tab: 'profile' })} />
+        ) : buyingProject ? (
+          <CheckoutView
+            project={buyingProject}
+            stock={onSale.find((s) => s.projectId === buyingProject.id)}
+            onBack={() => back({ tab: 'shop' })}
+            onOrdered={(order) => go({ tab: route.tab, order: order.id }, true)}
+          />
+        ) : selectedProject ? (
           <ProjectDetailView
             project={selectedProject}
-            onBack={() => setSelectedProject(null)}
-            onOpenArtist={() => openArtist(artistOfProject(selectedProject))}
+            path={routePath({ tab: activeTab, disc: discSlug(selectedProject, projects) })}
+            onBack={() => back({ tab: activeTab })}
+            onOpenArtist={() => openArtist(selectedProject.artistName)}
             ownedCd={ownedCdByProject[selectedProject.id]}
+            stock={onSale.find((s) => s.projectId === selectedProject.id)}
+            onBuy={() => openCheckout(selectedProject)}
             onOpenScanner={() => openScanner()}
           />
         ) : selectedArtist ? (
           <ArtistPageView
             artist={selectedArtist}
+            path={routePath({ tab: activeTab, artist: route.artist })}
             projects={projects}
             events={events}
             viewerUid={accountUid}
-            onBack={() => {
-              setSelectedArtist(null);
-              setSelectedProject(artistFrom);
-              setArtistFrom(null);
-            }}
-            onSelectProject={(proj) => setSelectedProject(proj)}
-            onOpenEvent={(ev) => setSelectedEvent(ev)}
-            onSupport={(proj) => setCheckoutProject(proj)}
+            onBack={() => back({ tab: activeTab })}
+            onSelectProject={openDisc}
+            onOpenEvent={openEvent}
             onEditEvent={(ev) => setEditingEvent(ev)}
             onDeleteEvent={removeEvent}
             isTeam={isTeam}
@@ -255,11 +233,11 @@ export default function App() {
           /* The collective's guide to the local scene */
           <RegionalMapSearch
             projects={projects}
-            onSelectProject={(proj) => setSelectedProject(proj)}
+            onSelectProject={openDisc}
             focusedProjectId={focusedMapProjectId}
             onClearFocusedProject={() => setFocusedMapProjectId(null)}
             events={events}
-            onOpenEvent={(ev) => setSelectedEvent(ev)}
+            onOpenEvent={openEvent}
             focusedEventId={focusedEventId}
             onClearFocusedEvent={() => setFocusedEventId(null)}
           />
@@ -270,7 +248,15 @@ export default function App() {
             initialCode={initialCdCode}
             onRedeemed={(cd) => setOwnedCds((prev) => [cd, ...prev.filter((c) => c.projectId !== cd.projectId)])}
             onInitialCodeUsed={() => setInitialCdCode(undefined)}
-            onOpenLibrary={() => setActiveTab('profile')}
+            onOpenLibrary={() => go({ tab: 'profile' })}
+            onSell={
+              canSell
+                ? (code) => {
+                    setCodeToSell(code);
+                    go({ tab: 'hand' });
+                  }
+                : undefined
+            }
             onOpenDisc={openScannedDisc}
           />
         ) : activeTab === 'profile' ? (
@@ -279,25 +265,47 @@ export default function App() {
             ownedCds={ownedCds}
             onOpenScanner={() => openScanner()}
             justScanned={scannedDiscId}
-            teamReleases={isTeam ? myReleases : undefined}
+            teamReleases={isTeam ? projects : undefined}
             onOpenCdCodes={(proj) => setCdCodesProject(proj)}
+            onOpenOrder={(order) => go({ tab: 'profile', order: order.id })}
+            onOpenPrivacy={() => go({ tab: 'privacy' })}
+            onOpenTerms={() => go({ tab: 'terms' })}
           />
+        ) : activeTab === 'hand' ? (
+          canSell ? (
+            <HandSaleView
+              discs={sellable}
+              initialCode={codeToSell}
+              onInitialCodeUsed={() => setCodeToSell(undefined)}
+              onBack={() => back({ tab: 'shop' })}
+            />
+          ) : (
+            <p className="py-20 text-center text-muted">
+              {account.loading ? 'Carregando…' : 'Esta tela é só para artistas com disco lançado pela TN1.'}
+            </p>
+          )
+        ) : activeTab === 'privacy' ? (
+          <PrivacyView onBack={() => back({ tab: 'shop' })} />
+        ) : activeTab === 'terms' ? (
+          <TermsView onBack={() => back({ tab: 'shop' })} />
+        ) : activeTab === 'sales' ? (
+          isTeam ? (
+            <SalesView projects={projects} stock={stock} onStockChanged={refreshStock} onBack={() => back({ tab: 'shop' })} />
+          ) : (
+            <p className="py-20 text-center text-muted">{account.loading ? 'Carregando…' : 'Esta tela é só da equipe.'}</p>
+          )
         ) : (
           /* HOME: the TN1 discs */
           <ShopView
             projects={projects}
             ownedCds={ownedCdByProject}
-            onOpenArtist={(proj) => openArtist(artistOfProject(proj))}
+            stock={onSale}
+            onBuy={openCheckout}
+            onOpenArtist={(proj) => openArtist(proj.artistName)}
             onOpenScanner={() => openScanner()}
           />
         )}
       </main>
-
-      {/* Pix support */}
-      {checkoutProject && (
-        // Launch phase: support goes straight to the artist's Pix key (no payment provider)
-        <SupportPixModal project={checkoutProject} onClose={() => setCheckoutProject(null)} />
-      )}
 
       {syncStatus && (
         <div
@@ -339,8 +347,8 @@ export default function App() {
       {selectedEvent && (
         <EventDetailModal
           event={selectedEvent}
-          onClose={() => setSelectedEvent(null)}
-          onOpenOrganizer={() => openArtist({ uid: selectedEvent.ownerUid, name: selectedEvent.organizerName })}
+          onClose={() => back({ ...route, event: undefined })}
+          onOpenOrganizer={() => openArtist(selectedEvent.organizerName)}
         />
       )}
 
@@ -373,9 +381,7 @@ export default function App() {
             }
             setIsNewEventOpen(false);
             setEvents((prev) => [{ ...ev, ownerUid: account.profile?.uid }, ...prev]);
-            setSelectedProject(null);
-            setSelectedArtist(null);
-            setActiveTab('map');
+            go({ tab: 'map' });
             setFocusedEventId(ev.id);
             if (isFirebaseEnabled) {
               setSyncStatus({ kind: 'saving', message: flyer ? 'Enviando o flyer e o evento…' : 'Salvando o evento…' });
@@ -396,70 +402,6 @@ export default function App() {
         />
       )}
 
-      {/* New Project Modal */}
-      {isTeam && isNewProjectModalOpen && (
-        <NewProjectModal
-          artist={account.profile}
-          hasActiveRelease={Boolean(
-            account.profile && projects.some((p) => p.ownerUid === account.profile!.uid && p.mapStatus === 'active')
-          )}
-          onClose={() => setIsNewProjectModalOpen(false)}
-          onSaveProject={(newProj, files: ReleaseFiles) => {
-            // The new release takes the artist's place on the map; the previous one is archived (kept on their page)
-            const mine = { ...newProj, ownerUid: account.profile?.uid ?? newProj.ownerUid, createdAt: Date.now() };
-            setProjects((prev) => activateRelease(prev, mine));
-            if (!isFirebaseEnabled) {
-              // No database: keep the release (and its files) in this browser
-              setLocalReleaseIds((prev) => [mine.id, ...prev]);
-              saveLocalRelease({ ...mine, mapStatus: 'active' }, files).catch((err) => {
-                console.error('Falha ao guardar o lançamento neste navegador:', err);
-                setSyncStatus({ kind: 'error', message: 'Não deu para guardar o lançamento neste navegador. Ele some ao recarregar.' });
-              });
-            }
-            if (mine.cd) {
-              // One code per CD, ready to print as soon as the release is out
-              createPressing(mine, mine.cd.copies)
-                .then(() => setCdCodesProject(mine))
-                .catch((err) => {
-                  console.error('Falha ao gerar os códigos do CD:', err);
-                  setSyncStatus({ kind: 'error', message: 'Não deu para gerar os códigos do CD. Tente de novo em Meus discos.' });
-                });
-            }
-            if (isFirebaseEnabled) {
-              setSyncStatus({ kind: 'saving', message: 'Publicando o disco…' });
-              publishProject(mine, files)
-                .then(({ stored, archivedId }) => {
-                  // Swap temporary blob: URLs for the permanent ones
-                  setProjects((prev) =>
-                    prev.map((p) =>
-                      p.id === stored.id
-                        ? stored
-                        : p.id === archivedId
-                          ? { ...p, mapStatus: 'archived' as const }
-                          : p
-                    )
-                  );
-                  setSyncStatus({
-                    kind: 'saved',
-                    message: isUsingEmulators
-                      ? 'Lançamento salvo (modo teste local).'
-                      : 'Lançamento salvo na nuvem.',
-                  });
-                })
-                .catch((err) => {
-                  console.error('Falha ao publicar lançamento:', err);
-                  setSyncStatus({
-                    kind: 'error',
-                    message: 'O lançamento aparece só neste navegador: falhou o envio para a nuvem.',
-                  });
-                });
-            }
-            setSelectedProject(null);
-            setActiveTab('map');
-            setFocusedMapProjectId(newProj.id);
-          }}
-        />
-      )}
     </div>
   );
 }

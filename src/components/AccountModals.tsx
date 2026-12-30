@@ -6,7 +6,7 @@ import { authErrorMessage, useAuth, type AuthReason } from '../lib/auth';
 import { ENTORNO_CITIES, REGION_LOCATIONS, REGION_NAME } from '../config/region';
 
 const REASON_TEXT: Record<AuthReason, string> = {
-  publish: 'Entre para publicar seu lançamento no mapa.',
+  buy: 'O pedido fica guardado na sua conta, para você acompanhar a entrega.',
   event: 'Entre para divulgar um evento no mapa.',
   report: 'Entre para denunciar um conteúdo.',
   cd: 'O disco fica guardado na sua conta e aparece em qualquer celular em que você entrar.',
@@ -173,6 +173,13 @@ const LoginModal: React.FC<{ reason: AuthReason }> = ({ reason }) => {
         )}
       </div>
       </>)}
+      <p className="mt-4 text-sm text-muted">
+        Ao entrar, você concorda com o{' '}
+        <a href="/privacidade" target="_blank" className="text-ink underline underline-offset-4">
+          aviso de privacidade
+        </a>
+        .
+      </p>
     </Shell>
   );
 };
@@ -187,7 +194,6 @@ const ProfileSetupModal: React.FC<{ forceArtist: boolean }> = ({ forceArtist }) 
   );
   const [bio, setBio] = useState(profile?.bio ?? '');
   const [links, setLinks] = useState(profile?.links ?? {});
-  const [pixKey, setPixKey] = useState(profile?.pixKey ?? '');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -224,7 +230,6 @@ const ProfileSetupModal: React.FC<{ forceArtist: boolean }> = ({ forceArtist }) 
         city,
         state,
         bio: bio.trim().slice(0, 600),
-        ...(pixKey.trim() ? { pixKey: pixKey.trim().slice(0, 77) } : {}),
         links: Object.fromEntries(
           Object.entries(links).filter(([, v]) => typeof v === 'string' && v.trim())
         ) as typeof links,
@@ -308,19 +313,6 @@ const ProfileSetupModal: React.FC<{ forceArtist: boolean }> = ({ forceArtist }) 
                 placeholder="Conte em poucas linhas quem você é e que som faz."
                 className={`${inputClass} py-2.5`}
               />
-            </div>
-            <div>
-              <label className="text-xs font-medium text-ink block mb-1.5">Chave Pix para receber apoio (opcional)</label>
-              <input
-                value={pixKey}
-                onChange={(e) => setPixKey(e.target.value)}
-                placeholder="Chave aleatória ou e-mail"
-                className={inputClass}
-              />
-              <p className="text-xs text-muted mt-1">
-                Fica visível para quem for apoiar. Prefira uma chave aleatória ou e-mail, não CPF nem telefone.
-                O dinheiro vai direto para você; a TN1 não recebe nada.
-              </p>
             </div>
             <div className="space-y-2">
               <label className="text-xs font-medium text-ink block">Links (opcional)</label>

@@ -7,17 +7,19 @@ import arrow from '../assets/discos/braxilia/seta.png';
 import braxiliaVideo from '../assets/discos/braxilia/video.mp4';
 import piramideCover from '../assets/discos/piramide/capa.jpg';
 import piramideBack from '../assets/discos/piramide/contracapa.webp';
+import { OPEN_TEST } from '../config/phase';
 import type { MusicProject } from '../types/music';
+import { DISC_NAMES } from './discNames';
 
-/** Placeholder so the shop looks like one; the real price is still to be decided. */
-const TEST_PRICE_BRL = 25;
+/** Starting price of a CD (tn1/decisoes.md, 28/12); what is charged is what the team saves in "Vendas". */
+const PRICE_BRL = 25;
 
 /**
- * The songs live in `material/musicas`, out of Git because the repository is public. While the
- * app is being tested they go to the site with it (vite.config.ts), open to anyone: before the
- * first CDs are sold they must move to where only who has the CD can hear them.
+ * The songs live in `material/musicas`, out of Git because the repository is public. In the test
+ * phase they go to the site with it (vite.config.ts), open to anyone; after it, they come from
+ * the database, only for who has the CD (src/lib/songs.ts).
  */
-const song = (file: string): string | undefined => (import.meta.env.VITE_SONGS ? `/musicas/${file}` : undefined);
+const song = (file: string): string | undefined => (OPEN_TEST && import.meta.env.VITE_SONGS ? `/musicas/${file}` : undefined);
 /** The display's bars of each song (`npm run songs`) */
 const bars = import.meta.glob<string>('../assets/discos/*/barras/*.bin', { query: '?url', import: 'default', eager: true });
 
@@ -55,9 +57,7 @@ const tracksOf = (folder: string, tracks: [title: string, durationSec: number][]
 export const TN1_DISCS: MusicProject[] = [
   {
     id: 'tn1-braxilia',
-    title: 'Braxília',
-    slug: 'braxilia',
-    artistName: 'Arbage',
+    ...DISC_NAMES.braxilia,
     artistHandle: '',
     artistBio: '',
     releaseDate: '2026',
@@ -71,7 +71,7 @@ export const TN1_DISCS: MusicProject[] = [
     coverArt: cover,
     accentColor: '#1a2fcb',
     pricingModel: 'free',
-    priceBrl: TEST_PRICE_BRL,
+    priceBrl: PRICE_BRL,
     catalogNumber: '',
     description: '',
     linerNotes: '',
@@ -94,9 +94,7 @@ export const TN1_DISCS: MusicProject[] = [
   {
     // Still missing: links, credits, price and whether its CDs already exist
     id: 'tn1-piramide',
-    title: 'Pirâmide',
-    slug: 'piramide',
-    artistName: 'Malcher',
+    ...DISC_NAMES.piramide,
     artistHandle: '',
     artistBio: '',
     releaseDate: '2025',
@@ -109,7 +107,7 @@ export const TN1_DISCS: MusicProject[] = [
     coverArt: piramideCover,
     accentColor: '#0a1cf0',
     pricingModel: 'free',
-    priceBrl: TEST_PRICE_BRL,
+    priceBrl: PRICE_BRL,
     catalogNumber: '',
     description: '',
     linerNotes: '',
@@ -121,8 +119,5 @@ export const TN1_DISCS: MusicProject[] = [
   },
 ];
 
-/**
- * Test only: the site shows these discs in everyone's library without a code, so anyone can see
- * how it works. Remove before the first CDs are sold.
- */
-export const LIBRARY_SAMPLE_IDS = ['tn1-braxilia', 'tn1-piramide'];
+/** Test phase only: these discs are in everyone's library without a code, so anyone can see how it works. */
+export const LIBRARY_SAMPLE_IDS = OPEN_TEST ? ['tn1-braxilia', 'tn1-piramide'] : [];

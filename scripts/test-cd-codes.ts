@@ -2,43 +2,13 @@
  * Checks the CD codes against the Firebase emulators and the real security rules
  * (start them first with `npm run emulators`), using throwaway accounts.
  */
-import { initializeApp } from 'firebase/app';
-import { connectAuthEmulator, createUserWithEmailAndPassword, getAuth, signInWithEmailAndPassword } from 'firebase/auth';
-import { collection, connectFirestoreEmulator, deleteDoc, doc, getDocs, initializeFirestore, setDoc, updateDoc } from 'firebase/firestore';
-import { randomBytes } from 'node:crypto';
+import { signInWithEmailAndPassword } from 'firebase/auth';
+import { collection, deleteDoc, doc, getDocs, setDoc, updateDoc } from 'firebase/firestore';
 import { cloudCreatePressing, cloudDeletePressing, cloudListCodes, cloudListOwned, cloudRedeem, cloudUndoRedeem } from '../src/lib/cdCloud';
-
-let failed = 0;
-const check = (name: string, ok: boolean) => {
-  if (!ok) failed++;
-  console.log(`${ok ? 'OK  ' : 'FALHOU'} ${name}`);
-};
-const refused = (p: Promise<unknown>) => p.then(() => false, (e) => e?.code === 'permission-denied');
-const run = randomBytes(4).toString('hex');
-const password = randomBytes(12).toString('base64url');
-
-function client(name: string) {
-  const app = initializeApp({ apiKey: 'demo-key', projectId: 'tn1-app', appId: name }, name);
-  const auth = getAuth(app);
-  connectAuthEmulator(auth, 'http://127.0.0.1:9099', { disableWarnings: true });
-  const db = initializeFirestore(app, { ignoreUndefinedProperties: true });
-  connectFirestoreEmulator(db, '127.0.0.1', 8080);
-  return { auth, db };
-}
-async function account(name: string) {
-  const c = client(name);
-  const email = `${name}-${run}@teste.local`;
-  const { user } = await createUserWithEmailAndPassword(c.auth, email, password);
-  return { ...c, uid: user.uid, email };
-}
+import { account, check, client, finish, makeAdmin, password, refused, run } from './emulator-clients';
 
 const [team, ana, bia] = await Promise.all(['equipe', 'ana', 'bia'].map(account));
-await fetch(`http://127.0.0.1:8080/v1/projects/tn1-app/databases/(default)/documents/admins?documentId=${team.uid}`, {
-  method: 'POST',
-  // The emulator's admin access: it only works locally
-  headers: { Authorization: 'Bearer owner', 'Content-Type': 'application/json' },
-  body: '{"fields":{}}',
-});
+await makeAdmin(team.uid);
 const disc = { id: `disco-${run}`, title: 'Teste', artistName: 'Artista' };
 const other = { ...disc, id: `outro-${run}` };
 
@@ -74,5 +44,4 @@ await cloudUndoRedeem(team.db, codes[0].code);
 check('a equipe libera o código de novo', (await cloudListOwned(ana.db, ana.uid)).length === 0 && (await cloudRedeem(ana.db, ana.uid, codes[0].code)).ok);
 check('a equipe apaga tiragem sem uso', await cloudDeletePressing(team.db, other.id, 1));
 
-console.log(failed ? `\n${failed} falha(s)` : '\nTodos os cenários passaram');
-process.exit(failed ? 1 : 0);
+finish();

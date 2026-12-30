@@ -11,9 +11,25 @@ import type { MusicProject } from '../types/music';
 
 export type MapStatus = 'active' | 'archived';
 
-/** The account that owns a release, or its artist name for demo/local releases. */
-export function artistKey(p: Pick<MusicProject, 'ownerUid' | 'artistName'>): string {
-  return p.ownerUid ? `uid:${p.ownerUid}` : `name:${p.artistName.trim().toLowerCase()}`;
+/** "Pirâmide Nº 2" → "piramide-n-2", for page addresses. Empty when there is no letter it can use. */
+export function slugify(text: string): string {
+  return text
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+    .slice(0, 80);
+}
+
+/**
+ * Who an artist is, from their name: the team publishes for everyone, so the account that
+ * published says nothing about whose disc it is. Also the artist's page address and the id
+ * of their document in `activeReleases`.
+ */
+export function artistKey(name: string): string {
+  // A name with no latin letters still gets a key of its own
+  return slugify(name) || [...name.trim()].map((c) => c.codePointAt(0)!.toString(36)).join('-').slice(0, 80) || 'artista';
 }
 
 /** When a release was published: createdAt, else its release date, else 0. */
@@ -39,7 +55,7 @@ export function newestFirst<T extends Pick<MusicProject, 'id' | 'createdAt' | 'r
 export function resolveActiveReleases<T extends MusicProject>(projects: T[]): T[] {
   const byArtist = new Map<string, T[]>();
   for (const p of projects) {
-    const key = artistKey(p);
+    const key = artistKey(p.artistName);
     const list = byArtist.get(key);
     if (list) list.push(p);
     else byArtist.set(key, [p]);
@@ -55,15 +71,6 @@ export function resolveActiveReleases<T extends MusicProject>(projects: T[]): T[
     const mapStatus: MapStatus = activeIds.has(p.id) ? 'active' : 'archived';
     return p.mapStatus === mapStatus ? p : { ...p, mapStatus };
   });
-}
-
-/** Local update when an artist publishes: the new release is active, their previous one archived. */
-export function activateRelease<T extends MusicProject>(projects: T[], release: T): T[] {
-  const key = artistKey(release);
-  const others = projects
-    .filter((p) => p.id !== release.id)
-    .map((p) => (artistKey(p) === key && p.mapStatus !== 'archived' ? { ...p, mapStatus: 'archived' as const } : p));
-  return [{ ...release, mapStatus: 'active' }, ...others];
 }
 
 /** On the map: the artist's current release, once we know where it is from. */

@@ -1,7 +1,6 @@
 import { initializeApp, type FirebaseApp } from 'firebase/app';
 import { connectAuthEmulator, getAuth, type Auth } from 'firebase/auth';
 import { connectFirestoreEmulator, initializeFirestore, type Firestore } from 'firebase/firestore';
-import { connectStorageEmulator, getStorage, type FirebaseStorage } from 'firebase/storage';
 
 // Keys come from .env.local (see .env.example). Without them the app runs
 // in local-only mode, exactly as before.
@@ -21,17 +20,12 @@ export const isFirebaseEnabled = !isDemoMode && Boolean(config.apiKey && config.
 
 let app: FirebaseApp | null = null;
 let db: Firestore | null = null;
-let storage: FirebaseStorage | null = null;
 let auth: Auth | null = null;
 
 if (isFirebaseEnabled) {
   app = initializeApp(config);
   // Firestore rejects `undefined` fields by default; our types use optional fields a lot.
   db = initializeFirestore(app, { ignoreUndefinedProperties: true });
-  storage = getStorage(app);
-  // Default is 10 minutes of retries; fail sooner so the artist sees the error.
-  storage.maxUploadRetryTime = 60_000;
-  storage.maxOperationRetryTime = 60_000;
   auth = getAuth(app);
 
   // Local testing: `npm run dev:emu` points everything at the Firebase emulators,
@@ -39,7 +33,6 @@ if (isFirebaseEnabled) {
   if (import.meta.env.VITE_USE_EMULATORS === 'true') {
     connectAuthEmulator(auth, 'http://127.0.0.1:9099', { disableWarnings: true });
     connectFirestoreEmulator(db, '127.0.0.1', 8080);
-    connectStorageEmulator(storage, '127.0.0.1', 9199);
   }
 }
 
@@ -47,7 +40,7 @@ export const isUsingEmulators = isFirebaseEnabled && import.meta.env.VITE_USE_EM
 
 /**
  * Returns the signed-in user's id, or null for visitors. Browsing needs no
- * account; publishing and reporting do (see src/lib/auth.tsx).
+ * account; buying, keeping discs, publishing and reporting do (see src/lib/auth.tsx).
  */
 export async function ensureSignedIn(): Promise<string | null> {
   if (!auth) return null;
@@ -55,4 +48,4 @@ export async function ensureSignedIn(): Promise<string | null> {
   return auth.currentUser?.uid ?? null;
 }
 
-export { auth, db, storage };
+export { auth, db };

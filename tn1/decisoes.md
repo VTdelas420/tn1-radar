@@ -2,10 +2,35 @@
 
 Registro das decisões tomadas, com o motivo. A mais recente fica em cima.
 
+## 30/12/2026 (o artista vende em mãos, pelo QR code)
+
+- **O artista também vende o próprio CD, em mãos, pelo app.** Só artistas com disco lançado veem "Vender em mãos". *Motivo (palavra do usuário):* deixar a venda só com a TN1 tira do artista a experiência de fazer o corre dele.
+- **A venda é controlada pelo QR code de cada cópia.** A equipe marca as cópias entregues ao artista e elas ficam travadas. O artista escaneia a cópia, mostra o Pix, e só aí o código dela abre os extras. *Motivo (palavra do usuário):* vendido por fora é só um CD; pelo app tem a parte digital, e isso precisa compensar.
+- **O dinheiro é igual ao das outras vendas:** Pix na conta da TN1, dividido em R$ 20 e R$ 5.
+- **O código abre na hora em que o artista confirma que viu o comprovante,** antes de a equipe conferir o Pix. *Motivo:* quem compra abre o disco ali, com o artista. Se o Pix não caiu, a equipe cancela e o código trava de novo, se ninguém o usou. (Escolha do Claude, a confirmar.)
+- **Entrega no começo: ponto de retirada e Uber Moto.** Evento e metrô saíram; quem quer em mãos compra do artista.
+
+## 30/12/2026 (compra, privacidade e fim do Novo disco)
+
+- **Não há mais Pix direto para o artista: toda compra é dividida.** Palavra do usuário. O Pix cai inteiro na conta da TN1, cada pedido guarda a divisão (R$ 20 e R$ 5) e a equipe repassa a parte do artista depois da entrega. Sem servidor nem intermediário, a divisão não cai sozinha na hora.
+- **A tela "Novo disco" saiu: os discos são publicados pelo Claude,** a partir de `tn1/ficha-do-disco.md`. *Motivo:* palavra do usuário; e o envio de arquivos pedia o plano pago.
+- **O banco fica no plano grátis para tudo:** login, pedidos, estoque, códigos, músicas (em pedaços) e flyer dos eventos (dentro do próprio evento).
+- **A equipe confere cada Pix à mão.** *Motivo:* o Pix grátis não avisa o app. O aviso automático pede um intermediário, com taxa por venda, e um servidor. O CD só sai do estoque nessa conferência: se dois pagarem a última cópia, um recebe o dinheiro de volta.
+- **Só dá para comprar com conta,** e um pedido aberto por disco de cada vez.
+- **Faixas e Projeto lado a lado em Meus discos,** como no protótipo aprovado em 29/12; abrir Projeto gira a caixinha.
+- **As vendas só abrem quando a fase de teste acabar e os dados de quem vende estiverem completos** (`src/config`).
+- **A confirmar com o usuário:** prazo de entrega, os pontos de retirada, corrida do Uber Moto paga por quem compra e os textos de termos e privacidade.
+
+## 30/12/2026 (correções da revisão)
+
+- **O artista de um disco é o nome escrito nele, não a conta que publicou.** *Motivo:* a equipe publica por todos; antes, dois artistas publicados pela mesma conta se misturavam, e o Pix de apoio podia ir para quem publicou. O Pix só aparece quando a conta tem o mesmo nome do artista.
+- **Os códigos do CD só são criados depois que o disco foi salvo.** *Motivo:* não imprimir código de um disco que não existe.
+- **Cada disco e artista tem o próprio link,** com nome e capa no WhatsApp para os discos que vêm no app.
+
 ## 29/12/2026 (Meus discos: a caixinha de acrílico)
 
 - **A Loja mostra os CDs como em Meus discos:** a caixinha em 3D, um disco por vez, com preço e Comprar embaixo. A página do disco (aberta pelo mapa e pelo artista) usa a mesma caixinha. *Motivo:* pedido do usuário; a pessoa pega o CD na mão antes de comprar. Substitui a grade de capas.
-- **Fase de teste: Braxília e Pirâmide ficam abertos para todos que entram no site, com as músicas tocando, sem código.** *Motivo:* o usuário quer que as pessoas vejam como vai funcionar. A regra "a música toca só para quem tem o CD" continua valendo para quando as vendas abrirem; fechar antes disso.
+- **Fase de teste: Braxília e Pirâmide ficam abertos para todos que entram no site, com as músicas tocando, sem código.** *Motivo:* o usuário quer que as pessoas vejam como vai funcionar. A regra "a música toca só para quem tem o CD" continua valendo para quando as vendas abrirem; fechar antes disso. O usuário confirmou que está tudo certo com os artistas (29/12).
 - **Meus discos é a caixinha de acrílico em 3D, no preto do app, com o disco da frente embaixo dela.** Aprovado e levado para o app. *Motivo:* o usuário gostou muito do acrílico e achou o aparelho de som "muita coisa" e fora do minimalismo. Funciona com 2 e com 30 discos. **Os itens abaixo sobre aparelho, túnel, visor de tela inteira e fenda foram trocados por este.**
 - **O ponto da música é um visor pequeno de rádio dos anos 2000:** barras em blocos que sobem com o som, com um pontinho que cai devagar, em degradê que nasce do preto do fundo, passa pelo azul do logo e chega quase ao branco. As próprias barras mostram onde a música está: acesas no que já tocou, apagadas no que falta, com passagem suave. Sem fileira de duração, nem branca nem azul, porque estragava o visor: antes de tocar ele fica apagado, e ao pausar as barras descem e somem aos poucos. *Motivo:* o usuário quis trazer o princípio do rádio, bem minimalista, e pediu "como os rádios 2000 em vez de só uma linha".
 - **A palavra-chave do app é "interativo", mas limpo e objetivo.** *Motivo:* foi o movimento que mais chamou a atenção do usuário nas referências.
@@ -27,7 +52,7 @@ Troca a parte de dinheiro da seção "fabricação e venda dos CDs", mais abaixo
 
 - **O artista paga R$ 10 por CD, no mínimo 35: R$ 350 por leva.** A sobra da fabricação é da TN1 (uns R$ 74, com o CD a R$ 7,90). *Motivo:* número redondo, e a TN1 ganha um pouco também na fabricação.
 - **De cada venda de R$ 25, R$ 20 são do artista e R$ 5 da TN1.** Ele recupera o dinheiro em 18 vendas e lucra R$ 350 se vender os 35.
-- **Toda venda passa pelo app;** o artista divulga e não vende em mãos. A TN1 é a ponte e não garante vender a leva toda, e isso entra no combinado por escrito.
+- **Toda venda passa pelo app;** ~~o artista divulga e não vende em mãos~~ (trocado em 30/12: vende em mãos, pelo app). A TN1 é a ponte e não garante vender a leva toda, e isso entra no combinado por escrito.
 - **Só Pix no início,** com a parte de cada um caindo na hora, se der para dividir sozinho. Cartão fica para depois.
 - **Meta: CD a R$ 5.** Hoje a conta dá R$ 7,90.
 - **Em aberto:** quem paga a taxa do Pix (a planilha supõe a TN1), divisão automática ou repasse à mão, e o que fazer com os CDs que sobrarem.

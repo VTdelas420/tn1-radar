@@ -36,16 +36,14 @@ export interface MusicProject {
   catalogNumber: string;
   description: string;
   linerNotes: string;
+  /** Who did what, as printed on the disc: ["Produção", "Nome"] */
+  credits?: [role: string, name: string][];
   tags: string[];
   tracks: Track[];
   /** Where anyone can listen (Spotify) */
   listenUrl?: string;
   /** Other places the project is on (YouTube, Bandcamp…), shown to who has the CD */
   links?: string[];
-  /** When the device location check passed (DF + Entorno launch phase). */
-  regionVerifiedAt?: number;
-  /** Account that published it (saved releases) */
-  ownerUid?: string;
   /** When it was published (ms) */
   createdAt?: number;
   /** One active release per artist on the map; older ones are archived on the artist page */

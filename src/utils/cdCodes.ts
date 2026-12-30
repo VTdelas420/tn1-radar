@@ -59,3 +59,6 @@ export function parseCode(input: string): string | null {
 export function redeemLink(code: string, baseUrl: string): string {
   return `${baseUrl.replace(/\/+$/, '')}/resgatar?codigo=${formatCode(code)}`;
 }
+
+/** With the artist and not sold in the app yet: the code does not open the disc. */
+export const isLocked = (c: { withArtist?: boolean; saleId?: string }): boolean => Boolean(c.withArtist && !c.saleId);

@@ -4,7 +4,9 @@ import QRCode from 'qrcode';
 import { Disc3, FileDown, Printer, RotateCcw, Trash2, X } from 'lucide-react';
 import { createPressing, deletePressing, listCodes, undoRedeem, type CdCopyCode } from '../lib/cdStore';
 import { isFirebaseEnabled } from '../lib/firebase';
-import { formatCode, redeemLink } from '../utils/cdCodes';
+import { formatCode, isLocked, redeemLink } from '../utils/cdCodes';
+import { ArtistCopies } from './ArtistCopies';
+import { DiscSongs } from './DiscSongs';
 import { useEscape } from '../lib/useEscape';
 import type { MusicProject } from '../types/music';
 
@@ -185,6 +187,8 @@ export const CdCodesModal: React.FC<CdCodesModalProps> = ({ project, onClose, on
             {!isFirebaseEnabled && <p className="text-xs text-muted">Por enquanto os códigos ficam guardados só neste navegador.</p>}
           </section>
 
+          {isFirebaseEnabled && project.player && <DiscSongs project={project} />}
+
           {batches.map(([batch, list]) => {
             const used = list.filter((c) => c.redeemedAt).length;
             return (
@@ -211,7 +215,7 @@ export const CdCodesModal: React.FC<CdCodesModalProps> = ({ project, onClose, on
                     >
                       <FileDown className="w-4 h-4" /> Lista para a gráfica
                     </button>
-                    {used === 0 && (
+                    {used === 0 && !list.some((c) => c.saleId) && (
                       <button
                         onClick={async () => {
                           if (!confirm(`Apagar a ${batch}ª tiragem e os ${list.length} códigos?`)) return;
@@ -225,6 +229,7 @@ export const CdCodesModal: React.FC<CdCodesModalProps> = ({ project, onClose, on
                     )}
                   </div>
                 </div>
+                <ArtistCopies copies={list} onChanged={reload} />
                 <div className="max-h-72 overflow-auto rounded-2xl border border-line">
                   <table className="w-full text-sm">
                     <thead className="sticky top-0 bg-panel text-left text-xs uppercase tracking-wider text-muted">
@@ -245,8 +250,10 @@ export const CdCodesModal: React.FC<CdCodesModalProps> = ({ project, onClose, on
                           <td className="px-3 py-2 whitespace-nowrap">
                             {c.redeemedAt ? (
                               <span className="text-athos-300">Usado em {new Date(c.redeemedAt).toLocaleDateString('pt-BR')}</span>
+                            ) : isLocked(c) ? (
+                              <span className="text-amber-300">Com o artista</span>
                             ) : (
-                              <span className="text-muted">Livre</span>
+                              <span className="text-muted">{c.saleId ? 'Vendido em mãos' : 'Livre'}</span>
                             )}
                           </td>
                           <td className="px-3 py-2 text-right whitespace-nowrap">
