@@ -96,7 +96,7 @@ Os componentes sem pasta indicada ficam em `src/components/`.
 - Todo recurso precisa funcionar com e sem Firebase (`isFirebaseEnabled`, `isDemoMode`).
 - Mudou um dado salvo no banco? Conferir `firestore.rules` junto.
 - **Códigos de CD:** com banco, ficam em `cdCodes` e o disco vai para a conta (`users/{uid}/discs`); as regras garantem que cada código vale uma vez. No modo demonstração ficam só no navegador e não servem para CDs de verdade. Antes de imprimir, definir `VITE_PUBLIC_URL`, que vai dentro do QR code.
-- `public/data/` e `package-lock.json` são enormes: não ler inteiros.
+- `public/data/`, `map-source/` e `package-lock.json` são enormes: não ler inteiros. Os contornos do mapa são recortados do Brasil inteiro (`map-source/`) por `node scripts/region-map-data.mjs`. **O computador do usuário é fraco** (vídeo Intel simples): a cena 3D desenha a 30 quadros quando nada se mexe e perde nitidez se não der conta (`src/utils/drawingPace.ts`). Medir antes de pôr mais peso.
 - Commit, push e publicação só quando o usuário pedir.
 
 ## Onde paramos (30/12/2026)

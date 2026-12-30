@@ -368,7 +368,8 @@ export const RegionalMapSearch: React.FC<RegionalMapSearchProps> = ({
       CanvasProto.__substreamSafePatched = true;
     }
 
-    const canvasRenderer = L.canvas({ padding: 0.5 });
+    // The outlines. As a picture this would take 4 times the screen each way, over 100 MB
+    const gridRenderer = L.svg({ padding: 0.5 });
 
     const map = L.map(mapContainerRef.current, {
       center: BRAZIL_CENTER,
@@ -380,7 +381,7 @@ export const RegionalMapSearch: React.FC<RegionalMapSearchProps> = ({
       wheelPxPerZoomLevel: 90,
       zoomControl: false,
       attributionControl: true,
-      renderer: canvasRenderer,
+      renderer: gridRenderer,
       maxBounds: REGION_CAMERA_BOUNDS,
       maxBoundsViscosity: 1.0,
     });
@@ -487,8 +488,8 @@ export const RegionalMapSearch: React.FC<RegionalMapSearchProps> = ({
       }
     };
 
-    // 1. Load All 27 Brazilian States (UF) with Click-to-Fly Sector Navigation
-    fetch('/data/brazil-states.json', { signal: abortController.signal })
+    // 1. The states around the region
+    fetch('/data/region-states.json', { signal: abortController.signal })
       .then((res) => res.json())
       .then((statesGeoJson) => {
         if (isDisposed || mapInstanceRef.current !== map) return;
@@ -541,16 +542,10 @@ export const RegionalMapSearch: React.FC<RegionalMapSearchProps> = ({
         }
       });
 
-    // 2. Load All 5,487 Brazilian Municipalities & 35 DF Administrative Regions Mesh
-    Promise.all([
-      fetch('/data/brazil-cities.json', { signal: abortController.signal }).then((res) => res.json()),
-      // Valparaíso de Goiás is missing from the national dataset (IBGE polygon)
-      fetch('/data/region-extra-cities.json', { signal: abortController.signal })
-        .then((res) => res.json())
-        .catch(() => ({ features: [] })),
-    ])
-      .then(([citiesGeoJson, extraCities]) => {
-        citiesGeoJson.features = [...(citiesGeoJson.features || []), ...(extraCities.features || [])];
+    // 2. The cities and the DF regions that a screen can show (scripts/region-map-data.mjs)
+    fetch('/data/region-cities.json', { signal: abortController.signal })
+      .then((res) => res.json())
+      .then((citiesGeoJson) => {
         if (isDisposed || mapInstanceRef.current !== map) return;
 
         const citiesLayer = L.geoJSON(citiesGeoJson, {

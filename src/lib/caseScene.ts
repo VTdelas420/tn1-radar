@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { drawingPace } from '../utils/drawingPace';
 import { CASE, cellSpot, stageSpot, type Spot } from '../utils/caseSpots';
 import { createLogoLight } from './logoLight';
 
@@ -257,6 +258,8 @@ export function createCaseScene(stage: HTMLElement, discs: CaseDisc[], options: 
   let unit = 1;
   let size = 1;
   let sharper = 1;
+  /** Less than 1 on a graphics card that cannot keep up */
+  let sharp = 1;
   /** In rows: each case's place, on the screen and in the scene */
   let spots: Spot[] = [];
   const inScene = (w: number) => w / unit / AWAY;
@@ -268,7 +271,7 @@ export function createCaseScene(stage: HTMLElement, discs: CaseDisc[], options: 
     unit = (grid ? Math.max(width, height) : height) / 2;
     half = width / 2 / unit;
     tall = height / 2 / unit;
-    renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1) * sharper);
+    renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1) * sharper * sharp);
     renderer.setSize(width, stage.clientHeight, false);
     if (grid && alone === null) {
       const corner = stage.getBoundingClientRect();
@@ -420,15 +423,37 @@ export function createCaseScene(stage: HTMLElement, discs: CaseDisc[], options: 
   let bass = 0;
   let lit = true;
   let box = stage.getBoundingClientRect();
+  const pace = drawingPace();
+  let framed = before;
+  /** The arrival, with its light, is never saved on */
+  const settled = before + 2000;
+  /** Nothing moves but the slow drift: no hand, no turn, no music, no scrolling */
+  const calm = (now: number, scrolled: boolean) =>
+    now > settled && arrived && alone === null && !grab && !scrolled && bass < 0.01 && options.bass() < 0.01 &&
+    Math.abs(goal - position) + Math.abs(speed) < 0.002 &&
+    Math.abs(turnTo - turn) < 0.002 &&
+    Math.abs(aimX - tiltX) + Math.abs(aimY - tiltY) < 0.004;
   /** Several cases turning together move less than one alone */
   let sway = grid ? 0.6 : 1;
   const frame = (now: number) => {
     cancelAnimationFrame(request);
     request = requestAnimationFrame(frame);
+    const { top } = box;
+    box = stage.getBoundingClientRect();
+    const gap = now - framed;
+    framed = now;
+    if (!seen) return;
+    if (now > settled && alone === null) {
+      const next = pace(gap);
+      if (next !== undefined) {
+        sharp = next;
+        measure();
+      }
+    }
+    // Half the frames are enough for the drift, and leave the graphics card free
+    if (now - before < 30 && calm(now, box.top !== top)) return;
     const dt = Math.min((now - before) / 1000, 0.05);
     before = now;
-    box = stage.getBoundingClientRect();
-    if (!seen) return;
     if (alone !== null) sway += (1 - sway) * Math.min(1, dt * 7);
     if (!grab?.moved) {
       speed += ((goal - position) * 95 - speed * 16) * dt;

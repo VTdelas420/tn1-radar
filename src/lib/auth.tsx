@@ -58,11 +58,17 @@ export function authErrorMessage(err: unknown): string {
     'auth/popup-closed-by-user': 'A janela do Google foi fechada antes de terminar.',
     'auth/popup-blocked': 'O navegador bloqueou a janela do Google. Permita pop-ups e tente de novo.',
     'auth/too-many-requests': 'Muitas tentativas. Espere um pouco e tente de novo.',
+    'auth/unauthorized-domain': `Este endereço (${location.hostname}) não está liberado para o login. Entre por tn1-app.web.app.`,
+    'auth/web-storage-unsupported': 'O navegador está bloqueando cookies. Libere para este site e tente de novo.',
+    'auth/user-disabled': 'Esta conta foi desativada.',
     'auth/network-request-failed': 'Sem conexão. Verifique a internet.',
     'auth/configuration-not-found': 'O login ainda não foi ativado no Firebase.',
     'auth/operation-not-allowed': 'Esse método de login ainda não foi ativado no Firebase.',
   };
-  return map[code] ?? 'Não foi possível concluir. Tente de novo.';
+  if (map[code]) return map[code];
+  // Without the code, nobody can tell what went wrong on someone else's device
+  console.error('Falha no login:', err);
+  return `Não foi possível concluir. Tente de novo.${code ? ` (${code.replace('auth/', '')})` : ''}`;
 }
 
 export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {

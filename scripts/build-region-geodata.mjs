@@ -5,7 +5,7 @@
 //   node["place"~"^(suburb|neighbourhood|quarter)$"](-17.0,-48.95,-15.0,-47.15); out body;
 // valparaiso-ibge.json: IBGE malhas v3, municipality 5221858 (Valparaíso de Goiás).
 //
-// Writes public/data/region-neighborhoods.json and public/data/region-extra-cities.json.
+// Writes public/data/region-neighborhoods.json and map-source/region-extra-cities.json (then run scripts/region-map-data.mjs).
 // Data © OpenStreetMap contributors (ODbL) and IBGE.
 import { readFileSync, writeFileSync } from 'node:fs';
 
@@ -86,7 +86,7 @@ writeFileSync(
 const valp = JSON.parse(readFileSync(valpPath, 'utf8'));
 const valpFeature = valp.features ? valp.features[0] : valp;
 writeFileSync(
-  new URL('../public/data/region-extra-cities.json', import.meta.url),
+  new URL('../map-source/region-extra-cities.json', import.meta.url),
   JSON.stringify({
     type: 'FeatureCollection',
     attribution: 'IBGE — Malha Municipal',
