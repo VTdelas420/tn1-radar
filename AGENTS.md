@@ -8,10 +8,10 @@ A TN1 é um coletivo e **gravadora** do DF e Entorno que lança projetos em **m�
 
 1. **Scanner:** o código do CD abre os extras do projeto (informações, vídeos, o artista).
 2. **Lojinha:** comprar o CD sem depender de mensagem no Instagram.
-3. **Mapa:** a curadoria do coletivo sobre a cidade e a cena: artistas, lançamentos e eventos, nossos ou não.
+3. **Mapa:** a curadoria do coletivo sobre a cidade e a cena: artistas, lançamentos e eventos, nossos ou não. Quem tem um disco vê também o que aquele artista deixa pela cidade (decidido em 30/12, a programar).
 4. **Perfil:** os CDs que a pessoa tem, com os extras de cada um.
 
-Tudo no app é apoio à venda e ao disco; o mapa não é o principal. **2027 é só para os artistas do coletivo**; abrir para outros fica para o fim de 2027 ou 2028.
+O disco é a obra; o mapa é o principal do app, porque faz a pessoa voltar. **2027 é só para os artistas do coletivo**; abrir para outros fica para o fim de 2027 ou 2028.
 
 ## Como trabalhar com o usuário
 
@@ -25,7 +25,7 @@ Tudo no app é apoio à venda e ao disco; o mapa não é o principal. **2027 é 
 1. **O físico vem primeiro**, e o álbum é uma obra inteira, na ordem do artista.
 2. **Mais calma, não mais pressa:** sem feed infinito, autoplay infinito, notificação para prender ou pontos. Não é um jogo.
 3. **Sem disputa:** sem seguidores, curtidas ou contagem de plays à vista; nada ordenado por popularidade. Avaliações, notas e Top 5 foram retirados: não recriar.
-4. **Só o coletivo publica no mapa.** Vale na tela (`src/lib/team.ts`) e em `firestore.rules`. Não criar nada que deixe qualquer pessoa postar.
+4. **O que todos veem no mapa, só o coletivo publica.** Vale na tela (`src/lib/team.ts`) e em `firestore.rules`. A exceção, a programar: o artista com disco lançado deixa coisas pela conta dele, vistas só por quem tem um disco dele. Visitante não posta.
 5. **O código do CD abre o vídeo do artista e, se ele quiser, o player.** O vídeo é para todo CD; a música é opcional (só no app, no app e no Spotify, ou sem player). Sem o CD, o disco leva ao Spotify (`listenUrl`), se estiver lá. O player segue a ordem do artista e para no fim do disco. Vídeo e áudio não podem ficar abertos a todos (exceção na fase de teste, desde 29/12: tudo aberto; fechar antes de vender).
 6. **Só DF e Entorno** por enquanto.
 7. **Divulgação paga no mapa** ocupa o mesmo espaço das outras. Antes de programar a cobrança, decidir com o usuário como avisar que é paga (ver `tn1/decisoes.md`). A venda está decidida (R$ 25, só Pix e só pelo app: R$ 20 do artista e R$ 5 da TN1; o artista paga R$ 10 por CD, no mínimo 35; ver `tn1/decisoes.md`, 28/12). Também em aberto: um lançamento ativo por artista (hoje o código aplica).
@@ -100,7 +100,7 @@ Os componentes sem pasta indicada ficam em `src/components/`.
 
 ## Onde paramos (30/12/2026)
 
-- **Já programado:** Loja, compra com Pix, pedidos e estoque da equipe, página do disco, scanner, códigos de CD, Meus discos, conta (com privacidade, termos e apagar), página do artista, mapa com discos e eventos, denúncias.
+- **O que fazer agora: `tn1/para-o-code.md`** (o artista no mapa). **Já programado:** Loja, compra com Pix, pedidos e estoque da equipe, página do disco, scanner, códigos de CD, Meus discos, conta (com privacidade, termos e apagar), página do artista, mapa com discos e eventos, denúncias.
 - **Compra (30/12), pronta e testada, mas fechada:** o Pix cai na conta da TN1 e a equipe confere à mão; não há Pix direto ao artista. Para abrir: preencher `src/config/sales.ts` (com os pontos de retirada), enviar as músicas ao banco, pôr `OPEN_TEST` em `false` (`src/config/phase.ts`), criar `admins/{uid}` e pôr o estoque em Vendas. Site e regras publicados em 30/12, já com a venda em mãos pelo QR code.
 - **Ainda não existe:** aviso automático de Pix ou de pedido novo (a equipe olha Vendas), venda pelo correio. A página do artista aceita foto, texto e links, mas faltam os dados.
 - **Primeiro disco real:** *Braxília*, do Arbage (`src/data/tn1Discs.ts`). Já tem Spotify, YouTube Music e YouTube. Faltam texto, créditos, data exata, vídeos, bio, preço e quantidade de cópias: não inventar. Cópias do áudio em `material/` (fora do Git), sem uso no app.

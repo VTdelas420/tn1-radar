@@ -7,6 +7,21 @@ Registro das decisões tomadas, com o motivo. A mais recente fica em cima.
 - **A luz que bate nos CDs sai do logo da TN1, no canto de cima da tela.** Uma lâmpada só, com caimento natural, e bordas de acrílico com espessura. *Motivo:* ideia do usuário; a TN1 é a luz, e a caixinha continua sendo do artista.
 - **O logo fica parado, só aceso.** *Motivo:* testado mexendo com o celular, chamava atenção demais. Também recusados: o desenho do logo refletido na capa e os feixes riscados (artificiais).
 
+## 30/12/2026 (o disco é a chave, o mapa é onde ela abre)
+
+Ainda não programado. O passo a passo está em `para-o-code.md`.
+
+- **O disco é a obra; o mapa é o principal do app.** *Motivo:* o mapa faz as pessoas voltarem e descobrirem coisas novas. Substitui "o mapa não é o principal" (22/12).
+- **O mapa é um só para todos, sem abas, e cresce com os discos.** Todos veem os CDs da TN1, os pontos de retirada e o que o coletivo coloca. Quem tem um disco de um artista vê também tudo o que ele deixa.
+- **O artista deixa coisas no mapa pela conta dele, sem passar pela equipe.** Quem lançou algo pela TN1 é liberado. *Motivo:* é o contato permanente dele com quem comprou, e é o que faz valer a pena vender pelo app. Troca "só a equipe publica no mapa" nessa parte; a curadoria que todos veem continua com a equipe.
+- **É opcional.** O artista não é obrigado; é uma forma de divulgação.
+- **O ponto é do artista, e não de um disco:** mostra a foto de perfil dele, sem a capa, e não precisa ter ligação com o CD comprado.
+- **Quem não comprou não vê nem um sinal** de que o artista deixou algo.
+- **A frase do disco:** "Com este disco, você vê no mapa o que o Malcher deixa pela cidade." É o extra do CD, além das faixas, dos vídeos e da bio. Aparece só nos discos de artistas que já deixaram algo.
+- **O artista pode deixar uma faixa num lugar,** que abre quando a pessoa com o disco vai até lá.
+- **Os pontos de retirada aparecem no mapa,** para todos.
+- **O artista vê em que regiões vendeu mais,** para decidir onde fazer show.
+
 ## 30/12/2026 (o mapa é a nossa curadoria da cidade)
 
 - **Um evento no mapa não precisa ser nosso.** O mapa é a curadoria do coletivo sobre a cidade e a cena. Só a equipe publica.
