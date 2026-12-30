@@ -324,6 +324,25 @@ body { overflow-x: clip; }
   transition: opacity 400ms;
 }
 .tn1-stage.is-ready canvas { opacity: 1; }
+/* The light in the air between the logo and the cases (logoLight.ts); over the page, never touched */
+.tn1-light {
+  position: fixed;
+  inset: 0 auto auto 0;
+  width: 0;
+  height: 0;
+  z-index: 45;
+  pointer-events: none;
+  animation: tn1-light 900ms ease-out;
+}
+.tn1-light > div {
+  border-radius: 50%;
+}
+/* The logo, lit while there are cases under it */
+[data-logo-light] { filter: drop-shadow(0 0 0 transparent); transition: filter 900ms; }
+[data-logo-light].is-lit { filter: drop-shadow(0 0 9px rgb(205 220 255 / 0.5)); }
+/* The open menu is not lit */
+body:has(header [aria-expanded="true"]) .tn1-light { display: none; }
+@keyframes tn1-light { from { opacity: 0; } }
 /* The plain cover, until the 3D case is ready */
 .tn1-stage__cover {
   position: absolute;

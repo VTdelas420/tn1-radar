@@ -2,6 +2,11 @@
 
 Registro das decisões tomadas, com o motivo. A mais recente fica em cima.
 
+## 30/12/2026 (a luz sai do logo)
+
+- **A luz que bate nos CDs sai do logo da TN1, no canto de cima da tela.** Uma lâmpada só, com caimento natural, e bordas de acrílico com espessura. *Motivo:* ideia do usuário; a TN1 é a luz, e a caixinha continua sendo do artista.
+- **O logo fica parado, só aceso.** *Motivo:* testado mexendo com o celular, chamava atenção demais. Também recusados: o desenho do logo refletido na capa e os feixes riscados (artificiais).
+
 ## 30/12/2026 (o mapa é a nossa curadoria da cidade)
 
 - **Um evento no mapa não precisa ser nosso.** O mapa é a curadoria do coletivo sobre a cidade e a cena. Só a equipe publica.

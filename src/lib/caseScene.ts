@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { createLogoLight } from './logoLight';
 
 /**
  * "Meus discos" in 3D: the person's CDs in their acrylic cases, on black, with one soft light
@@ -72,24 +73,21 @@ function plate(w: number, h: number, depth: number, radius: number, bevel: numbe
 /** The lamps the plastic reflects; never seen directly */
 function lamps() {
   const room = new THREE.Scene();
-  const lamp = (w: number, h: number, x: number, y: number, z: number, light: number, lean = 0) => {
+  const lamp = (w: number, h: number, x: number, y: number, z: number, light: number) => {
     const m = new THREE.Mesh(
       new THREE.PlaneGeometry(w, h),
       new THREE.MeshBasicMaterial({ color: new THREE.Color(light, light, light), side: THREE.DoubleSide })
     );
     m.position.set(x, y, z);
     m.lookAt(0, 0, 0);
-    m.rotateZ(lean);
     room.add(m);
   };
   room.add(
     new THREE.Mesh(new THREE.SphereGeometry(20, 24, 16), new THREE.MeshBasicMaterial({ color: 0x0b0d14, side: THREE.BackSide }))
   );
-  lamp(9, 3, 0, 9, 3, 9);
-  lamp(1.6, 9, -10, 3, 3, 6);
-  lamp(1.2, 7, 10, 2, 1, 5);
-  lamp(1.6, 16, -4.6, 1, 10, 2.6, 0.45);
-  lamp(0.4, 16, -2.4, 1, 10.5, 2.2, 0.45);
+  lamp(9, 3, 0, 9, 3, 2.7);
+  lamp(1.6, 9, -10, 3, 3, 1.8);
+  lamp(1.2, 7, 10, 2, 1, 1.5);
   lamp(14, 4, 0, -8, 7, 0.4);
   return room;
 }
@@ -127,7 +125,7 @@ export function createCaseScene(stage: HTMLElement, discs: CaseDisc[], options: 
   const room = lamps();
   scene.environment = pmrem.fromScene(room, 0.015).texture;
   pmrem.dispose();
-  const sun = new THREE.DirectionalLight(0xffffff, 1.7);
+  const sun = new THREE.DirectionalLight(0xffffff, 0.55);
   sun.position.set(-1.5, 3, 4);
   scene.add(sun);
 
@@ -135,15 +133,17 @@ export function createCaseScene(stage: HTMLElement, discs: CaseDisc[], options: 
   const geometry = {
     tray: plate(1.41, 1.24, 0.05, 0.02, 0.006),
     glass: plate(CASE.w, CASE.h, 0.032, 0.02, 0.009),
+    // The lid reaches the tray: with a gap between them its edge would float on the black
+    lid: plate(CASE.w, CASE.h, 0.054, 0.02, 0.009),
     cover: new THREE.PlaneGeometry(1.205, 1.205),
     back: new THREE.PlaneGeometry(1.37, 1.19),
     well: new THREE.CircleGeometry(0.61, 64),
     hub: new THREE.CylinderGeometry(0.07, 0.075, 0.012, 32).rotateX(Math.PI / 2),
-    rib: new THREE.BoxGeometry(0.008, 1.2, 0.012),
+    rib: new THREE.BoxGeometry(0.011, 1.2, 0.012),
     halo: new THREE.PlaneGeometry(1, 1),
   };
   const material = {
-    tray: new THREE.MeshStandardMaterial({ color: 0x1b1d22, roughness: 0.4 }),
+    tray: new THREE.MeshStandardMaterial({ color: 0x1b1d22, roughness: 0.75 }),
     well: new THREE.MeshStandardMaterial({ color: 0x0d0e10, roughness: 0.3 }),
     // Clear plastic: a black surface added over the picture leaves only its reflections
     glass: new THREE.MeshStandardMaterial({
@@ -155,6 +155,7 @@ export function createCaseScene(stage: HTMLElement, discs: CaseDisc[], options: 
       depthWrite: false,
     }),
   };
+  const logoLight = createLogoLight(stage, scene, material.glass, CASE);
   const mesh = (g: THREE.BufferGeometry, m: THREE.Material, x = 0, y = 0, z = 0) => {
     const o = new THREE.Mesh(g, m);
     o.position.set(x, y, z);
@@ -163,10 +164,10 @@ export function createCaseScene(stage: HTMLElement, discs: CaseDisc[], options: 
   const lights = discs.map((d) => new THREE.Color(d.tint));
   const loader = new THREE.TextureLoader();
   const pictures = new Map<string, THREE.MeshStandardMaterial>();
-  const printed = (url: string, tint: string, roughness: number) => {
+  const printed = (url: string, tint: string) => {
     let paper = pictures.get(url);
     if (!paper) {
-      const made = (paper = new THREE.MeshStandardMaterial({ color: tint, roughness }));
+      const made = (paper = new THREE.MeshStandardMaterial({ color: tint, roughness: 0.92 }));
       pictures.set(url, made);
       const seenNow = () => url === discs[options.start]?.cover && options.onReady();
       loader.load(url, (picture) => {
@@ -193,11 +194,11 @@ export function createCaseScene(stage: HTMLElement, discs: CaseDisc[], options: 
       mesh(geometry.well, material.well, 0.07, 0, 0.0035),
       mesh(geometry.hub, material.tray, 0.07, 0, 0.009),
       ...Array.from({ length: 5 }, (_, n) => mesh(geometry.rib, material.tray, -0.675 + n * 0.022, 0, 0.004)),
-      mesh(geometry.cover, printed(cover, tint, 0.5), 0.09, 0, 0.024),
-      mesh(geometry.glass, material.glass, 0, 0, 0.038),
+      mesh(geometry.cover, printed(cover, tint), 0.09, 0, 0.024),
+      mesh(geometry.lid, material.glass, 0, 0, 0.027),
       mesh(geometry.glass, material.glass, 0, 0, -0.052)
     );
-    const behind = mesh(geometry.back, back ? printed(back, tint, 0.6) : material.tray, 0.01, 0, -0.049);
+    const behind = mesh(geometry.back, back ? printed(back, tint) : material.tray, 0.01, 0, -0.049);
     behind.rotation.y = Math.PI;
     o.add(behind);
     scene.add(o);
@@ -414,6 +415,7 @@ export function createCaseScene(stage: HTMLElement, discs: CaseDisc[], options: 
       o.rotation.set(camera.position.y * 0.55, -way * side * 1.05 - camera.position.x * 0.75 + (i === near ? turn : 0), 0);
       o.scale.setScalar(size);
     });
+    logoLight.update(camera.position.y * 0.55, -camera.position.x * 0.75);
     bass += (options.bass() - bass) * Math.min(1, dt * 14);
     haloMaterial.color.lerp(lights[near], still ? 1 : Math.min(1, dt * 5));
     haloMaterial.opacity = 0.1 + bass * bass * 0.5;
@@ -437,6 +439,7 @@ export function createCaseScene(stage: HTMLElement, discs: CaseDisc[], options: 
     dispose: () => {
       cancelAnimationFrame(request);
       listening.abort();
+      logoLight.dispose();
       resize.disconnect();
       view.disconnect();
       Object.values(geometry).forEach((g) => g.dispose());

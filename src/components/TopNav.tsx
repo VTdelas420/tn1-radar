@@ -89,7 +89,10 @@ export const TopNav: React.FC<TopNavProps> = ({
             aria-label="TN1, ir para a loja"
             className="min-h-[44px] px-1.5 flex items-center text-ink"
           >
-            <Tn1Logo className="h-3.5" />
+            {/* The light on the cases comes from here (logoLight.ts) */}
+            <span data-logo-light className="block">
+              <Tn1Logo className="h-3.5" />
+            </span>
           </button>
           {/* The other screens have their name as a title */}
           {overMap && <span aria-hidden="true" className="ml-1.5 pl-3 border-l border-line font-bold text-ink">Mapa</span>}
