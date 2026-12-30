@@ -9,7 +9,7 @@ import L from 'leaflet';
 import { DF_ADMINISTRATIVE_REGIONS, spreadOverlappingProjects } from '../utils/releaseValidation';
 import { isOnMap } from '../utils/activeReleases';
 import { searchMap, type SearchPlace, type SearchResult } from '../utils/mapSearch';
-import { GROUND_BOX, GROUND_PANE, pinGroundMarkup, pinMarkup } from '../utils/pin';
+import { pinMarkup } from '../utils/pin';
 import { createTacticalVectorLayer } from '../utils/tacticalVectorLayer';
 import {
   REGION_BOUNDS,
@@ -427,11 +427,6 @@ export const RegionalMapSearch: React.FC<RegionalMapSearchProps> = ({
 
     const labelsGroup = L.layerGroup().addTo(map);
     labelsLayerGroupRef.current = labelsGroup;
-
-    // What pins cast on the map sits under every pin and label
-    const groundPane = map.createPane(GROUND_PANE);
-    groundPane.style.zIndex = '450';
-    groundPane.style.pointerEvents = 'none';
 
     const markerGroup = L.layerGroup().addTo(map);
     markersLayerGroupRef.current = markerGroup;
@@ -955,18 +950,6 @@ export const RegionalMapSearch: React.FC<RegionalMapSearchProps> = ({
 
       marker.addTo(group);
 
-      // Light and shadow the pin casts on the map
-      L.marker([pos.lat, pos.lng], {
-        pane: GROUND_PANE,
-        interactive: false,
-        keyboard: false,
-        icon: L.divIcon({
-          html: pinGroundMarkup(proj.id, tileState, 30),
-          className: 'custom-substream-pin',
-          iconSize: [GROUND_BOX, GROUND_BOX],
-          iconAnchor: [GROUND_BOX / 2, GROUND_BOX / 2],
-        }),
-      }).addTo(group);
     });
 
     // Events: inverted-triangle pins, same size and motion for every event
@@ -1000,17 +983,6 @@ export const RegionalMapSearch: React.FC<RegionalMapSearchProps> = ({
         flyToEventPin(ev, 7.5);
       });
       marker.addTo(group);
-      L.marker([lat, lng], {
-        pane: GROUND_PANE,
-        interactive: false,
-        keyboard: false,
-        icon: L.divIcon({
-          html: pinGroundMarkup(ev.id, state, 30, 'event'),
-          className: 'custom-substream-pin',
-          iconSize: [GROUND_BOX, GROUND_BOX],
-          iconAnchor: [GROUND_BOX / 2, GROUND_BOX / 2],
-        }),
-      }).addTo(group);
     });
 
     // Music an artist left in a place: their face in a circle, for it is theirs, not the disc's
