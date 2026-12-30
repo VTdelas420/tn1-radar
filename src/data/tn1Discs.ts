@@ -7,6 +7,8 @@ import arrow from '../assets/discos/braxilia/seta.png';
 import braxiliaVideo from '../assets/discos/braxilia/video.mp4';
 import savitaCover from '../assets/discos/1999mxtp/capa.jpg';
 import savitaBack from '../assets/discos/1999mxtp/contracapa.jpg';
+import subterraneoCover from '../assets/discos/subterraneo/capa.jpg';
+import subterraneoBack from '../assets/discos/subterraneo/contracapa.jpg';
 import piramideCover from '../assets/discos/piramide/capa.jpg';
 import piramideBack from '../assets/discos/piramide/contracapa.webp';
 import { OPEN_TEST } from '../config/phase';
@@ -56,6 +58,15 @@ const SAVITA_1999_TRACKS: [title: string, durationSec: number][] = [
   ['Tá Paz Meu Véi', 123],
 ];
 
+/** Titles and order as printed on the back cover. */
+const SUBTERRANEO_TRACKS: [title: string, durationSec: number][] = [
+  ['Subconsciente', 50],
+  ['Subversivo', 109],
+  ['Subsolo', 185],
+  ['3711137', 154],
+  ['Sublime', 100],
+];
+
 const tracksOf = (folder: string, tracks: [title: string, durationSec: number][]) =>
   tracks.map(([title, durationSec], i) => ({
     id: `${folder}-${i + 1}`,
@@ -67,6 +78,33 @@ const tracksOf = (folder: string, tracks: [title: string, durationSec: number][]
   }));
 
 export const TN1_DISCS: MusicProject[] = [
+  {
+    // Still missing: links, credits, and whether its CDs already exist
+    id: 'tn1-subterraneo',
+    ...DISC_NAMES.subterraneo,
+    artistHandle: '',
+    releaseDate: '2026-11-15',
+    createdAt: Date.parse('2026-12-30T21:00:00Z'),
+    genre: '',
+    subgenre: '',
+    // Guará II; the map knows the region as "Guará"
+    city: 'Guará',
+    state: 'DF',
+    country: 'Brasil',
+    coordinates: { lat: -15.8374, lng: -47.9787 },
+    coverArt: subterraneoCover,
+    accentColor: '#8a5a24',
+    pricingModel: 'free',
+    priceBrl: PRICE_BRL,
+    catalogNumber: '',
+    description: '',
+    linerNotes: '',
+    tags: [],
+    tracks: tracksOf('subterraneo', SUBTERRANEO_TRACKS),
+    player: true,
+    cd: { status: 'have', copies: 0 },
+    artwork: { backCover: subterraneoBack },
+  },
   {
     // Still missing: links, and whether its CDs already exist
     id: 'tn1-1999mxtp',
@@ -164,4 +202,4 @@ export const TN1_DISCS: MusicProject[] = [
 ];
 
 /** Test phase only: these discs are in everyone's library without a code, so anyone can see how it works. */
-export const LIBRARY_SAMPLE_IDS = OPEN_TEST ? ['tn1-1999mxtp', 'tn1-braxilia', 'tn1-piramide'] : [];
+export const LIBRARY_SAMPLE_IDS = OPEN_TEST ? ['tn1-subterraneo', 'tn1-1999mxtp', 'tn1-braxilia', 'tn1-piramide'] : [];
