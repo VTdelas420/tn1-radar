@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { CalendarPlus, MapPin, Menu, HandCoins, Pencil, ReceiptText, ScanLine, Shield, Store, User, X } from 'lucide-react';
+import { CalendarPlus, MapPin, Menu, HandCoins, ReceiptText, ScanLine, Shield, Store, User, X } from 'lucide-react';
 import { useAuth } from '../lib/auth';
 import type { AppTab } from '../utils/routes';
 import { iconButton } from './PageBar';
@@ -27,7 +27,6 @@ interface TopNavProps {
   onOpenNewEvent: () => void;
   onOpenModeration: () => void;
   /** The signed-in artist's own page */
-  onOpenMyPage?: () => void;
 }
 
 /** One bar for the whole app: the menu, the name, the scanner and the person's profile (their discs and account). */
@@ -38,9 +37,8 @@ export const TopNav: React.FC<TopNavProps> = ({
   canSell,
   onOpenNewEvent,
   onOpenModeration,
-  onOpenMyPage,
 }) => {
-  const { enabled, user, profile, isAdmin, openProfileSetup } = useAuth();
+  const { isAdmin } = useAuth();
   const [open, setOpen] = useState(false);
   const menuButton = useRef<HTMLButtonElement>(null);
 
@@ -64,11 +62,6 @@ export const TopNav: React.FC<TopNavProps> = ({
         ]
       : []),
     ...(isAdmin ? [{ label: 'Denúncias', Icon: Shield, run: onOpenModeration }] : []),
-    ...(onOpenMyPage ? [{ label: 'Minha página', Icon: User, run: onOpenMyPage }] : []),
-    // Only the team fills in an artist page; the visitor's account is behind the person icon
-    ...(enabled && user && isTeam
-      ? [{ label: profile ? 'Editar perfil' : 'Criar perfil', Icon: Pencil, run: () => openProfileSetup(false) }]
-      : []),
   ];
   // The map fills the whole screen, so the bar floats over it
   const overMap = activeTab === 'map';

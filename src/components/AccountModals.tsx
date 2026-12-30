@@ -1,13 +1,11 @@
-import React, { useEffect, useState } from 'react';
+import React, { useState } from 'react';
 import { useEscape } from '../lib/useEscape';
-import { X, Mail, MapPin } from 'lucide-react';
+import { X, Mail } from 'lucide-react';
 import { isUsingEmulators } from '../lib/firebase';
 import { authErrorMessage, useAuth, type AuthReason } from '../lib/auth';
-import { ENTORNO_CITIES, REGION_LOCATIONS, REGION_NAME } from '../config/region';
 
 const REASON_TEXT: Record<AuthReason, string> = {
   buy: 'O pedido fica guardado na sua conta, para você acompanhar a entrega.',
-  event: 'Entre para divulgar um evento no mapa.',
   report: 'Entre para denunciar um conteúdo.',
   cd: 'O disco fica guardado na sua conta e aparece em qualquer celular em que você entrar.',
   generic: 'Seus discos ficam guardados na sua conta e aparecem em qualquer celular.',
@@ -184,166 +182,9 @@ const LoginModal: React.FC<{ reason: AuthReason }> = ({ reason }) => {
   );
 };
 
-/** The artist's public page. Visitors have no profile to fill in, only the account with their discs. */
-const ProfileSetupModal: React.FC<{ forceArtist: boolean }> = ({ forceArtist }) => {
-  const { user, profile, saveProfile, closeProfileSetup, signOut } = useAuth();
-  const [name, setName] = useState(profile?.name ?? user?.displayName ?? '');
-  const [handle, setHandle] = useState(profile?.handle ?? '');
-  const [place, setPlace] = useState(
-    profile?.city ? `${profile.city}|${profile.state}` : 'Brasília (Plano Piloto)|DF'
-  );
-  const [bio, setBio] = useState(profile?.bio ?? '');
-  const [links, setLinks] = useState(profile?.links ?? {});
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-
-  // Suggest a handle from the name the first time
-  useEffect(() => {
-    if (!profile && !handle && name) {
-      setHandle(
-        name
-          .normalize('NFD')
-          .replace(/[̀-ͯ]/g, '')
-          .toLowerCase()
-          .replace(/[^a-z0-9]+/g, '_')
-          .replace(/^_|_$/g, '')
-          .slice(0, 24)
-      );
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [name]);
-
-  const submit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    const cleanHandle = handle.replace(/^@+/, '').trim();
-    if (name.trim().length < 2) return setError('Escreva seu nome ou nome artístico.');
-    if (!/^[a-z0-9_.]{3,30}$/i.test(cleanHandle))
-      return setError('O @usuário pode ter de 3 a 30 letras, números, "_" ou ".".');
-    const [city, state] = place.split('|');
-    setBusy(true);
-    setError(null);
-    try {
-      await saveProfile({
-        name: name.trim().slice(0, 80),
-        handle: cleanHandle,
-        role: 'artist',
-        city,
-        state,
-        bio: bio.trim().slice(0, 600),
-        links: Object.fromEntries(
-          Object.entries(links).filter(([, v]) => typeof v === 'string' && v.trim())
-        ) as typeof links,
-      });
-    } catch (err) {
-      console.error(err);
-      setError('Não foi possível salvar o perfil. Tente de novo.');
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  const linkField = (key: keyof NonNullable<typeof links>, label: string, placeholder: string) => (
-    <input
-      type="url"
-      value={links[key] ?? ''}
-      onChange={(e) => setLinks({ ...links, [key]: e.target.value })}
-      placeholder={placeholder}
-      aria-label={label}
-      className={inputClass}
-    />
-  );
-
-  return (
-    <Shell
-      title={profile ? 'Editar perfil' : 'Crie seu perfil'}
-      subtitle={
-        forceArtist
-          ? `Para publicar, complete seu perfil de artista do ${REGION_NAME}.`
-          : 'É assim que você aparece no app.'
-      }
-      onClose={closeProfileSetup}
-    >
-      <form className="space-y-3.5" onSubmit={submit}>
-        <div>
-          <label className="text-xs font-medium text-ink block mb-1.5">
-            Nome artístico *
-          </label>
-          <input value={name} onChange={(e) => setName(e.target.value)} className={inputClass} required />
-        </div>
-        <div>
-          <label className="text-xs font-medium text-ink block mb-1.5">@usuário *</label>
-          <div className="relative">
-            <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-muted text-sm">@</span>
-            <input
-              value={handle}
-              onChange={(e) => setHandle(e.target.value.replace(/^@+/, ''))}
-              className={`${inputClass} pl-8`}
-              required
-            />
-          </div>
-        </div>
-
-            <div>
-              <label className="text-xs font-medium text-ink flex items-center gap-1.5 mb-1.5">
-                <MapPin className="w-3.5 h-3.5 text-athos-300" /> Sua RA ou cidade *
-              </label>
-              <select value={place} onChange={(e) => setPlace(e.target.value)} className={inputClass}>
-                <optgroup label="Distrito Federal">
-                  {REGION_LOCATIONS.filter((c) => c.uf === 'DF').map((c) => (
-                    <option key={c.n} value={`${c.n}|DF`}>
-                      {c.n}
-                    </option>
-                  ))}
-                </optgroup>
-                <optgroup label="Entorno (GO)">
-                  {ENTORNO_CITIES.map((c) => (
-                    <option key={c.n} value={`${c.n}|GO`}>
-                      {c.n}
-                    </option>
-                  ))}
-                </optgroup>
-              </select>
-            </div>
-            <div>
-              <label className="text-xs font-medium text-ink block mb-1.5">Bio</label>
-              <textarea
-                rows={3}
-                value={bio}
-                onChange={(e) => setBio(e.target.value)}
-                placeholder="Conte em poucas linhas quem você é e que som faz."
-                className={`${inputClass} py-2.5`}
-              />
-            </div>
-            <div className="space-y-2">
-              <label className="text-xs font-medium text-ink block">Links (opcional)</label>
-              {linkField('instagram', 'Instagram', 'https://instagram.com/…')}
-              {linkField('soundcloud', 'SoundCloud', 'https://soundcloud.com/…')}
-              {linkField('youtube', 'YouTube', 'https://youtube.com/…')}
-              {linkField('spotify', 'Spotify', 'https://open.spotify.com/…')}
-            </div>
-
-        {error && <p className="text-xs text-red-400">{error}</p>}
-        <button
-          type="submit"
-          disabled={busy}
-          className="w-full min-h-[44px] rounded-2xl bg-action hover:bg-action-hover text-white font-bold text-sm disabled:opacity-60"
-        >
-          {busy ? 'Salvando…' : 'Salvar perfil'}
-        </button>
-        {!profile && (
-          <button type="button" onClick={() => signOut()} className="w-full text-xs text-muted hover:text-ink">
-            Sair desta conta
-          </button>
-        )}
-      </form>
-    </Shell>
-  );
-};
-
-/** Renders whichever account window is open. Mount once, near the root. */
+/** The login window, when open. Mount once, near the root. */
 export const AccountModals: React.FC = () => {
-  const { authModal, profileModal, user } = useAuth();
-  if (profileModal && user) return <ProfileSetupModal forceArtist={profileModal.forceArtist} />;
+  const { authModal, user } = useAuth();
   if (authModal && !user) return <LoginModal reason={authModal} />;
   return null;
 };

@@ -1,5 +1,5 @@
 /**
- * A music event happening in the city (a rap battle, a baile, a show, a sarau).
+ * An event in the city that the collective recommends, its own or not: only what, when, where and a link.
  * Shown on the map as an inverted triangle; releases are spheres.
  */
 export type EventRecurrence = 'none' | 'weekly' | 'biweekly';
@@ -7,11 +7,6 @@ export type EventRecurrence = 'none' | 'weekly' | 'biweekly';
 export interface CityEvent {
   id: string;
   title: string;
-  /** Style, e.g. "Rap", "Baile Funk", "Batalha de MCs" */
-  genre: string;
-  description: string;
-  /** Who is on stage (free text) */
-  lineup?: string;
   /**
    * Start and end of the (first) edition, in milliseconds since 1970.
    * For a repeating event the next editions follow every 7 or 14 days.
@@ -28,13 +23,8 @@ export interface CityEvent {
   city: string; // RA or Entorno city
   state: string; // 'DF' | 'GO'
   coordinates: { lat: number; lng: number };
-  entry: 'free' | 'paid';
-  /** Shown as written, e.g. "R$ 20 na porta" */
-  priceText?: string;
-  ticketUrl?: string;
-  flyerUrl?: string;
-  organizerName: string;
-  ownerUid?: string;
+  /** The event's own page, Instagram post or tickets */
+  link?: string;
   createdAt?: number;
 }
 
@@ -168,16 +158,6 @@ export function upcomingOccurrences(ev: CityEvent, count = 4, now = Date.now()):
 /** One edition as a departure: { day: "Hoje" | "Sexta, 22 de novembro", hours: "20h às 2h" } */
 export function departureText(occ: { startsAt: number; endsAt: number }, now = Date.now()) {
   return { day: dayText(occ.startsAt, now), hours: `${hourText(occ.startsAt)} às ${hourText(occ.endsAt)}` };
-}
-
-/** The line-up written as free text ("MC Fulano, DJ Ciclano e Banda X") split into names */
-export function lineupNames(lineup?: string): string[] {
-  if (!lineup) return [];
-  return lineup
-    .split(/\s*(?:,|;|\/|·|\n|\s+e\s+)\s*/)
-    .map((n) => n.trim())
-    .filter(Boolean)
-    .slice(0, 12);
 }
 
 /** "Próxima: amanhã" for repeating events, empty otherwise */

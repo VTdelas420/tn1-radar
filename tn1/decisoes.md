@@ -2,6 +2,13 @@
 
 Registro das decisões tomadas, com o motivo. A mais recente fica em cima.
 
+## 30/12/2026 (o mapa é a nossa curadoria da cidade)
+
+- **Um evento no mapa não precisa ser nosso.** O mapa é a curadoria do coletivo sobre a cidade e a cena. Só a equipe publica.
+- **O evento mostra só nome, data, hora, lugar e link.** *Motivo (palavra do usuário):* não precisa aparecer nome de usuário nem nada. Saíram organizador, estilo, preço, flyer, atrações e descrição; o link leva ao resto.
+- **"Criar perfil" saiu.** Só servia para assinar eventos. Qualquer pessoa da equipe edita e apaga qualquer evento, no próprio cartão.
+- **A página do artista (foto, texto e links) é montada pela equipe,** com o que ele manda na ficha. *Motivo:* o artista não preenche nada e as páginas ficam no mesmo padrão.
+
 ## 30/12/2026 (o artista vende em mãos, pelo QR code)
 
 - **O artista também vende o próprio CD, em mãos, pelo app.** Só artistas com disco lançado veem "Vender em mãos". *Motivo (palavra do usuário):* deixar a venda só com a TN1 tira do artista a experiência de fazer o corre dele.

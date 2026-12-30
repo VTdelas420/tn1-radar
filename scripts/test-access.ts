@@ -1,5 +1,5 @@
 /**
- * Checks who reaches what in the database (songs, profiles, events, reports, the team's data)
+ * Checks who reaches what in the database (songs, accounts, events, reports, the team's data)
  * against the emulators and the real security rules (start them first with `npm run emulators`).
  */
 import { addDoc, collection, deleteDoc, doc, getDoc, getDocs, setDoc, updateDoc } from 'firebase/firestore';
@@ -7,8 +7,8 @@ import { cloudCreatePressing, cloudRedeem } from '../src/lib/cdCloud';
 import { cloudListSongs, cloudReadSong, cloudSaveSong } from '../src/lib/songsCloud';
 import { account, check, client, finish, makeAdmin, refused, run } from './emulator-clients';
 
-const [team, ana, bia] = await Promise.all(['equipe', 'ana', 'bia'].map(account));
-await makeAdmin(team.uid);
+const [team, mate, ana, bia] = await Promise.all(['equipe', 'colega', 'ana', 'bia'].map(account));
+await Promise.all([team, mate].map((a) => makeAdmin(a.uid)));
 const out = client('fora');
 const disc = { id: `disco-${run}`, title: 'Teste', artistName: 'Artista' };
 
@@ -25,29 +25,32 @@ check('quem não tem o CD não ouve', await refused(cloudReadSong(bia.db, disc.i
 check('quem não tem o CD nem vê a lista', await refused(cloudListSongs(bia.db, disc.id)));
 check('sem conta não ouve', await refused(cloudReadSong(out.db, disc.id, 1, song)));
 
-// Profiles
-const profile = { uid: ana.uid, name: 'Ana', handle: 'ana', role: 'artist', city: 'Gama', state: 'DF', bio: '', links: {}, createdAt: 1 };
-const teamProfile = { ...profile, uid: team.uid, name: 'Equipe', handle: 'equipe' };
-check('visitante não cria página de artista', await refused(setDoc(doc(ana.db, 'users', ana.uid), profile)));
-await setDoc(doc(team.db, 'users', team.uid), teamProfile);
-check('a equipe cria a página dela', (await getDoc(doc(out.db, 'users', team.uid))).data()?.name === 'Equipe');
-check('chave Pix não entra mais no perfil', await refused(setDoc(doc(team.db, 'users', team.uid), { ...teamProfile, pixKey: 'x' })));
+// Accounts have no public page
+const page = { uid: ana.uid, name: 'Ana' };
+check('visitante não cria página', await refused(setDoc(doc(ana.db, 'users', ana.uid), page)));
+check('nem a equipe', await refused(setDoc(doc(team.db, 'users', team.uid), { ...page, uid: team.uid })));
+check('ninguém vê a conta de outra pessoa', await refused(getDoc(doc(bia.db, 'users', ana.uid))));
 check('ninguém lista as contas', await refused(getDocs(collection(out.db, 'users'))));
 
-// Events, with the flyer inside
+// Events: the collective's guide, with nobody's name
 const hour = 3_600_000;
 const event = {
-  id: `evt-${run}`, title: 'Show', venueName: 'Praça', description: '', entry: 'free', startsAt: Date.now() + hour, endsAt: Date.now() + 2 * hour,
-  state: 'DF', city: 'Gama', coordinates: { lat: -16, lng: -48 }, organizerName: 'TN1',
+  id: `evt-${run}`, title: 'Show', venueName: 'Praça', startsAt: Date.now() + hour, endsAt: Date.now() + 2 * hour,
+  state: 'DF', city: 'Gama', coordinates: { lat: -16, lng: -48 }, link: 'https://example.com/show',
 };
-const events = (who: { db: typeof ana.db; uid: string }, more = {}) =>
-  setDoc(doc(who.db, 'events', event.id), { ...event, ownerUid: who.uid, ...more });
+const events = (who: { db: typeof ana.db }, more = {}) => setDoc(doc(who.db, 'events', event.id), { ...event, ...more });
 check('visitante não publica evento', await refused(events(ana)));
-check('flyer que não é imagem é recusado', await refused(events(team, { flyerUrl: 'data:text/html;base64,AAAA' })));
-await events(team, { flyerUrl: `data:image/jpeg;base64,${'A'.repeat(300_000)}` });
-check('a equipe publica evento com flyer', (await getDoc(doc(out.db, 'events', event.id))).exists());
+check('link que não é da internet é recusado', await refused(events(team, { link: 'javascript:alert(1)' })));
+check('evento não guarda quem publicou', await refused(events(team, { ownerUid: team.uid })));
+await events(team);
+check('a equipe publica evento', (await getDoc(doc(out.db, 'events', event.id))).exists());
 check('visitante não esconde evento', await refused(updateDoc(doc(ana.db, 'events', event.id), { hidden: true })));
 check('visitante não apaga evento', await refused(deleteDoc(doc(ana.db, 'events', event.id))));
+
+await events(mate, { title: 'Show novo' });
+check('outra pessoa da equipe edita o evento', (await getDoc(doc(out.db, 'events', event.id))).data()?.title === 'Show novo');
+await updateDoc(doc(mate.db, 'events', event.id), { hidden: true, hiddenAt: 1 });
+check('editar não traz de volta um evento escondido', await refused(events(team)));
 
 // Reports
 const report = { targetType: 'event', targetId: event.id, targetTitle: 'Show', reason: 'teste', reporterUid: ana.uid, createdAt: 1 };

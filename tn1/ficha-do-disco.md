@@ -32,7 +32,12 @@ O que mandar para o Claude publicar um CD no app. Copie, preencha e mande junto 
 - [ ] **Texto do projeto:** 3 a 8 linhas, com as palavras do artista
 - [ ] **Créditos:** quem fez o quê (produção, mixagem, masterização, capa, fotos, participações)
 - [ ] **Links:** Spotify, YouTube, Bandcamp e outros
+
+## 5. Página do artista (uma vez só, vale para todos os discos)
+
+- [ ] **Foto:** quadrada, JPG, 800 × 800 ou maior, com o rosto no centro (ela aparece em um círculo)
 - [ ] **Sobre o artista:** 2 a 4 linhas
+- [ ] **Links do artista:** Instagram, Spotify, YouTube e outros
 
 ## Depois de mandar
 
@@ -52,4 +57,4 @@ O que mandar para o Claude publicar um CD no app. Copie, preencha e mande junto 
 | Texto do projeto | falta | falta |
 | Créditos | faltam | faltam |
 | Links | tem | faltam |
-| Sobre o artista | falta | falta |
+| Foto, texto e links do artista | faltam | faltam |

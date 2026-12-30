@@ -17,7 +17,6 @@ export interface MusicProject {
   slug: string;
   artistName: string;
   artistHandle: string;
-  artistBio: string;
   releaseDate: string;
   genre: string;
   subgenre: string;

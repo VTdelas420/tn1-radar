@@ -94,7 +94,7 @@ export function searchMap(
     release: p,
   }));
 
-  const events = best(data.events, (e) => [e.title, e.genre, e.venueName, e.organizerName, e.lineup ?? ''], q, limitPerGroup).map<SearchResult>((e) => ({
+  const events = best(data.events, (e) => [e.title, e.venueName], q, limitPerGroup).map<SearchResult>((e) => ({
     kind: 'event',
     id: `event:${e.id}`,
     label: e.title,

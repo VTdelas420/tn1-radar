@@ -1057,7 +1057,7 @@ export const RegionalMapSearch: React.FC<RegionalMapSearchProps> = ({
       }
     : activePinEvent
       ? {
-          image: activePinEvent.flyerUrl,
+          image: undefined,
           title: activePinEvent.title,
           line: isEventHappening(activePinEvent) ? 'Acontecendo agora' : eventSchedule(activePinEvent),
           place: `${activePinEvent.venueName}, ${activePinEvent.city}`,

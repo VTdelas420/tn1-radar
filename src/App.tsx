@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { isFirebaseEnabled, isUsingEmulators } from './lib/firebase';
-import { deleteEvent, loadEvents, publishEvent, updateEvent } from './lib/persistence';
-import { ArtistPageView, type ArtistRef } from './components/ArtistPageView';
+import { deleteEvent, loadEvents, saveEvent } from './lib/persistence';
+import { ArtistPageView } from './components/ArtistPageView';
 import { useAuth } from './lib/auth';
 import { AccountModals } from './components/AccountModals';
 import { ModerationPanel } from './components/ModerationPanel';
@@ -54,16 +54,7 @@ export default function App() {
   const openEvent = (ev: CityEvent) => go({ ...route, event: ev.id });
   const selectedProject = (route.disc && findDisc(route.disc, projects)) || null;
   const selectedEvent = (route.event && events.find((e) => e.id === route.event)) || null;
-  /** The artist (or organiser) of the address, with the account that may be theirs */
-  const artistOf = (key: string): ArtistRef | null => {
-    const { profile } = account;
-    if (profile && artistKey(profile.name) === key) return { uid: profile.uid, name: profile.name };
-    const event = events.find((e) => artistKey(e.organizerName) === key);
-    const disc = projects.find((p) => artistKey(p.artistName) === key);
-    if (!event && !disc) return null;
-    return { uid: event?.ownerUid, name: disc?.artistName ?? event!.organizerName };
-  };
-  const selectedArtist = route.artist ? artistOf(route.artist) : null;
+  const selectedArtist = route.artist && projects.find((p) => artistKey(p.artistName) === route.artist)?.artistName;
   const buyingProject = (route.buy && findDisc(route.buy, projects)) || null;
   const openCheckout = (p: MusicProject) => go({ tab: route.tab, buy: discSlug(p, projects) });
   const openDisc = (p: MusicProject) => go({ tab: route.tab, disc: discSlug(p, projects) });
@@ -80,7 +71,7 @@ export default function App() {
     }
   };
   const [focusedEventId, setFocusedEventId] = useState<string | null>(null);
-  const openNewEvent = () => account.requireAccount('event', () => setIsNewEventOpen(true), { artist: true });
+  const openNewEvent = () => setIsNewEventOpen(true);
 
   useEffect(() => {
     let cancelled = false;
@@ -146,7 +137,6 @@ export default function App() {
     return () => clearTimeout(t);
   }, [syncStatus]);
 
-  const accountUid = account.profile?.uid ?? null;
   const openScanner = (code?: string) => {
     setInitialCdCode(code);
     go({ tab: 'cd' });
@@ -180,11 +170,6 @@ export default function App() {
         canSell={canSell}
         onOpenNewEvent={openNewEvent}
         onOpenModeration={() => setIsModerationOpen(true)}
-        onOpenMyPage={
-          account.profile?.role === 'artist'
-            ? () => openArtist(account.profile!.name)
-            : undefined
-        }
       />
       )}
 
@@ -216,18 +201,11 @@ export default function App() {
           />
         ) : selectedArtist ? (
           <ArtistPageView
-            artist={selectedArtist}
+            name={selectedArtist}
             path={routePath({ tab: activeTab, artist: route.artist })}
             projects={projects}
-            events={events}
-            viewerUid={accountUid}
             onBack={() => back({ tab: activeTab })}
             onSelectProject={openDisc}
-            onOpenEvent={openEvent}
-            onEditEvent={(ev) => setEditingEvent(ev)}
-            onDeleteEvent={removeEvent}
-            isTeam={isTeam}
-            onEditProfile={account.enabled ? () => account.openProfileSetup(false) : undefined}
           />
         ) : activeTab === 'map' ? (
           /* The collective's guide to the local scene */
@@ -348,26 +326,33 @@ export default function App() {
         <EventDetailModal
           event={selectedEvent}
           onClose={() => back({ ...route, event: undefined })}
-          onOpenOrganizer={() => openArtist(selectedEvent.organizerName)}
+          onEdit={isTeam ? () => setEditingEvent(selectedEvent) : undefined}
+          onDelete={
+            isTeam
+              ? () => {
+                  back({ ...route, event: undefined });
+                  removeEvent(selectedEvent);
+                }
+              : undefined
+          }
         />
       )}
 
       {isTeam && (isNewEventOpen || editingEvent) && (
         <NewEventModal
-          organizer={account.profile}
           initial={editingEvent}
           onClose={() => {
             setIsNewEventOpen(false);
             setEditingEvent(null);
           }}
-          onSaveEvent={(ev, flyer) => {
+          onSaveEvent={(ev) => {
             if (editingEvent) {
               // Edit: replace in place and save, staying on the current page
               setEditingEvent(null);
-              setEvents((prev) => prev.map((e) => (e.id === ev.id ? { ...ev, ownerUid: e.ownerUid } : e)));
+              setEvents((prev) => prev.map((e) => (e.id === ev.id ? ev : e)));
               if (isFirebaseEnabled) {
                 setSyncStatus({ kind: 'saving', message: 'Salvando o evento…' });
-                updateEvent(ev, flyer)
+                saveEvent(ev)
                   .then((stored) => {
                     setEvents((prev) => prev.map((e) => (e.id === stored.id ? stored : e)));
                     setSyncStatus({ kind: 'saved', message: 'Evento atualizado.' });
@@ -380,12 +365,12 @@ export default function App() {
               return;
             }
             setIsNewEventOpen(false);
-            setEvents((prev) => [{ ...ev, ownerUid: account.profile?.uid }, ...prev]);
+            setEvents((prev) => [ev, ...prev]);
             go({ tab: 'map' });
             setFocusedEventId(ev.id);
             if (isFirebaseEnabled) {
-              setSyncStatus({ kind: 'saving', message: flyer ? 'Enviando o flyer e o evento…' : 'Salvando o evento…' });
-              publishEvent(ev, flyer)
+              setSyncStatus({ kind: 'saving', message: 'Salvando o evento…' });
+              saveEvent(ev)
                 .then((stored) => {
                   setEvents((prev) => prev.map((e) => (e.id === stored.id ? stored : e)));
                   setSyncStatus({

@@ -11,7 +11,7 @@ Fundo preto, logo da TN1, capas grandes e poucos botões, no espírito do [untit
 - **Página do disco:** capa que vira, "Ouvir no Spotify" (só quando há link), "Já tenho este CD" e um texto curto. O que está vazio não aparece.
 - **Escanear CD:** câmera, foto ou código digitado. Avisa quando o código não existe, já foi usado, ou quando a pessoa já tem o disco (o código não é gasto).
 - **Meus discos:** os CDs da pessoa em caixinhas de acrílico em 3D. Puxar para o lado passa os discos, tocar vira a caixinha, e embaixo ficam o player, as faixas, o vídeo do artista, o número da cópia e os links. Com o banco ligado, os discos ficam na conta e aparecem em qualquer celular; no modo demonstração, só neste navegador.
-- **Página do artista:** nome, bio, links, discos e próximos eventos.
+- **Página do artista:** foto, texto, links e discos, montada pela equipe (`src/data/artists.ts`).
 - **Mapa:** ocupa a tela toda. Tem busca, aproximar, afastar e os pinos. Esfera = disco, triângulo invertido = evento. Tocar no pino abre um cartão; tocar no cartão abre a página. Limitado ao DF e Entorno.
 
 - **Vender em mãos** (só artistas com disco): escanear o CD, mostrar o Pix e entregar. O código da cópia só abre depois disso.
@@ -23,7 +23,7 @@ Sem banco, abrir o app uma vez com `?equipe=1` no fim do endereço (`?equipe=0` 
 
 - **Vendas**, no menu: conferir o Pix, marcar a entrega, repassar ao artista e pôr o estoque.
 - **Quem vende em mãos**, em Vendas: liberar o e-mail do Google de cada artista. **Cópias com o artista**, nos códigos do disco: marcar as que foram entregues a ele.
-- **Novo evento**, no menu. O formulário não inventa nenhum texto.
+- **Novo evento**, no menu: nome, data, hora, lugar e link, sem dizer quem publicou. Editar e Apagar ficam no cartão do evento.
 - **Códigos dos CDs**, no fim de Meus discos: gerar uma tiragem, imprimir com QR code, baixar a lista para a gráfica, testar o resgate e liberar um código de novo.
 - **Denúncias**, no menu, só com o banco ligado.
 

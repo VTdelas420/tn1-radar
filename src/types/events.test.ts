@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { currentOccurrence, eventWhen, isEventHappening, isEventVisible, lineupNames, recurrenceText, upcomingOccurrences, type CityEvent } from './events';
+import { currentOccurrence, eventWhen, isEventHappening, isEventVisible, recurrenceText, upcomingOccurrences, type CityEvent } from './events';
 
 const HOUR = 3_600_000;
 const DAY = 24 * HOUR;
@@ -10,16 +10,12 @@ const FRIDAY_20H = Date.UTC(2025, 10, 7, 23, 0, 0);
 const base = (extra: Partial<CityEvent> = {}): CityEvent => ({
   id: 'e1',
   title: 'Batalha',
-  genre: 'Batalha de MCs',
-  description: '',
   startsAt: FRIDAY_20H,
   endsAt: FRIDAY_20H + 4 * HOUR,
   venueName: 'Praça',
   city: 'Ceilândia',
   state: 'DF',
   coordinates: { lat: -15.82, lng: -48.11 },
-  entry: 'free',
-  organizerName: 'Coletivo',
   ...extra,
 });
 
@@ -77,10 +73,4 @@ test('upcomingOccurrences stops at repeatUntil and gives one edition for a one-o
   assert.equal(upcomingOccurrences(weekly, 4, FRIDAY_20H - DAY).length, 2);
   assert.equal(upcomingOccurrences(base(), 4, FRIDAY_20H - DAY).length, 1);
   assert.equal(upcomingOccurrences(base(), 4, FRIDAY_20H + 5 * HOUR).length, 0);
-});
-
-test('lineupNames splits the written line-up into names', () => {
-  assert.deepEqual(lineupNames('MC Fulano, DJ Ciclano e Banda X'), ['MC Fulano', 'DJ Ciclano', 'Banda X']);
-  assert.deepEqual(lineupNames('MCs inscritos na hora'), ['MCs inscritos na hora']);
-  assert.deepEqual(lineupNames(undefined), []);
 });

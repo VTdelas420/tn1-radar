@@ -31,20 +31,16 @@ service cloud.firestore {
     function webLinkOrAbsent(d, field) {
       return !(field in d) || (d[field] is string && d[field].size() <= 500 && d[field].matches('^https?://.+'));
     }
-    // The flyer goes inside the event, as a light picture (src/lib/flyerImage.ts)
-    function validFlyer(flyer) {
-      return flyer is string && flyer.size() <= 400000 && flyer[0:23] == 'data:image/jpeg;base64,';
-    }
     function validEvent(d) {
-      return d.title is string
+      // no field for who posted it or who organises: the map is the collective's guide
+      return d.keys().hasOnly(['id', 'title', 'startsAt', 'endsAt', 'recurrence', 'repeatUntil', 'venueName', 'address',
+          'city', 'state', 'coordinates', 'link', 'createdAt', 'hidden', 'hiddenAt'])
+        && d.title is string
         && d.title.size() > 0
         && d.title.size() <= 120
         && d.venueName is string
         && d.venueName.size() > 0
         && d.venueName.size() <= 120
-        && d.description is string
-        && d.description.size() <= 2000
-        && d.entry in ['free', 'paid']
         && d.startsAt is number
         && d.endsAt is number
         && d.endsAt > d.startsAt
@@ -54,42 +50,12 @@ service cloud.firestore {
         // repeating events: every week or every two weeks, optionally until a date
         && (!('recurrence' in d) || d.recurrence in ['none', 'weekly', 'biweekly'])
         && (!('repeatUntil' in d) || (d.repeatUntil is number && d.repeatUntil >= d.startsAt))
-        && webLinkOrAbsent(d, 'ticketUrl')
-        && (webLinkOrAbsent(d, 'flyerUrl') || validFlyer(d.flyerUrl))
+        && webLinkOrAbsent(d, 'link')
         && inRegion(d);
     }
-    // The owner (still on the team) edits their own item: same owner, still valid, cannot un-hide it
-    function ownerEdit() {
-      return isAdmin() && resource.data.ownerUid == request.auth.uid
-        && request.resource.data.ownerUid == resource.data.ownerUid
-        && request.resource.data.get('hidden', false) == resource.data.get('hidden', false);
-    }
-
-    // ---- public profiles: users/{uid} ----
-    // Only the team fills one in (who organises an event); a visitor's account has no page.
+    // users/{uid} keeps nothing itself, only the discs below. Deleting clears a page from an older version.
     match /users/{uid} {
-      allow get: if true;
-      allow list: if isAdmin();
-      allow create, update: if isAdmin() && request.auth.uid == uid
-        && request.resource.data.keys().hasOnly(
-          ['uid', 'name', 'handle', 'role', 'city', 'state', 'bio', 'links', 'createdAt'])
-        && request.resource.data.uid == uid
-        && request.resource.data.role == 'artist'
-        && request.resource.data.name is string
-        && request.resource.data.name.size() >= 2
-        && request.resource.data.name.size() <= 80
-        && request.resource.data.handle is string
-        && request.resource.data.handle.matches('^[a-z0-9_.]{3,30}$')
-        && request.resource.data.city is string
-        && request.resource.data.city.size() <= 80
-        && request.resource.data.state in ['DF', 'GO']
-        && request.resource.data.get('bio', '') is string
-        && request.resource.data.get('bio', '').size() <= 600
-        && request.resource.data.get('links', {}) is map
-        && request.resource.data.get('links', {}).keys().hasOnly(
-          ['instagram', 'soundcloud', 'bandcamp', 'youtube', 'spotify'])
-        && request.resource.data.createdAt is number;
-      allow delete: if signedIn() && request.auth.uid == uid;
+      allow get, delete: if signedIn() && request.auth.uid == uid;
     }
 
     // ---- the CDs of an account: only its owner sees them ----
@@ -320,15 +286,17 @@ service cloud.firestore {
     match /events/{eventId} {
       allow read: if true;
       allow create: if isAdmin()
-        && request.resource.data.ownerUid == request.auth.uid
         && !('hidden' in request.resource.data)
         // a one-off event cannot be in the past; a repeating one has more editions ahead
         && (request.resource.data.endsAt > request.time.toMillis()
           || request.resource.data.get('recurrence', 'none') in ['weekly', 'biweekly'])
         && validEvent(request.resource.data);
-      allow update: if (ownerEdit() && validEvent(request.resource.data))
-        || (isAdmin() && onlyHiding());
-      allow delete: if signedIn() && resource.data.ownerUid == request.auth.uid;
+      // anyone on the team edits it, without bringing a hidden one back
+      allow update: if isAdmin()
+        && (onlyHiding()
+          || (validEvent(request.resource.data)
+            && request.resource.data.get('hidden', false) == resource.data.get('hidden', false)));
+      allow delete: if isAdmin();
     }
 
     // ---- reports: anyone signed in can file one; only admins read/close them ----

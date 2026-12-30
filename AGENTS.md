@@ -8,7 +8,7 @@ A TN1 é um coletivo e **gravadora** do DF e Entorno que lança projetos em **m�
 
 1. **Scanner:** o código do CD abre os extras do projeto (informações, vídeos, o artista).
 2. **Lojinha:** comprar o CD sem depender de mensagem no Instagram.
-3. **Mapa:** o jornal do coletivo, com artistas, lançamentos, eventos e projetos físicos escolhidos por ele.
+3. **Mapa:** a curadoria do coletivo sobre a cidade e a cena: artistas, lançamentos e eventos, nossos ou não.
 4. **Perfil:** os CDs que a pessoa tem, com os extras de cada um.
 
 Tudo no app é apoio à venda e ao disco; o mapa não é o principal. **2027 é só para os artistas do coletivo**; abrir para outros fica para o fim de 2027 ou 2028.
@@ -70,10 +70,10 @@ React 19, TypeScript, Vite, Tailwind 4, Leaflet + MapLibre, Firebase. Não há s
 | Mapa, pinos, busca | `src/components/RegionalMapSearch.tsx` (mais de 1.100 linhas: buscar o trecho, não ler inteiro), `src/utils/pin.ts`, `mapSearch.ts`, `tacticalVectorLayer.ts` |
 | Região permitida | `src/config/region.ts` e `inRegion` em `firestore.rules` (mudar os dois juntos) |
 | Publicar disco | Sem tela: o usuário manda a ficha (`tn1/ficha-do-disco.md`) e o disco entra em `tn1Discs.ts` e `discNames.ts` |
-| Página do lançamento e do artista | `ProjectDetailView.tsx`, `ArtistPageView.tsx`; o disco usa a mesma caixinha e o mesmo `BuyDisc.tsx` da Loja; `DiscCover.tsx` é a capa simples, para aparelho sem 3D |
+| Página do lançamento e do artista | `ProjectDetailView.tsx`, `ArtistPageView.tsx` (foto, texto e links em `src/data/artists.ts`); o disco usa a mesma caixinha e o mesmo `BuyDisc.tsx` da Loja; `DiscCover.tsx` é a capa simples, para aparelho sem 3D |
 | Um ativo por artista no mapa (pelo nome do artista) | `src/utils/activeReleases.ts` |
 | Nome e foto do link de um disco no WhatsApp | `src/data/discNames.ts`, `public/links/<slug>.jpg` (600 × 600) e `discLinks` em `vite.config.ts`; só para discos que vêm no app |
-| Eventos | `NewEventModal.tsx`, `EventDetailModal.tsx`, `src/types/events.ts` |
+| Eventos (só nome, data, hora, lugar e link; sem dono) | `NewEventModal.tsx`, `EventDetailModal.tsx`, `src/types/events.ts` |
 | CD e códigos | `CdScanView.tsx`, `CdScanner.tsx`, `CdCodesModal.tsx`, `src/lib/cdStore.ts` (navegador), `cdCloud.ts` (conta), `src/utils/cdCodes.ts` |
 | Compra | `CheckoutView.tsx`, `OrderView.tsx` (Pix e andamento), `SalesView.tsx` (equipe), `src/config/sales.ts` (dados de quem vende), `src/lib/sales.ts`, `ordersStore.ts` (navegador), `ordersCloud.ts` (banco), `src/utils/orders.ts`, `pix.ts` |
 | Venda em mãos | `HandSaleView.tsx`, `SellersSection.tsx`, `ArtistCopies.tsx`, `src/lib/sellersCloud.ts`; a trava da cópia é `withArtist` e `saleId` em `cdCodes` |
@@ -102,7 +102,7 @@ Os componentes sem pasta indicada ficam em `src/components/`.
 
 - **Já programado:** Loja, compra com Pix, pedidos e estoque da equipe, página do disco, scanner, códigos de CD, Meus discos, conta (com privacidade, termos e apagar), página do artista, mapa com discos e eventos, denúncias.
 - **Compra (30/12), pronta e testada, mas fechada:** o Pix cai na conta da TN1 e a equipe confere à mão; não há Pix direto ao artista. Para abrir: preencher `src/config/sales.ts` (com os pontos de retirada), enviar as músicas ao banco, pôr `OPEN_TEST` em `false` (`src/config/phase.ts`), criar `admins/{uid}` e pôr o estoque em Vendas. Site e regras publicados em 30/12, já com a venda em mãos pelo QR code.
-- **Ainda não existe:** aviso automático de Pix ou de pedido novo (a equipe olha Vendas), venda pelo correio, foto do artista.
+- **Ainda não existe:** aviso automático de Pix ou de pedido novo (a equipe olha Vendas), venda pelo correio. A página do artista aceita foto, texto e links, mas faltam os dados.
 - **Primeiro disco real:** *Braxília*, do Arbage (`src/data/tn1Discs.ts`). Já tem Spotify, YouTube Music e YouTube. Faltam texto, créditos, data exata, vídeos, bio, preço e quantidade de cópias: não inventar. Cópias do áudio em `material/` (fora do Git), sem uso no app.
 - **Segundo disco:** *Pirâmide*, do Malcher (2025). Fica em Samambaia. Tem 6 faixas (nomes confirmados em 29/12). Faltam links, créditos, preço e se os CDs já existem.
 - **Fase de teste (29/12):** os dois discos aparecem para todo mundo sem código e as músicas tocam no site, abertas (`OPEN_TEST`). **Fechar antes de vender.** O plano grátis dá 10 GB por mês no site (umas 200 pessoas ouvindo os dois discos) e outros 10 GB no banco; passou disso, para até virar o mês.

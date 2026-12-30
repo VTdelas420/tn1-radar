@@ -11,51 +11,28 @@ import {
   signOut as fbSignOut,
   type User,
 } from 'firebase/auth';
-import { doc, getDoc, setDoc } from 'firebase/firestore';
 import { auth, db, isFirebaseEnabled } from './firebase';
 import { cloudDeleteAccountData } from './ordersCloud';
 import { isCurrentUserAdmin } from './persistence';
 import { cloudFindSeller } from './sellersCloud';
 import { forgetSongs } from './songs';
 
-export type AccountRole = 'listener' | 'artist';
-
-/** Public profile, stored at users/{uid}. */
-export interface AccountProfile {
-  uid: string;
-  name: string;
-  handle: string; // without "@"
-  role: AccountRole;
-  city?: string; // RA or Entorno city (artists)
-  state?: string; // 'DF' | 'GO'
-  bio?: string;
-  links?: { instagram?: string; soundcloud?: string; bandcamp?: string; youtube?: string; spotify?: string };
-  createdAt: number;
-}
-
 /** Why the login window was opened — shown as its subtitle. */
-export type AuthReason = 'buy' | 'event' | 'report' | 'cd' | 'generic';
+export type AuthReason = 'buy' | 'report' | 'cd' | 'generic';
 
 interface AuthContextValue {
   enabled: boolean;
   loading: boolean;
   user: User | null;
-  profile: AccountProfile | null;
   isAdmin: boolean;
   /** The artist whose CDs this account sells in person, as the team set */
   sellsFor: string | null;
   /** Login window state (rendered by <AuthModals/> in App). */
   authModal: AuthReason | null;
-  profileModal: { forceArtist: boolean } | null;
   openAuth: (reason?: AuthReason) => void;
   closeAuth: () => void;
-  openProfileSetup: (forceArtist?: boolean) => void;
-  closeProfileSetup: () => void;
-  /**
-   * Runs `action` once the visitor is signed in, opening the login first when needed.
-   * With `artist`, it also needs an artist profile (visitors never fill one in).
-   */
-  requireAccount: (reason: AuthReason, action: () => void, opts?: { artist?: boolean }) => void;
+  /** Runs `action` once the visitor is signed in, opening the login first when needed. */
+  requireAccount: (reason: AuthReason, action: () => void) => void;
   signInWithGoogle: () => Promise<void>;
   signInWithEmail: (email: string, password: string) => Promise<void>;
   signUpWithEmail: (email: string, password: string) => Promise<void>;
@@ -63,7 +40,6 @@ interface AuthContextValue {
   signOut: () => Promise<void>;
   /** Erases the account and what it keeps; refused while a paid CD is still to be handed over. */
   deleteAccount: () => Promise<'ok' | 'open-order'>;
-  saveProfile: (data: Omit<AccountProfile, 'uid' | 'createdAt'>) => Promise<void>;
 }
 
 const AuthContext = createContext<AuthContextValue | null>(null);
@@ -91,13 +67,11 @@ export function authErrorMessage(err: unknown): string {
 export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [loading, setLoading] = useState(isFirebaseEnabled);
   const [user, setUser] = useState<User | null>(null);
-  const [profile, setProfile] = useState<AccountProfile | null>(null);
   const [isAdmin, setIsAdmin] = useState(false);
   const [sellsFor, setSellsFor] = useState<string | null>(null);
   const [authModal, setAuthModal] = useState<AuthReason | null>(null);
-  const [profileModal, setProfileModal] = useState<{ forceArtist: boolean } | null>(null);
-  // Action waiting for login/profile to finish (e.g. "open the publish form")
-  const [pending, setPending] = useState<{ action: () => void; artist: boolean } | null>(null);
+  // Action waiting for the login to finish (e.g. "keep this disc")
+  const [pending, setPending] = useState<{ action: () => void } | null>(null);
 
   useEffect(() => {
     if (!auth) return;
@@ -107,22 +81,14 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         await fbSignOut(auth!);
         return;
       }
-      // Until the profile arrives, nothing decides whether one is missing
+      // Until we know what this account may do
       if (u) setLoading(true);
       setUser(u);
       if (!u) {
-        setProfile(null);
         setIsAdmin(false);
         setSellsFor(null);
         setLoading(false);
         return;
-      }
-      try {
-        const snap = await getDoc(doc(db!, 'users', u.uid));
-        setProfile(snap.exists() ? (snap.data() as AccountProfile) : null);
-      } catch (err) {
-        console.error('Falha ao carregar perfil:', err);
-        setProfile(null);
       }
       setIsAdmin(await isCurrentUserAdmin());
       const link = u.email && u.emailVerified ? await cloudFindSeller(db!, u.email).catch(() => null) : null;
@@ -131,37 +97,23 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     });
   }, []);
 
-  // After login: close the window and resume the pending action (the team's need an artist profile)
+  // After login: close the window and resume the pending action
   useEffect(() => {
     if (loading || !user) return;
     if (authModal) setAuthModal(null);
     if (!pending) return;
-    if (pending.artist && profile?.role !== 'artist') {
-      if (!profileModal) setProfileModal({ forceArtist: true });
-      return;
-    }
-    const run = pending.action;
     setPending(null);
-    setProfileModal(null);
-    run();
-  }, [loading, user, profile, pending, authModal, profileModal]);
+    pending.action();
+  }, [loading, user, pending, authModal]);
 
   const requireAccount = useCallback<AuthContextValue['requireAccount']>(
-    (reason, action, opts) => {
-      if (!isFirebaseEnabled) {
-        action(); // local-only mode: no accounts
-        return;
-      }
-      const needsArtist = Boolean(opts?.artist);
-      if (user && (!needsArtist || profile?.role === 'artist')) {
-        action();
-        return;
-      }
-      setPending({ action, artist: needsArtist });
-      if (!user) setAuthModal(reason);
-      else setProfileModal({ forceArtist: needsArtist });
+    (reason, action) => {
+      // Without the database there are no accounts
+      if (!isFirebaseEnabled || user) return action();
+      setPending({ action });
+      setAuthModal(reason);
     },
-    [user, profile]
+    [user]
   );
 
   const value = useMemo<AuthContextValue>(
@@ -169,19 +121,12 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       enabled: isFirebaseEnabled,
       loading,
       user,
-      profile,
       isAdmin,
       sellsFor,
       authModal,
-      profileModal,
       openAuth: (reason = 'generic') => setAuthModal(reason),
       closeAuth: () => {
         setAuthModal(null);
-        setPending(null);
-      },
-      openProfileSetup: (forceArtist = false) => setProfileModal({ forceArtist }),
-      closeProfileSetup: () => {
-        setProfileModal(null);
         setPending(null);
       },
       requireAccount,
@@ -215,20 +160,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         }
         return result;
       },
-      saveProfile: async (data) => {
-        if (!user) throw new Error('Entre na sua conta primeiro.');
-        const full: AccountProfile = {
-          ...data,
-          handle: data.handle.replace(/^@+/, '').toLowerCase(),
-          uid: user.uid,
-          createdAt: profile?.createdAt ?? Date.now(),
-        };
-        await setDoc(doc(db!, 'users', user.uid), full);
-        setProfile(full);
-        setProfileModal(null);
-      },
     }),
-    [loading, user, profile, isAdmin, sellsFor, authModal, profileModal, requireAccount]
+    [loading, user, isAdmin, sellsFor, authModal, requireAccount]
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

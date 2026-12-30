@@ -35,9 +35,9 @@ test('artists appear once, with their release on the map; archived releases are 
   assert.equal(searchMap('antigo', { projects, events: [], places: [] }).length, 0);
 });
 
-test('events are found by name, venue or style', () => {
-  const ev = { id: 'e', title: 'Batalha da Praça', genre: 'Batalha de MCs', venueName: 'Praça do Cidadão', organizerName: 'Coletivo', city: 'Ceilândia' } as CityEvent;
-  for (const q of ['batalha', 'cidadao', 'coletivo']) {
+test('events are found by name or venue', () => {
+  const ev = { id: 'e', title: 'Batalha da Praça', venueName: 'Praça do Cidadão', city: 'Ceilândia' } as CityEvent;
+  for (const q of ['batalha', 'cidadao']) {
     assert.equal(searchMap(q, { projects: [], events: [ev], places: [] })[0]?.kind, 'event', q);
   }
 });

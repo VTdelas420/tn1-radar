@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { X, CalendarDays, MapPin, Ticket, Users, Flag, ExternalLink } from 'lucide-react';
+import { X, CalendarDays, MapPin, Flag, ExternalLink } from 'lucide-react';
 import { useAuth } from '../lib/auth';
 import { reportContent } from '../lib/persistence';
 import { pinMarkup } from '../utils/pin';
@@ -11,12 +11,13 @@ const isWebLink = (url?: string): url is string => !!url && (url.startsWith('htt
 interface EventDetailModalProps {
   event: CityEvent;
   onClose: () => void;
-  /** Opens the organiser's public page */
-  onOpenOrganizer?: () => void;
+  /** Only for the team */
+  onEdit?: () => void;
+  onDelete?: () => void;
 }
 
-/** Everything about one event: flyer, when, where, entry, who plays; directions and report. */
-export const EventDetailModal: React.FC<EventDetailModalProps> = ({ event, onClose, onOpenOrganizer }) => {
+/** One event of the collective's guide: what, when, where and its link. */
+export const EventDetailModal: React.FC<EventDetailModalProps> = ({ event, onClose, onEdit, onDelete }) => {
   const { requireAccount } = useAuth();
   const [reportOpen, setReportOpen] = useState(false);
   const [reason, setReason] = useState('');
@@ -57,35 +58,18 @@ export const EventDetailModal: React.FC<EventDetailModalProps> = ({ event, onClo
           <X className="w-5 h-5" />
         </button>
 
-        {event.flyerUrl ? (
-          <img src={event.flyerUrl} alt={`Flyer de ${event.title}`} className="w-full max-h-[50vh] object-contain bg-page" />
-        ) : (
-          <div
-            aria-hidden="true"
-            className="h-32 bg-page flex items-center justify-center"
-            dangerouslySetInnerHTML={{ __html: pinMarkup(event.id, 'idle', 40, 56, 'event') }}
-          />
-        )}
+        <div
+          aria-hidden="true"
+          className="h-32 bg-page flex items-center justify-center"
+          dangerouslySetInnerHTML={{ __html: pinMarkup(event.id, 'idle', 40, 56, 'event') }}
+        />
 
         <div className="p-5 space-y-4">
           <div>
             <p className={`text-xs font-semibold ${happening ? 'text-ink' : 'text-athos-300'}`}>
-              {happening ? 'Acontecendo agora' : event.genre}
+              {happening ? 'Acontecendo agora' : 'Evento'}
             </p>
             <h2 className="text-xl font-bold text-ink mt-1">{event.title}</h2>
-            <p className="text-sm text-muted mt-0.5">
-              Organização:{' '}
-              {onOpenOrganizer ? (
-                <button
-                  onClick={onOpenOrganizer}
-                  className="text-ink underline decoration-athos-500/60 underline-offset-4 hover:text-athos-300"
-                >
-                  {event.organizerName}
-                </button>
-              ) : (
-                event.organizerName
-              )}
-            </p>
           </div>
 
           <ul className="space-y-2.5 text-sm text-ink">
@@ -100,21 +84,7 @@ export const EventDetailModal: React.FC<EventDetailModalProps> = ({ event, onClo
                 {event.address ? `, ${event.address}` : ''}, {event.city} ({event.state})
               </span>
             </li>
-            <li className="flex gap-2.5">
-              <Ticket className="w-4 h-4 mt-0.5 text-athos-300 shrink-0" />
-              <span className={event.entry === 'free' ? 'text-athos-300 font-semibold' : 'text-ink font-semibold'}>
-                {event.entry === 'free' ? 'Entrada gratuita' : event.priceText || 'Entrada paga'}
-              </span>
-            </li>
-            {event.lineup && (
-              <li className="flex gap-2.5">
-                <Users className="w-4 h-4 mt-0.5 text-athos-300 shrink-0" />
-                <span>{event.lineup}</span>
-              </li>
-            )}
           </ul>
-
-          {event.description && <p className="text-sm text-ink whitespace-pre-line">{event.description}</p>}
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
             <a
@@ -125,14 +95,14 @@ export const EventDetailModal: React.FC<EventDetailModalProps> = ({ event, onClo
             >
               <MapPin className="w-4 h-4 text-athos-300" /> Como chegar
             </a>
-            {isWebLink(event.ticketUrl) ? (
+            {isWebLink(event.link) ? (
               <a
-                href={event.ticketUrl}
+                href={event.link}
                 target="_blank"
                 rel="noreferrer nofollow"
                 className="min-h-[44px] flex items-center justify-center gap-2 px-3 bg-action hover:bg-action-hover text-white text-sm font-bold rounded-2xl"
               >
-                <ExternalLink className="w-4 h-4" /> {event.entry === 'paid' ? 'Comprar ingresso' : 'Fazer inscrição'}
+                <ExternalLink className="w-4 h-4" /> Ver o evento
               </a>
             ) : (
               <button
@@ -143,6 +113,20 @@ export const EventDetailModal: React.FC<EventDetailModalProps> = ({ event, onClo
               </button>
             )}
           </div>
+
+          {onEdit && onDelete && (
+            <div className="flex gap-2">
+              <button onClick={onEdit} className="min-h-[44px] px-4 rounded-2xl bg-control hover:bg-control-hover text-ink text-sm font-semibold">
+                Editar
+              </button>
+              <button
+                onClick={() => confirm(`Apagar "${event.title}" do mapa?`) && onDelete()}
+                className="min-h-[44px] px-4 rounded-2xl text-red-400 hover:bg-red-950 text-sm font-semibold"
+              >
+                Apagar
+              </button>
+            </div>
+          )}
 
           <div className="pt-3 border-t border-line">
             {!reportOpen ? (

@@ -1,8 +1,6 @@
 import { addDoc, collection, deleteDoc, doc, getDoc, getDocs, setDoc, updateDoc } from 'firebase/firestore';
 import { db, ensureSignedIn, isFirebaseEnabled } from './firebase';
 import { isEventVisible, nextStart, type CityEvent } from '../types/events';
-import type { AccountProfile } from './auth';
-import { flyerImage } from './flyerImage';
 
 const REPORTS = 'reports';
 const ADMINS = 'admins';
@@ -10,18 +8,10 @@ const EVENTS = 'events';
 
 // ---------- Events ----------
 
-/** Writes the event, with its flyer (if any) inside. Returns it as stored. */
-export async function publishEvent(event: CityEvent, flyer?: File): Promise<CityEvent> {
-  if (!isFirebaseEnabled) return event;
-  const uid = await ensureSignedIn();
-  if (!uid) throw new Error('Entre na sua conta para continuar.');
-  const flyerUrl = flyer
-    ? await flyerImage(flyer)
-    : event.flyerUrl?.startsWith('blob:')
-      ? undefined
-      : event.flyerUrl;
-  const stored: CityEvent = { ...event, flyerUrl, ownerUid: uid, createdAt: Date.now() };
-  await setDoc(doc(db!, EVENTS, event.id), stored);
+/** Puts an event on the map, or saves its changes. Who posted it is not kept: the map is the collective's. */
+export async function saveEvent(event: CityEvent): Promise<CityEvent> {
+  const stored: CityEvent = { ...event, createdAt: event.createdAt ?? Date.now() };
+  if (isFirebaseEnabled) await setDoc(doc(db!, EVENTS, event.id), stored);
   return stored;
 }
 
@@ -39,37 +29,9 @@ export async function loadEvents(): Promise<CityEvent[]> {
     .sort((a, b) => nextStart(a, now) - nextStart(b, now));
 }
 
-/** Changes an event the signed-in account owns (keeps its owner and creation time). */
-export async function updateEvent(event: CityEvent, flyer?: File): Promise<CityEvent> {
-  if (!isFirebaseEnabled) return event;
-  const uid = await ensureSignedIn();
-  if (!uid) throw new Error('Entre na sua conta para continuar.');
-  const flyerUrl = flyer
-    ? await flyerImage(flyer)
-    : event.flyerUrl?.startsWith('blob:')
-      ? undefined
-      : event.flyerUrl;
-  const stored: CityEvent = { ...event, flyerUrl, ownerUid: uid, createdAt: event.createdAt ?? Date.now() };
-  await setDoc(doc(db!, EVENTS, event.id), stored);
-  return stored;
-}
-
 export async function deleteEvent(eventId: string): Promise<void> {
   if (!isFirebaseEnabled) return;
   await deleteDoc(doc(db!, EVENTS, eventId));
-}
-
-// ---------- Public profiles ----------
-
-/** An account's public profile (users/{uid}), or null when there is none. */
-export async function fetchPublicProfile(uid: string): Promise<AccountProfile | null> {
-  if (!isFirebaseEnabled) return null;
-  try {
-    const snap = await getDoc(doc(db!, 'users', uid));
-    return snap.exists() ? (snap.data() as AccountProfile) : null;
-  } catch {
-    return null;
-  }
 }
 
 // ---------- Moderation ----------

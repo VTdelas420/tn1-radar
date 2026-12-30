@@ -1,20 +1,16 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { X, ImagePlus, MapPin, Trash2 } from 'lucide-react';
+import { X, MapPin } from 'lucide-react';
 import { PinDropMiniMap } from './PinDropMiniMap';
 import { REGION_LOCATIONS, REGION_NAME, findRegionLocation, isInRegion } from '../config/region';
-import type { AccountProfile } from '../lib/auth';
 import { isEventVisible, recurrenceText, type CityEvent, type EventRecurrence } from '../types/events';
 
 interface NewEventModalProps {
-  organizer: AccountProfile | null;
   onClose: () => void;
-  onSaveEvent: (event: CityEvent, flyer?: File) => void;
+  onSaveEvent: (event: CityEvent) => void;
   /** An event to edit; without it the form creates a new one */
   initial?: CityEvent | null;
 }
 
-const GENRES = ['Rap', 'Batalha de MCs', 'Baile Funk', 'Trap', 'Hip-hop', 'Sarau', 'Show', 'Festa', 'Roda de samba', 'Outro'];
-const MAX_FLYER_MB = 10;
 const HOUR = 3_600_000;
 
 const inputClass =
@@ -45,16 +41,14 @@ function isHttpUrl(text: string) {
 }
 
 /** Form to put an event happening in the city on the map (a triangle pin). */
-export const NewEventModal: React.FC<NewEventModalProps> = ({ organizer, onClose, onSaveEvent, initial }) => {
+export const NewEventModal: React.FC<NewEventModalProps> = ({ onClose, onSaveEvent, initial }) => {
   const startPlace =
     (initial && findRegionLocation(initial.city, initial.state)) ||
-    (organizer?.city && findRegionLocation(organizer.city, organizer.state)) ||
     REGION_LOCATIONS[0];
   const start = initial ? localParts(initial.startsAt) : null;
   const end = initial ? localParts(initial.endsAt) : null;
 
   const [title, setTitle] = useState(initial?.title ?? '');
-  const [genre, setGenre] = useState(initial?.genre ?? 'Rap');
   const [date, setDate] = useState(start?.date ?? todayIso());
   const [startTime, setStartTime] = useState(start?.time ?? '20:00');
   const [endTime, setEndTime] = useState(end?.time ?? '23:00');
@@ -62,16 +56,9 @@ export const NewEventModal: React.FC<NewEventModalProps> = ({ organizer, onClose
   const [address, setAddress] = useState(initial?.address ?? '');
   const [placeKey, setPlaceKey] = useState(`${startPlace.n}|${startPlace.uf}`);
   const [coords, setCoords] = useState(initial?.coordinates ?? { lat: startPlace.lat, lng: startPlace.lng });
-  const [entry, setEntry] = useState<'free' | 'paid'>(initial?.entry ?? 'free');
-  const [priceText, setPriceText] = useState(initial?.priceText ?? '');
-  const [ticketUrl, setTicketUrl] = useState(initial?.ticketUrl ?? '');
-  const [lineup, setLineup] = useState(initial?.lineup ?? '');
-  const [description, setDescription] = useState(initial?.description ?? '');
-  const [organizerName, setOrganizerName] = useState(initial?.organizerName ?? organizer?.name ?? '');
+  const [link, setLink] = useState(initial?.link ?? '');
   const [recurrence, setRecurrence] = useState<EventRecurrence>(initial?.recurrence ?? 'none');
   const [repeatUntil, setRepeatUntil] = useState(initial?.repeatUntil ? localParts(initial.repeatUntil).date : '');
-  const [flyer, setFlyer] = useState<File | null>(null);
-  const [flyerPreview, setFlyerPreview] = useState<string | null>(initial?.flyerUrl ?? null);
   const [error, setError] = useState<string | null>(null);
 
   const [placeName, placeUf] = placeKey.split('|');
@@ -87,21 +74,6 @@ export const NewEventModal: React.FC<NewEventModalProps> = ({ organizer, onClose
     const [n, uf] = key.split('|');
     const loc = findRegionLocation(n, uf);
     if (loc) setCoords({ lat: loc.lat, lng: loc.lng });
-  };
-
-  const pickFlyer = (file: File | undefined) => {
-    setError(null);
-    if (!file) return;
-    if (!file.type.startsWith('image/')) {
-      setError('O flyer precisa ser uma imagem (JPG, PNG ou WEBP).');
-      return;
-    }
-    if (file.size > MAX_FLYER_MB * 1024 * 1024) {
-      setError(`O flyer pode ter até ${MAX_FLYER_MB} MB.`);
-      return;
-    }
-    setFlyer(file);
-    setFlyerPreview(URL.createObjectURL(file));
   };
 
   // Start/end as timestamps; an end time earlier than the start means the next day
@@ -134,17 +106,12 @@ export const NewEventModal: React.FC<NewEventModalProps> = ({ organizer, onClose
     // "QNM 12" is a block, fine; "nº 45" or ", 45" is a house number, not shown
     if (/(n[ºo°]\.?\s*\d|,\s*\d{1,5}\b|\bn[úu]mero\b)/i.test(address))
       return setError('No endereço, coloque só a rua, quadra ou bairro, sem o número.');
-    if (entry === 'paid' && !priceText.trim()) return setError('Diga o valor da entrada (ex.: R$ 20 na porta).');
-    if (ticketUrl.trim() && !isHttpUrl(ticketUrl.trim())) return setError('O link de ingresso precisa começar com https://');
-    if (!organizerName.trim()) return setError('Diga quem organiza.');
+    if (link.trim() && !isHttpUrl(link.trim())) return setError('O link precisa começar com https://');
 
     const event: CityEvent = {
       id: initial?.id ?? `evt-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`,
       createdAt: initial?.createdAt,
       title: title.trim().slice(0, 120),
-      genre,
-      description: description.trim().slice(0, 2000),
-      lineup: lineup.trim().slice(0, 300) || undefined,
       startsAt: times.startsAt,
       endsAt: times.endsAt,
       recurrence: repeating ? recurrence : undefined,
@@ -154,13 +121,9 @@ export const NewEventModal: React.FC<NewEventModalProps> = ({ organizer, onClose
       city: placeName,
       state: placeUf,
       coordinates: coords,
-      entry,
-      priceText: entry === 'paid' ? priceText.trim().slice(0, 80) : undefined,
-      ticketUrl: ticketUrl.trim() || undefined,
-      flyerUrl: flyerPreview ?? undefined,
-      organizerName: organizerName.trim().slice(0, 80),
+      link: link.trim() || undefined,
     };
-    onSaveEvent(event, flyer ?? undefined);
+    onSaveEvent(event);
   };
 
   return (
@@ -175,7 +138,7 @@ export const NewEventModal: React.FC<NewEventModalProps> = ({ organizer, onClose
           <div className="min-w-0">
             <h3 className="text-base font-bold text-ink">{initial ? 'Editar evento' : 'Novo evento no mapa'}</h3>
             <p className="text-xs text-muted">
-              Batalha, baile, show ou sarau acontecendo no {REGION_NAME}. Ele aparece como um triângulo até acabar.
+              O que vale a pena no {REGION_NAME}, nosso ou não. Aparece como um triângulo até acabar.
             </p>
           </div>
           <button
@@ -192,21 +155,6 @@ export const NewEventModal: React.FC<NewEventModalProps> = ({ organizer, onClose
             <div>
               <label htmlFor="ev-title" className={labelClass}>Nome do evento *</label>
               <input id="ev-title" className={inputClass} value={title} onChange={(e) => setTitle(e.target.value)} maxLength={120} placeholder="Ex.: Batalha da Praça, 3ª edição" />
-            </div>
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <div>
-                <label htmlFor="ev-genre" className={labelClass}>Estilo *</label>
-                <select id="ev-genre" className={inputClass} value={genre} onChange={(e) => setGenre(e.target.value)}>
-                  {GENRES.map((g) => (
-                    <option key={g} value={g}>{g}</option>
-                  ))}
-                </select>
-              </div>
-              <div>
-                <label htmlFor="ev-org" className={labelClass}>Quem organiza *</label>
-                <input id="ev-org" className={inputClass} value={organizerName} onChange={(e) => setOrganizerName(e.target.value)} maxLength={80} placeholder="Coletivo, produtora ou artista" />
-              </div>
             </div>
 
             <div className="grid grid-cols-2 sm:grid-cols-3 gap-4">
@@ -289,71 +237,10 @@ export const NewEventModal: React.FC<NewEventModalProps> = ({ organizer, onClose
               />
             </div>
 
-            <div className="space-y-3 pt-4 border-t border-line">
-              <span className={labelClass}>Entrada *</span>
-              <div role="radiogroup" aria-label="Entrada" className="grid grid-cols-2 gap-2">
-                {([
-                  ['free', 'Gratuita'],
-                  ['paid', 'Paga'],
-                ] as const).map(([value, label]) => (
-                  <button
-                    key={value}
-                    type="button"
-                    role="radio"
-                    aria-checked={entry === value}
-                    onClick={() => setEntry(value)}
-                    className={`min-h-[44px] rounded-2xl border text-sm font-semibold transition-colors ${
-                      entry === value ? 'bg-action border-action text-white' : 'bg-control border-line text-ink hover:text-ink'
-                    }`}
-                  >
-                    {label}
-                  </button>
-                ))}
-              </div>
-              {entry === 'paid' && (
-                <div>
-                  <label htmlFor="ev-price" className={labelClass}>Valor *</label>
-                  <input id="ev-price" className={inputClass} value={priceText} onChange={(e) => setPriceText(e.target.value)} maxLength={80} placeholder="Ex.: R$ 20 na porta, R$ 15 antecipado" />
-                </div>
-              )}
-              <div>
-                <label htmlFor="ev-ticket" className={labelClass}>Link de ingresso ou inscrição</label>
-                <input id="ev-ticket" type="url" inputMode="url" className={inputClass} value={ticketUrl} onChange={(e) => setTicketUrl(e.target.value)} placeholder="https://" />
-              </div>
-            </div>
-
-            <div className="space-y-4 pt-4 border-t border-line">
-              <div>
-                <label htmlFor="ev-lineup" className={labelClass}>Quem vai se apresentar</label>
-                <input id="ev-lineup" className={inputClass} value={lineup} onChange={(e) => setLineup(e.target.value)} maxLength={300} placeholder="MCs, DJs, bandas" />
-              </div>
-              <div>
-                <label htmlFor="ev-desc" className={labelClass}>Sobre o evento</label>
-                <textarea id="ev-desc" rows={3} className={`${inputClass} py-3`} value={description} onChange={(e) => setDescription(e.target.value)} maxLength={2000} placeholder="O que vai rolar, regras da batalha, classificação etária…" />
-              </div>
-              <div>
-                <span className={labelClass}>Flyer</span>
-                {flyerPreview ? (
-                  <div className="flex items-center gap-3">
-                    <img src={flyerPreview} alt="Flyer escolhido" className="w-24 h-24 rounded-2xl object-cover border border-line" />
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setFlyer(null);
-                        setFlyerPreview(null);
-                      }}
-                      className="min-h-[44px] px-3 rounded-2xl text-sm text-ink hover:text-ink hover:bg-control-hover flex items-center gap-2"
-                    >
-                      <Trash2 className="w-4 h-4" /> Tirar flyer
-                    </button>
-                  </div>
-                ) : (
-                  <label className="min-h-[44px] px-4 rounded-2xl border border-dashed border-line hover:border-athos-400 text-sm text-ink hover:text-ink flex items-center justify-center gap-2 cursor-pointer">
-                    <ImagePlus className="w-4 h-4" /> Escolher imagem (até {MAX_FLYER_MB} MB)
-                    <input type="file" accept="image/*" className="sr-only" onChange={(e) => pickFlyer(e.target.files?.[0])} />
-                  </label>
-                )}
-              </div>
+            <div className="pt-4 border-t border-line">
+              <label htmlFor="ev-link" className={labelClass}>Link do evento</label>
+              <input id="ev-link" type="url" inputMode="url" className={inputClass} value={link} onChange={(e) => setLink(e.target.value)} maxLength={500} placeholder="https://" />
+              <p className="mt-1.5 text-xs text-muted">O Instagram, a página ou o ingresso.</p>
             </div>
 
             {error && (
