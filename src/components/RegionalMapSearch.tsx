@@ -1167,7 +1167,7 @@ export const RegionalMapSearch: React.FC<RegionalMapSearchProps> = ({
 
       {/* The open pin: a disc, an event or music an artist left in a place */}
       {card && (
-        <div className="absolute z-30 bottom-6 left-3 right-3 sm:left-6 sm:right-auto sm:w-96 flex items-center rounded-3xl bg-panel">
+        <div className="absolute z-30 bottom-[calc(env(safe-area-inset-bottom,0px)+1.5rem)] left-3 right-3 sm:left-6 sm:right-auto sm:w-96 flex items-center rounded-3xl bg-panel">
           <button onClick={card.open} className="flex-1 min-w-0 p-3 flex items-center gap-4 text-left">
             {card.face}
             {card.image && <img src={card.image} alt="" className="w-20 h-20 rounded-2xl object-cover bg-control shrink-0" />}

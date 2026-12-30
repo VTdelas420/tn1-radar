@@ -61,7 +61,7 @@ export const DropSheet: React.FC<DropSheetProps> = ({ drop, redeemed, isTeam, ca
         aria-modal="true"
         aria-labelledby="drop-title"
         onClick={(e) => e.stopPropagation()}
-        className="w-full sm:max-w-md max-h-[88dvh] overflow-y-auto p-6 pb-10 sm:pb-6 bg-panel rounded-t-3xl sm:rounded-3xl"
+        className="w-full sm:max-w-md max-h-[88dvh] overflow-y-auto p-6 pb-14 sm:pb-6 bg-panel rounded-t-3xl sm:rounded-3xl"
       >
         <div className="flex items-center gap-4">
           {cover ? (

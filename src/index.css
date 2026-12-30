@@ -273,6 +273,10 @@
 /* 100vw counts the scrollbar, so the full-width stage would scroll the page sideways */
 body { overflow-x: clip; }
 
+/* The page goes to the edges of the screen (index.html): with the phone on its side, the camera's notch is there */
+body { padding-inline: env(safe-area-inset-left, 0px) env(safe-area-inset-right, 0px); }
+.leaflet-bottom { bottom: env(safe-area-inset-bottom, 0px); }
+
 /* CDs in their cases (CaseStage): the cases from edge to edge, and under them the disc in front */
 .tn1-stage {
   height: min(100vw, 50dvh);
