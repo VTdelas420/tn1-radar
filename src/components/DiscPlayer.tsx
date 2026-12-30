@@ -1,0 +1,184 @@
+import React, { useEffect, useRef, useState } from 'react';
+import { Pause, Play } from 'lucide-react';
+import type { MusicProject, Track } from '../types/music';
+import { formatDuration } from '../utils/duration';
+import { RadioLine } from './RadioLine';
+
+interface DiscPlayerProps {
+  project: MusicProject;
+  /** Songs with a file, in the artist's order */
+  tracks: Track[];
+  /** The artist's video is open: the song waits and then goes on */
+  held: boolean;
+  pulse: React.RefObject<number>;
+  /** The disc's name, beside the play button */
+  children: React.ReactNode;
+}
+
+/** Plays the disc in the artist's order and stops at its end: no shuffle, no repeat, nothing after it. */
+export const DiscPlayer: React.FC<DiscPlayerProps> = ({ project, tracks, held, pulse, children }) => {
+  const audioRef = useRef<HTMLAudioElement>(null);
+  const [index, setIndex] = useState(0);
+  const [playing, setPlaying] = useState(false);
+  /** No song is highlighted until the person starts listening */
+  const [begun, setBegun] = useState(false);
+  const [time, setTime] = useState(0);
+  const [length, setLength] = useState(tracks[0].durationSec);
+  const [failed, setFailed] = useState(false);
+  // Changing the track keeps playing only when the person was already listening
+  const resume = useRef(false);
+  const track = tracks[index];
+
+  const play = () => {
+    setFailed(false);
+    setBegun(true);
+    audioRef.current?.play().catch((err: DOMException) => {
+      // AbortError: another track was chosen before this one loaded
+      if (err.name !== 'AbortError') setFailed(true);
+    });
+  };
+  const toggle = () => (playing ? audioRef.current?.pause() : play());
+  const seek = (seconds: number) => {
+    setTime(seconds);
+    if (audioRef.current) audioRef.current.currentTime = seconds;
+  };
+  const goTo = (next: number, start: boolean) => {
+    if (next === index) {
+      seek(0);
+      if (start) play();
+      return;
+    }
+    resume.current = start;
+    setTime(0);
+    setLength(tracks[next].durationSec);
+    setIndex(next);
+  };
+  const previous = () => (time > 3 || index === 0 ? goTo(index, playing) : goTo(index - 1, playing));
+  const next = () => index < tracks.length - 1 && goTo(index + 1, playing);
+  const ended = () => {
+    if (index < tracks.length - 1) return goTo(index + 1, true);
+    setBegun(false);
+    goTo(0, false);
+  };
+
+  useEffect(() => {
+    if (resume.current) play();
+    resume.current = false;
+  }, [index]);
+
+  const waiting = useRef(false);
+  useEffect(() => {
+    if (held) {
+      waiting.current = !audioRef.current?.paused;
+      audioRef.current?.pause();
+    } else if (waiting.current) {
+      waiting.current = false;
+      play();
+    }
+  }, [held]);
+
+  // Song name and buttons on the phone's lock screen
+  useEffect(() => {
+    if (!('mediaSession' in navigator)) return;
+    const session = navigator.mediaSession;
+    session.metadata = new MediaMetadata({
+      title: track.title,
+      artist: project.artistName,
+      album: project.title,
+      artwork: [{ src: new URL(project.coverArt, location.href).href }],
+    });
+    session.setActionHandler('previoustrack', previous);
+    session.setActionHandler('nexttrack', index < tracks.length - 1 ? next : null);
+    return () => {
+      session.setActionHandler('previoustrack', null);
+      session.setActionHandler('nexttrack', null);
+    };
+  });
+  useEffect(
+    () => () => {
+      if ('mediaSession' in navigator) navigator.mediaSession.metadata = null;
+    },
+    []
+  );
+
+  return (
+    <section aria-label="Player">
+      <audio
+        ref={audioRef}
+        src={track.audio}
+        preload="metadata"
+        onPlay={() => setPlaying(true)}
+        onPause={() => setPlaying(false)}
+        onTimeUpdate={(e) => setTime(e.currentTarget.currentTime)}
+        onLoadedMetadata={(e) => Number.isFinite(e.currentTarget.duration) && setLength(e.currentTarget.duration)}
+        onEnded={ended}
+        onError={() => setFailed(true)}
+      />
+      <div className="flex items-center gap-5">
+        <div className="flex-1 min-w-0">{children}</div>
+        <button
+          onClick={toggle}
+          aria-label={playing ? 'Pausar' : 'Tocar'}
+          className="shrink-0 w-16 h-16 rounded-full bg-action hover:bg-action-hover text-white flex items-center justify-center"
+        >
+          {playing ? <Pause className="w-7 h-7 fill-current" /> : <Play className="w-7 h-7 fill-current ml-1" />}
+        </button>
+      </div>
+      <RadioLine
+        audio={audioRef}
+        src={track.audio!}
+        nextSrc={tracks[index + 1]?.audio}
+        playing={playing}
+        on={begun}
+        time={time}
+        length={length}
+        onSeek={seek}
+        pulse={pulse}
+      />
+      {failed && (
+        <p role="alert" className="mb-2 text-amber-300">
+          Não deu para tocar esta música. Veja a internet e tente de novo.
+        </p>
+      )}
+      <ol>
+        {tracks.map((t, i) => {
+          const current = begun && i === index;
+          return (
+            <li key={t.id}>
+              <button
+                onClick={() => (current ? toggle() : goTo(i, true))}
+                aria-current={current ? 'true' : undefined}
+                className={`w-full min-h-[48px] flex items-center gap-4 text-left hover:text-ink ${
+                  current ? 'text-ink font-bold' : 'text-muted'
+                }`}
+              >
+                <TrackLine track={t} />
+              </button>
+            </li>
+          );
+        })}
+      </ol>
+    </section>
+  );
+};
+
+const TrackLine: React.FC<{ track: Track }> = ({ track }) => (
+  <>
+    <span className="w-4 tabular-nums">{track.trackNumber}</span>
+    <span className="flex-1 min-w-0 truncate">{track.title}</span>
+    {track.durationSec > 0 && <span className="text-sm font-normal text-muted tabular-nums">{formatDuration(track.durationSec)}</span>}
+  </>
+);
+
+/** The songs as printed on the disc, when they do not play here. */
+export const TrackList: React.FC<{ tracks: Track[] }> = ({ tracks }) => (
+  <ol className="mt-4">
+    {[...tracks]
+      .sort((a, b) => a.trackNumber - b.trackNumber)
+      .map((t) => (
+        <li key={t.id} className="min-h-[48px] flex items-center gap-4 text-muted">
+          <TrackLine track={t} />
+        </li>
+      ))}
+  </ol>
+);

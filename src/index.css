@@ -300,3 +300,43 @@
     background-size: 100% 100%;
   }
 }
+
+/* 100vw counts the scrollbar, so the full-width stage would scroll the page sideways */
+body { overflow-x: clip; }
+
+/* "Meus discos" (DiscCases): the cases from edge to edge, and under them the disc in front */
+.tn1-stage {
+  height: min(100vw, 50dvh);
+  margin-inline: calc(50% - 50vw);
+  touch-action: pan-y;
+  user-select: none;
+  cursor: grab;
+  outline-offset: -4px;
+}
+.tn1-stage:active { cursor: grabbing; }
+.tn1-stage canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  mask-image: linear-gradient(transparent, #000 14%, #000 86%, transparent);
+}
+.tn1-discs__page {
+  max-width: 32rem;
+  margin-inline: auto;
+  padding-top: 0.75rem;
+}
+/* A phone held sideways: the case stays on the left while the page moves on the right */
+@media (max-height: 480px) and (orientation: landscape) {
+  .tn1-discs {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1.5rem;
+    align-items: start;
+  }
+  .tn1-discs__top { position: sticky; top: 4.5rem; }
+  .tn1-stage { height: calc(100dvh - 7rem); margin-inline: 0; }
+}
+/* The hidden slider over the song's line (RadioLine) */
+.tn1-line { appearance: none; }
+.tn1-line::-webkit-slider-thumb { appearance: none; width: 14px; height: 44px; }
+.tn1-line::-moz-range-thumb { width: 14px; height: 44px; border: 0; }

@@ -3,7 +3,6 @@ import { CdScanner } from './CdScanner';
 import { redeemCode, type OwnedCd, type RedeemResult } from '../lib/cdStore';
 import { useAuth } from '../lib/auth';
 import type { MusicProject } from '../types/music';
-import { hasExtras } from '../utils/discExtras';
 
 interface CdScanViewProps {
   projects: MusicProject[];
@@ -94,7 +93,7 @@ export const CdScanView: React.FC<CdScanViewProps> = ({ projects, initialCode, o
           {owned.artistName} · cópia {owned.copy} de {owned.of}
         </p>
         <div className="mt-7 space-y-3">
-          {project && hasExtras(project) ? (
+          {project ? (
             <button onClick={() => onOpenDisc(project)} className={primary}>
               Abrir o disco
             </button>

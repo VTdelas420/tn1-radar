@@ -10,7 +10,6 @@ import { MusicProject } from './types/music';
 import { TN1_DISCS } from './data/tn1Discs';
 import { activateRelease, resolveActiveReleases } from './utils/activeReleases';
 import { TopNav } from './components/TopNav';
-import { OwnedDiscView } from './components/OwnedDiscView';
 import { ProjectDetailView } from './components/ProjectDetailView';
 import { RegionalMapSearch } from './components/RegionalMapSearch';
 import { ShopView } from './components/ShopView';
@@ -87,11 +86,11 @@ export default function App() {
     };
   }, []);
   const [selectedProject, setSelectedProject] = useState<MusicProject | null>(null);
-  // A disc the person has, opened from "Meus discos" or right after scanning it
-  const [openedDisc, setOpenedDisc] = useState<MusicProject | null>(null);
-  const openOwnedDisc = (project: MusicProject) => {
+  // A disc opened right after scanning it: it comes to the front of "Meus discos"
+  const [scannedDiscId, setScannedDiscId] = useState<string | undefined>(undefined);
+  const openScannedDisc = (project: MusicProject) => {
+    setScannedDiscId(project.id);
     setActiveTab('profile');
-    setOpenedDisc(project);
   };
 
   // CDs: the ones this person has, the code that came in a QR link, and the codes screen of a release
@@ -186,7 +185,7 @@ export default function App() {
   // Every screen opens from the top
   useEffect(() => {
     window.scrollTo({ top: 0 });
-  }, [activeTab, selectedProject?.id, selectedArtist, openedDisc]);
+  }, [activeTab, selectedProject?.id, selectedArtist]);
 
   // Modals
   const [checkoutProject, setCheckoutProject] = useState<MusicProject | null>(null);
@@ -196,7 +195,7 @@ export default function App() {
   return (
     <div className="min-h-dvh bg-page text-ink flex flex-col font-sans selection:bg-action selection:text-white">
       {/* Inner pages (disc, artist) bring their own bar with the back button */}
-      {!selectedProject && !selectedArtist && !openedDisc && (
+      {!selectedProject && !selectedArtist && (
       <TopNav
         activeTab={activeTab}
         setActiveTab={(tab) => {
@@ -204,6 +203,7 @@ export default function App() {
           setSelectedProject(null);
           setSelectedArtist(null);
           setInitialCdCode(undefined);
+          setScannedDiscId(undefined);
         }}
         isTeam={isTeam}
         onOpenNewProject={openNewProject}
@@ -224,13 +224,7 @@ export default function App() {
         }`}
       >
         {/* If a project detail is open, view it */}
-        {openedDisc ? (
-          <OwnedDiscView
-            project={openedDisc}
-            ownedCd={ownedCdByProject[openedDisc.id]}
-            onBack={() => setOpenedDisc(null)}
-          />
-        ) : selectedProject ? (
+        {selectedProject ? (
           <ProjectDetailView
             project={selectedProject}
             onBack={() => setSelectedProject(null)}
@@ -277,14 +271,14 @@ export default function App() {
             onRedeemed={(cd) => setOwnedCds((prev) => [cd, ...prev.filter((c) => c.projectId !== cd.projectId)])}
             onInitialCodeUsed={() => setInitialCdCode(undefined)}
             onOpenLibrary={() => setActiveTab('profile')}
-            onOpenDisc={openOwnedDisc}
+            onOpenDisc={openScannedDisc}
           />
         ) : activeTab === 'profile' ? (
           <UserProfileView
             projects={projects}
             ownedCds={ownedCds}
             onOpenScanner={() => openScanner()}
-            onOpenDisc={openOwnedDisc}
+            justScanned={scannedDiscId}
             teamReleases={isTeam ? myReleases : undefined}
             onOpenCdCodes={(proj) => setCdCodesProject(proj)}
           />

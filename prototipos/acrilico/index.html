@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Meus discos</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{color-scheme:dark;--ink:#f2f5fa;--muted:#98a1b3;--control:#14203d;--hover:#1d2d55;--action:#1c1cf0;--line:#26345a}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;min-height:100dvh;background:#000;color:var(--ink);font:16px/1.4 "Helvetica Neue",Helvetica,Arial,sans-serif;-webkit-tap-highlight-color:transparent;overflow-x:hidden}
+button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:pointer}
+:focus-visible{outline:2px solid #93afff;outline-offset:3px;border-radius:12px}
+[hidden]{display:none!important}
+header{position:relative;z-index:1;height:72px;padding:0 24px;display:flex;align-items:center;justify-content:space-between}
+header svg{width:104px;fill:var(--ink)}
+#count{color:var(--muted);font-size:14px;font-variant-numeric:tabular-nums}
+/* The acrylic is the only special thing on the page */
+#stage{height:min(100vw,50dvh);touch-action:pan-y;cursor:grab;outline-offset:-4px;-webkit-user-select:none;user-select:none}
+#stage canvas{display:block;width:100%;height:100%;-webkit-mask:linear-gradient(transparent,#000 14%,#000 86%,transparent);mask:linear-gradient(transparent,#000 14%,#000 86%,transparent)}
+main{max-width:560px;margin:0 auto;padding:20px 24px calc(40px + env(safe-area-inset-bottom));transition:opacity .18s}
+main.away{opacity:0}
+#head{display:flex;align-items:center;gap:20px}
+#head>div{flex:1}
+h1{margin:0;font-size:30px;line-height:1.15;overflow-wrap:anywhere}
+#artist{margin:4px 0 0;font-size:18px;color:var(--muted)}
+#play{flex:none;width:64px;height:64px;border-radius:50%;background:var(--action);color:#fff;display:grid;place-items:center}
+#play:hover{background:#3b3bff}
+#play svg{width:28px;fill:currentColor}
+#line{display:block;width:100%;height:44px;margin:6px 0 -8px;appearance:none;background:none;cursor:pointer;opacity:0;pointer-events:none;transition:opacity .3s}
+.heard #line{opacity:1;pointer-events:auto}
+#line::-webkit-slider-runnable-track{height:3px;border-radius:2px;background:linear-gradient(90deg,var(--ink) var(--at,0%),var(--line) var(--at,0%))}
+#line::-webkit-slider-thumb{appearance:none;width:13px;height:13px;margin-top:-5px;border-radius:50%;background:var(--ink)}
+#line::-moz-range-track{height:3px;border-radius:2px;background:var(--line)}
+#line::-moz-range-progress{height:3px;background:var(--ink)}
+#line::-moz-range-thumb{width:13px;height:13px;border:0;border-radius:50%;background:var(--ink)}
+ol{margin:0;padding:0;list-style:none}
+ol button{width:100%;min-height:48px;display:flex;align-items:center;gap:16px;text-align:left;color:var(--muted)}
+ol button:hover,ol [aria-current]{color:var(--ink)}
+ol [aria-current]{font-weight:700}
+ol span:first-child{width:14px}
+ol span:nth-child(2){flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+ol span:last-child{font-size:14px;font-weight:400;color:var(--muted);font-variant-numeric:tabular-nums}
+#film{width:100%;min-height:56px;margin-top:20px;border-radius:16px;background:var(--control);font-weight:700}
+#film:hover{background:var(--hover)}
+#facts{margin:20px 0 0;color:var(--muted);font-size:14px}
+#cinema{position:fixed;inset:0;z-index:9;background:#000;display:grid;place-items:center}
+#cinema video{max-width:min(72vw,40rem);max-height:60dvh;display:block;cursor:pointer}
+#cinema button{position:absolute;bottom:max(40px,env(safe-area-inset-bottom));width:56px;height:56px;color:var(--muted)}
+#cinema svg{width:28px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+@media(min-width:900px) and (min-height:481px){#stage{height:54dvh}h1{font-size:36px}}
+@media(max-height:480px){body{display:grid;grid-template-columns:52% 1fr}header{position:fixed;width:52%}#stage{position:sticky;top:0;height:100dvh}main{width:100%;padding-top:28px;grid-column:2}}
+</style>
+</head>
+<body>
+<header><svg viewBox="0 0 1898 314" role="img" aria-label="TN1"><path fill-rule="evenodd" d="M0 0H731L1191 211V0H1719V275H1898V314H1172L708 98V314H180V39H0ZM369 39V275H549V39ZM1350 39V275H1530V39Z"/></svg><span id="count"></span></header>
+<div id="stage" tabindex="0" role="group" aria-label="Seus discos. Setas para passar, Enter para virar a caixinha."></div>
+<main>
+  <div id="head"><div><h1></h1><p id="artist"></p></div><button id="play" aria-label="Tocar"><svg viewBox="0 0 24 24"><path/></svg></button></div>
+  <input id="line" type="range" min="0" max="1" step="any" value="0" aria-label="Ponto da música">
+  <ol></ol>
+  <button id="film">Ver o vídeo</button>
+  <p id="facts"></p>
+</main>
+<div id="cinema" hidden><video playsinline></video><button aria-label="Voltar ao disco"><svg viewBox="0 0 24 24"><path d="M19 12H5m7-7-7 7 7 7"/></svg></button></div>
+<script type="module">
+import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js';
+const $ = (s) => document.querySelector(s);
+const clamp = (v, a, b) => Math.min(b, Math.max(a, v)), mix = (a, b, t) => a + (b - a) * t;
+const smooth = (t) => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); };
+const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const spring = (v, to, rate, dt) => (still ? to : v + (to - v) * (1 - Math.exp(-rate * dt)));
+const clock = (s) => Math.floor(s / 60) + ':' + String(Math.floor(s % 60)).padStart(2, '0');
+
+// The songs exist only on the owner's computer
+const LOCAL = ['localhost', '127.0.0.1'].includes(location.hostname);
+const REAL = [
+  { title: 'Braxília', artist: 'Arbage', img: '../aparelho/braxilia.jpg', back: '../aparelho/braxilia-verso.jpg', light: '#7f9cc0', facts: '2026 · Brasília, DF · CD', songs: LOCAL ? '/material/braxilia/' : '', video: LOCAL ? '/src/assets/discos/braxilia/video.mp4' : '',
+    tracks: [['intrus', 45], ['não-coisas', 154], ['stilus khandhangus', 103], ['speros logus pego', 163], ['brax', 133], ['ciborgues', 185], ['sapohas', 197]] },
+  { title: 'Pirâmide', artist: 'Malcher', img: '../aparelho/piramide.jpg', back: '../aparelho/piramide-verso.webp', light: '#2f5fe0', facts: '2025 · Samambaia, DF · CD', tracks: [] },
+];
+const TINTS = ['#22252c', '#8a929e', '#0f1c5c', '#c4cad5', '#3a5bb0', '#5b616c'];
+const many = clamp(Number(new URLSearchParams(location.search).get('discos')) || 2, 1, 60);
+const discs = Array.from({ length: many }, (_, i) => REAL[i] ?? { title: 'Disco de teste ' + (i + 1), artist: 'Só para encher', tint: TINTS[i % 6], light: TINTS[i % 6], n: i + 1, facts: 'CD', tracks: [] });
+
+/* ---- The scene: only the cases, on black ---- */
+const EYE = 2.5, stage = $('#stage');
+const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+renderer.setClearColor(0x000000); renderer.toneMapping = THREE.ACESFilmicToneMapping; stage.append(renderer.domElement);
+const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(40, 1, 0.1, 40);
+let W = 1, H = 1, half = 1, size = 1;
+/** The frame stays glued to the edges while the eye moves: a window, not a picture */
+function look(ex, ey) {
+  const n = 0.1, k = n / EYE;
+  camera.position.set(ex, ey, EYE);
+  camera.projectionMatrix.makePerspective((-half - ex) * k, (half - ex) * k, (1 - ey) * k, (-1 - ey) * k, n, 40);
+  camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert(); camera.updateMatrixWorld();
+}
+{
+  const room = new THREE.Scene();
+  const panel = (w, h, x, y, z, light, lean = 0) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ color: new THREE.Color(light, light, light), side: THREE.DoubleSide })); m.position.set(x, y, z); m.lookAt(0, 0, 0); m.rotateZ(lean); room.add(m); };
+  room.add(new THREE.Mesh(new THREE.SphereGeometry(20, 24, 16), new THREE.MeshBasicMaterial({ color: 0x0b0d14, side: THREE.BackSide })));
+  panel(9, 3, 0, 9, 3, 9); panel(1.6, 9, -10, 3, 3, 6); panel(1.2, 7, 10, 2, 1, 5); panel(1.6, 16, -4.6, 1, 10, 2.6, 0.45); panel(0.4, 16, -2.4, 1, 10.5, 2.2, 0.45); panel(14, 4, 0, -8, 7, 0.4);
+  scene.environment = new THREE.PMREMGenerator(renderer).fromScene(room, 0.015).texture;
+}
+const sun = new THREE.DirectionalLight(0xffffff, 1.7); sun.position.set(-1.5, 3, 4); scene.add(sun);
+const paper = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return [c, c.getContext('2d')]; };
+const texture = (c) => { const t = new THREE.CanvasTexture(c); t.anisotropy = 8; t.colorSpace = THREE.SRGBColorSpace; return t; };
+const type = (g, text, size, colour, x, y, weight = 700, align = 'center') => { g.font = weight + ' ' + size * 100 + 'px Helvetica, Arial, sans-serif'; g.save(); g.translate(x, y); g.scale(0.01, 0.01); g.fillStyle = colour; g.textAlign = align; g.textBaseline = 'middle'; g.fillText(text, 0, 0); g.restore(); };
+const std = (o) => new THREE.MeshStandardMaterial(o);
+const M = {
+  tray: std({ color: 0x1b1d22, roughness: 0.4 }), well: std({ color: 0x0d0e10, roughness: 0.3 }), leaf: std({ color: 0xb9b8b4, roughness: 0.8 }),
+  // Clear plastic: a black surface added over the picture leaves only its reflections
+  glass: std({ color: 0, roughness: 0.06, envMapIntensity: 0.55, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }),
+};
+const mesh = (g, m, x = 0, y = 0, z = 0) => { const o = new THREE.Mesh(g, m); o.position.set(x, y, z); return o; };
+function plate(w, h, d, r, b = 0.012) {
+  const x = w / 2 - b, y = h / 2 - b, k = Math.max(0.001, r - b), s = new THREE.Shape();
+  s.moveTo(-x + k, -y).lineTo(x - k, -y).quadraticCurveTo(x, -y, x, -y + k).lineTo(x, y - k).quadraticCurveTo(x, y, x - k, y).lineTo(-x + k, y).quadraticCurveTo(-x, y, -x, y - k).lineTo(-x, -y + k).quadraticCurveTo(-x, -y, -x + k, -y);
+  return new THREE.ExtrudeGeometry(s, { depth: d - 2 * b, bevelSize: b, bevelThickness: b, bevelSegments: 3, curveSegments: 6 }).translate(0, 0, b - d / 2);
+}
+
+
+const loader = new THREE.TextureLoader();
+const picture = (url) => { const t = loader.load(url); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; };
+const G = {
+  tray: plate(1.41, 1.24, 0.05, 0.02, 0.006), glass: plate(1.42, 1.25, 0.032, 0.02, 0.009), sheet: new THREE.PlaneGeometry(1.205, 1.205), verso: new THREE.PlaneGeometry(1.37, 1.19),
+  floor: new THREE.CircleGeometry(0.61, 64), hub: new THREE.CylinderGeometry(0.07, 0.075, 0.012, 32).rotateX(Math.PI / 2), rib: new THREE.BoxGeometry(0.008, 1.2, 0.012), hit: new THREE.BoxGeometry(1.42, 1.25, 0.12), none: new THREE.MeshBasicMaterial({ visible: false }),
+};
+function makeCase(d) {
+  const o = new THREE.Group(), lid = new THREE.Group();
+  let front;
+  if (d.img) front = picture(d.img);
+  else { const [c, g] = paper(512, 512); g.fillStyle = d.tint; g.fillRect(0, 0, 512, 512); g.scale(512, 512); type(g, String(d.n), 0.17, '#ffffffdd', 0.08, 0.86, 700, 'left'); type(g, 'Disco de teste', 0.04, '#ffffffaa', 0.08, 0.1, 400, 'left'); front = texture(c); }
+  o.add(mesh(G.tray, M.tray, 0, 0, -0.022), mesh(G.floor, M.well, 0.07, 0, 0.0035), mesh(G.hub, M.tray, 0.07, 0, 0.009));
+  for (let i = 0; i < 5; i++) o.add(mesh(G.rib, M.tray, -0.675 + i * 0.022, 0, 0.004));
+  const back = mesh(G.verso, std(d.back ? { map: picture(d.back), roughness: 0.6 } : { color: d.tint, roughness: 0.6 }), 0.01, 0, -0.049);
+  back.rotation.y = Math.PI; o.add(back, mesh(G.glass, M.glass, 0, 0, -0.052));
+  lid.position.set(-0.71, 0, 0.012);
+  const inside = mesh(G.sheet, M.leaf, 0.8, 0, 0.01); inside.rotation.y = Math.PI;
+  lid.add(mesh(G.sheet, std({ map: front, roughness: 0.5 }), 0.8, 0, 0.012), inside, mesh(G.glass, M.glass, 0.71, 0, 0.026));
+  const hit = mesh(G.hit, G.none);
+  o.add(lid, hit); o.lid = lid; o.hit = hit;
+  scene.add(o);
+  return o;
+}
+
+
+const cases = discs.map(makeCase);
+// One soft light behind the case, in the colour of the cover. It is all the music moves
+const halo = (() => {
+  const [c, g] = paper(256, 256), r = g.createRadialGradient(128, 128, 0, 128, 128, 128);
+  for (let i = 0; i <= 12; i++) { const t = i / 12; r.addColorStop(t, 'rgba(255,255,255,' + (Math.pow(Math.cos(t * Math.PI / 2), 2.4)).toFixed(3) + ')'); }
+  g.fillStyle = r; g.fillRect(0, 0, 256, 256);
+  return mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: texture(c), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, opacity: 0 }), 0, 0, -1.1);
+})();
+scene.add(halo);
+const Zc = -0.35;
+function measure() {
+  W = stage.clientWidth; H = stage.clientHeight; half = W / H;
+  renderer.setPixelRatio(Math.min(2, devicePixelRatio || 1)); renderer.setSize(W, H, false);
+  size = Math.min((2 * 0.76) / 1.25, (2 * half * 0.80) / 1.42) * (EYE - Zc) / EYE;
+}
+new ResizeObserver(measure).observe(stage); measure();
+
+/* ---- The page about the disc in front ---- */
+let front = -1, track = 0, heardIt = false, dragging = false;
+const audio = new Audio(); let ctx, analyser; const bins = new Uint8Array(64);
+const has = () => Boolean(discs[front].songs);
+const ICON = { play: 'M8 5v14l11-7z', pause: 'M7 5h3.500v14H7zM13.500 5H17v14h-3.500z' };
+function show(i) {
+  if (i === front) return;
+  front = i; track = 0; heardIt = false; turnTo = 0; audio.pause(); audio.removeAttribute('src');
+  const d = discs[i];
+  $('h1').textContent = d.title; $('#artist').textContent = d.artist; $('#facts').textContent = d.facts;
+  $('#count').textContent = many > 1 ? (i + 1) + ' de ' + many : '';
+  $('#play').hidden = $('#line').hidden = !d.songs; $('#film').hidden = !d.video;
+  $('ol').replaceChildren(...d.tracks.map(([name, s], k) => {
+    const li = document.createElement('li'), b = document.createElement('button');
+    b.append(...[k + 1, name, clock(s)].map((t) => { const x = document.createElement('span'); x.textContent = t; return x; }));
+    b.disabled = !d.songs; b.onclick = () => (k === track && heardIt ? toggle() : start(k)); li.append(b); return li;
+  }));
+  state();
+}
+function state() {
+  const on = !audio.paused;
+  $('#play path').setAttribute('d', on ? ICON.pause : ICON.play); $('#play').setAttribute('aria-label', on ? 'Pausar' : 'Tocar');
+  $('main').classList.toggle('heard', heardIt);
+  document.querySelectorAll('ol button').forEach((b, k) => (heardIt && k === track ? b.setAttribute('aria-current', 'true') : b.removeAttribute('aria-current')));
+}
+function start(i) {
+  if (!ctx) { ctx = new (window.AudioContext || window.webkitAudioContext)(); analyser = ctx.createAnalyser(); analyser.fftSize = 128; analyser.smoothingTimeConstant = 0.8; ctx.createMediaElementSource(audio).connect(analyser).connect(ctx.destination); }
+  ctx.resume(); track = i; heardIt = true; audio.src = discs[front].songs + (i + 1) + '.m4a'; audio.play().catch(() => {}); state();
+}
+const toggle = () => { if (!heardIt) start(0); else if (audio.paused) { ctx.resume(); audio.play(); } else audio.pause(); };
+$('#play').onclick = toggle;
+audio.onplay = audio.onpause = state;
+// In the artist's order, and it stops when the disc ends
+audio.onended = () => { if (track + 1 < discs[front].tracks.length) start(track + 1); else { heardIt = false; track = 0; state(); } };
+const long = () => audio.duration || discs[front].tracks[track]?.[1] || 1;
+const bar = (at) => { $('#line').style.setProperty('--at', at * 100 + '%'); $('#line').setAttribute('aria-valuetext', clock(at * long())); };
+$('#line').oninput = (e) => { dragging = true; bar(+e.target.value); };
+$('#line').onchange = (e) => { dragging = false; audio.currentTime = e.target.value * long(); };
+
+/* The artist's video: alone in the dark, as in the app */
+const video = $('#cinema video'); let back = false;
+const leave = () => { if ($('#cinema').hidden) return; video.pause(); $('#cinema').hidden = true; if (back) audio.play(); $('#film').focus({ preventScroll: true }); };
+$('#film').onclick = () => { back = !audio.paused; audio.pause(); video.src = discs[front].video; $('#cinema').hidden = false; video.play().catch(() => {}); };
+video.onclick = () => (video.paused ? video.play() : video.pause()); video.onended = leave; $('#cinema button').onclick = leave;
+addEventListener('keydown', (e) => { if (e.key === 'Escape') leave(); });
+
+/* ---- The hand: pull sideways to pass the discs, touch to turn the case ---- */
+const end = many - 1;
+let pos = 0, speed = 0, goal = 0, turn = still ? 0 : -2.6, turnTo = 0, grab = null, aimX = 0, aimY = 0, tiltX = 0, tiltY = 0, bass = 0, sensor = false, flat = null;
+stage.addEventListener('pointerdown', (e) => { if (e.button) return; grab = { x: e.clientX, from: pos, last: e.clientX, time: e.timeStamp, rate: 0, moved: false }; stage.setPointerCapture?.(e.pointerId); });
+stage.addEventListener('pointermove', (e) => {
+  if (!grab) return;
+  const dx = e.clientX - grab.x, step = Math.min(W * 0.62, 420);
+  if (Math.abs(dx) > 8) grab.moved = true;
+  if (!grab.moved) return;
+  let to = grab.from - dx / step; if (to < 0) to *= 0.3; if (to > end) to = end + (to - end) * 0.3;
+  const dt = (e.timeStamp - grab.time) / 1000; if (dt > 0) grab.rate = grab.rate * 0.5 - ((e.clientX - grab.last) / step / dt) * 0.5;
+  pos = to; speed = clamp(grab.rate, -14, 14); grab.last = e.clientX; grab.time = e.timeStamp;
+});
+const letGo = (e) => {
+  if (!grab) return; const g = grab; grab = null;
+  if (g.moved) { if (e.timeStamp - g.time > 90) speed = 0; goal = clamp(Math.round(pos + speed * 0.2), 0, end); return; }
+  if (e.type !== 'pointerup') return;
+  const box = stage.getBoundingClientRect(), x = ((e.clientX - box.left) / W * 2 - 1) * half, edge = 0.71 * size * EYE / (EYE - Zc);
+  if (Math.abs(x) > edge) goal = clamp(goal + Math.sign(x), 0, end); else turnTo += Math.PI;
+};
+stage.addEventListener('pointerup', letGo); stage.addEventListener('pointercancel', letGo);
+addEventListener('pointermove', (e) => { if (e.pointerType === 'mouse' && !sensor) { aimX = (e.clientX / innerWidth) * 2 - 1; aimY = (e.clientY / innerHeight) * 2 - 1; } });
+let pushed = 0, wheelAt = 0;
+stage.addEventListener('wheel', (e) => { if (Math.abs(e.deltaX) <= Math.abs(e.deltaY)) return; e.preventDefault(); if (e.timeStamp - wheelAt > 200) pushed = 0; wheelAt = e.timeStamp; pushed += e.deltaX; if (Math.abs(pushed) > 60) { goal = clamp(goal + Math.sign(pushed), 0, end); pushed = 0; } }, { passive: false });
+stage.addEventListener('keydown', (e) => { const by = { ArrowRight: 1, ArrowLeft: -1 }[e.key]; if (by) { e.preventDefault(); goal = clamp(goal + by, 0, end); } if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); turnTo += Math.PI; } });
+/* The phone's tilt: however it is held becomes "level" after a few seconds */
+addEventListener('deviceorientation', (e) => {
+  if (e.gamma === null || still) return;
+  const a = screen.orientation?.angle ?? 0, [x, y] = a === 90 ? [e.beta, -e.gamma] : a === 270 ? [-e.beta, e.gamma] : [e.gamma, e.beta];
+  sensor = true; if (!flat || Math.abs(x - flat[0]) > 60 || Math.abs(y - flat[1]) > 60) flat = [x, y];
+  flat = [flat[0] + (x - flat[0]) * 0.006, flat[1] + (y - flat[1]) * 0.006];
+  aimX = clamp((x - flat[0]) / 20, -1, 1); aimY = clamp((y - flat[1]) / 20, -1, 1);
+});
+if (window.DeviceOrientationEvent?.requestPermission) addEventListener('click', () => DeviceOrientationEvent.requestPermission().catch(() => {}), { once: true });
+
+const colour = new THREE.Color(); let before = performance.now();
+function frame(now) {
+  requestAnimationFrame(frame);
+  const dt = Math.min((now - before) / 1000, 0.05); before = now;
+  if (!grab?.moved) { speed += ((goal - pos) * 95 - speed * 16) * dt; pos += speed * dt; if (still) { pos = goal; speed = 0; } }
+  const near = clamp(Math.round(pos), 0, end); show(near); $('main').classList.toggle('away', Math.abs(pos - near) > 0.22);
+  turn = spring(turn, turnTo, 5, dt);
+  tiltX += (aimX - tiltX) * Math.min(1, dt * 7); tiltY += (aimY - tiltY) * Math.min(1, dt * 7);
+  const drift = still || sensor ? 0 : 1, sx = sensor ? -1 : 1;
+  look(clamp(tiltX * sx, -1, 1) * 0.37 + Math.sin(now / 2600) * 0.045 * drift, -tiltY * sx * 0.34 + Math.cos(now / 3300) * 0.04 * drift);
+  cases.forEach((o, k) => {
+    const f = k - pos, a = Math.abs(f), side = smooth(a), far = Math.max(0, a - 1), s = Math.sign(f);
+    if (!(o.visible = a < 4.5)) return;
+    o.position.set(s * (side * 1.14 + far * 0.42) * size, 0, Zc - side * 0.75 * size - far * 0.12);
+    o.rotation.set(camera.position.y * 0.55, -s * side * 1.05 - camera.position.x * 0.75 + (k === near ? turn : 0), 0);
+    o.scale.setScalar(size);
+  });
+  if (!audio.paused) { analyser.getByteFrequencyData(bins); bass += ((bins[0] + bins[1] + bins[2]) / 765 - bass) * Math.min(1, dt * 14); } else bass = spring(bass, 0, 3, dt);
+  halo.material.color.lerp(colour.set(discs[near].light), still ? 1 : Math.min(1, dt * 5)); halo.material.opacity = 0.10 + bass * bass * 0.65;
+  halo.scale.set(size * 2.9, size * 2.7, 1).multiplyScalar(1 + bass * 0.12);
+  if (heardIt && !dragging) { const at = clamp(audio.currentTime / long(), 0, 1); $('#line').value = at; bar(at); }
+  if (scrollY < H + 80) renderer.render(scene, camera);
+}
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>

@@ -34,6 +34,7 @@ Tudo no app é apoio à venda e ao disco; o mapa não é o principal. **2027 é 
 
 ## Visual do app
 
+- **Interativo, mas limpo e objetivo** (29/12, palavra do usuário): as coisas se pegam, arrastam e respondem à mão, sem enfeite nem botão a mais.
 - **Preto, limpo e objetivo:** a simplicidade do [untitled] com a identidade da TN1. Fundo preto, texto quase branco, capas grandes com canto bem arredondado (`rounded-3xl`), logo oficial no topo. Não copiar telas do [untitled].
 - As cores têm nome em `src/index.css`: `page`, `panel`, `control`, `line`, `ink`, `muted`, `action` (azul do logo, clareado). Usar esses nomes, não `neutral-*` nem branco solto. QR code fica sempre sobre branco.
 - Botão principal azul (`bg-action`), secundário azul escuro (`bg-control`). Uma ação principal por tela. Antes de pôr um botão novo, ver se dá para não pôr.
@@ -73,9 +74,9 @@ React 19, TypeScript, Vite, Tailwind 4, Leaflet + MapLibre, Firebase. Não há s
 | Eventos | `NewEventModal.tsx`, `EventDetailModal.tsx`, `src/types/events.ts` |
 | CD e códigos | `CdScanView.tsx`, `CdScanner.tsx`, `CdCodesModal.tsx`, `src/lib/cdStore.ts` (navegador), `cdCloud.ts` (conta), `src/utils/cdCodes.ts` |
 | Pix | `SupportPixModal.tsx`, `src/utils/pix.ts` |
-| Vídeo do artista e player (de quem tem o CD) | `OwnedDiscView.tsx`, `src/utils/discExtras.ts`; no disco, `artistVideo`, `player` e `tracks[].audio` |
+| Vídeo do artista e player (de quem tem o CD) | `VideoWindow.tsx`, `DiscPlayer.tsx`; o visor de rádio com as barras em `RadioLine.tsx` e `src/utils/spectrum.ts`; `src/utils/discExtras.ts`; no disco, `artistVideo`, `player` e `tracks[].audio` |
 | Links (Spotify, YouTube…) | `src/utils/listen.ts`; no disco, `listenUrl` e `links` |
-| Meus discos e códigos da equipe | `UserProfileView.tsx` |
+| Meus discos e códigos da equipe | `UserProfileView.tsx`; as caixinhas e o disco da frente em `DiscCases.tsx`, a cena 3D (Three.js, carregada só ali) em `src/lib/caseScene.ts` e o fim de `src/index.css` |
 | Contas e moderação | `src/lib/auth.tsx`, `AccountModals.tsx`, `ModerationPanel.tsx` |
 | Ler e gravar no banco | `src/lib/persistence.ts`, `src/lib/firebase.ts`, `firestore.rules`, `storage.rules` |
 | Sem banco (navegador) | `src/lib/localReleases.ts`, `src/lib/cdStore.ts` |
@@ -98,10 +99,10 @@ Os componentes sem pasta indicada ficam em `src/components/`.
 - **Já programado:** Loja (vitrine), página do disco, scanner, códigos de CD, Meus discos, conta do visitante (guarda os discos), página do artista, mapa com discos e eventos, Pix, denúncias.
 - **Ainda não existe:** compra na Loja, editar um disco já publicado, foto do artista.
 - **Primeiro disco real:** *Braxília*, do Arbage (`src/data/tn1Discs.ts`). Já tem Spotify, YouTube Music e YouTube. Faltam texto, créditos, data exata, vídeos, bio, preço e quantidade de cópias: não inventar. Cópias do áudio em `material/` (fora do Git), sem uso no app.
-- **Segundo disco:** *Pirâmide*, do Malcher (2025). Fica em Samambaia; a lista de faixas não é necessária. Faltam links, créditos, preço e se os CDs já existem.
+- **Segundo disco:** *Pirâmide*, do Malcher (2025). Fica em Samambaia. Tem 6 faixas (29/12, nomes dos arquivos do artista, com a grafia corrigida: confirmar). Faltam links, créditos, preço e se os CDs já existem.
 - **Preço de R$ 25 e botão Comprar são só vitrine** (`TEST_PRICE_BRL`, em `tn1Discs.ts`): tocar avisa que as vendas ainda não abriram. Trocar pelo preço real antes de vender.
 - **Teste em Meus discos:** o Braxília aparece para todo mundo sem código (`LIBRARY_SAMPLE_ID`, em `tn1Discs.ts`). Tirar antes de vender CDs.
-- **Meus discos:** tocar na capa abre o vídeo do artista (sozinho só na primeira vez) e depois o disco com o player. Disco sem vídeo nem player abre só os links (`LinksSheet.tsx`). O encarte de folhear foi recusado ("brega"): não recriar.
+- **Meus discos (no site desde 29/12):** as caixinhas de acrílico em 3D (aprovadas): puxar para o lado passa, tocar vira, e a inclinação do celular ou o mouse move tudo (o principal; não mexer nas quantidades). Embaixo, só o disco da frente: título, tocar, visor de rádio dos anos 2000 com barras em blocos e degradê (acesas no que já tocou, apagadas no que falta; sem fileira de duração à parte; apagado antes de tocar, some aos poucos na pausa), faixas e vídeo. Não há mais página separada: o scanner abre esta tela no disco escaneado, com o vídeo do artista na primeira vez. Para testar cheia, só no computador: `/?estante=30`. As barras leem o arquivo da música, não o som do player, para a música não parar com a tela do iPhone bloqueada. Recusados, não recriar: leque, prateleira parada, encarte de folhear, CD girando, tela inteira de rádio. Protótipos antigos em `prototipos/`.
 - **No site (28/12), o vídeo do Braxília está aberto a todos:** é um trailer, vai junto com o app (`src/assets/discos/braxilia/video.mp4`, 6 MB; o original tem 42 MB). A tela do vídeo é toda preta, com o vídeo no meio e uma seta. **O player é só teste no computador:** o servidor de desenvolvimento lê `material/<disco>/` (1.m4a…), fora do Git e do site. Falta guardar vídeos e músicas no Firebase Storage (plano Blaze, pede cartão) com regra que confere `users/{uid}/discs/{projectId}`, e a tela da equipe para enviar os arquivos.
 - **O login com Google está no site** (22/12, `npm run deploy`, com as regras do banco). E-mail e senha seguem desligados no Firebase; quando o usuário ligar, trocar `EMAIL_LOGIN` em `AccountModals.tsx`. Falta criar `admins/{uid}` da equipe no painel, para gerar códigos e publicar.
 - **Perfis:** o visitante só tem a conta com os discos, sem página; a página do artista é montada pela equipe.

@@ -1,0 +1,457 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Aparelho de CDs</title>
+<meta name="claude:search" content="Protótipo de uma estante de CDs inspirada em um aparelho de som dos anos 90, preto e azul. Os discos ficam à mostra em fila e a pessoa arrasta o leitor de metal até o disco que quer; ele encaixa, gira e mostra o nome. Dá para testar com 2, 6 ou 30 discos.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+/* The app's own colours (src/index.css) */
+:root{color-scheme:dark;--page:#000;--panel:#0b1226;--control:#14203d;--line:#26345a;--ink:#f2f5fa;--muted:#98a1b3;--action:#1c1cf0;--lit:#6b8df5}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;height:100dvh;overflow:hidden;background:var(--page);color:var(--ink);font:16px/1.4 "Helvetica Neue",Helvetica,Arial,sans-serif;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
+:focus-visible{outline:2px solid var(--lit);outline-offset:3px}
+#app{height:100%;display:grid;grid-template:auto minmax(0,1fr) auto auto/minmax(0,1fr)}
+
+#bar{height:72px;width:100%;max-width:1152px;margin:auto;padding:0 24px;display:flex;align-items:center;gap:16px}
+#bar svg{height:14px}
+#bar .ic{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
+#bar span{width:44px;height:44px;border-radius:16px;background:var(--control);display:grid;place-items:center}
+#bar span:first-of-type{margin-left:auto;background:var(--action)}
+
+/* The discs lie in the dark; only the reader moves */
+#deck{position:relative;overflow:hidden;touch-action:none;perspective:1300px}
+#tray{position:absolute;inset:0;transform-style:preserve-3d}
+.disc{position:absolute;left:0;top:0;width:var(--d);height:var(--d);margin:calc(var(--d)/-2);border-radius:50%;cursor:pointer;will-change:transform}
+.disc>*{position:absolute;inset:0;border-radius:50%}
+.art{background:#c5ccd9 center/cover;-webkit-mask:radial-gradient(circle,transparent 0 7%,#000 7.4%);mask:radial-gradient(circle,transparent 0 7%,#000 7.4%)}
+.art b{position:absolute;inset:12% 0 auto;text-align:center;font-size:calc(var(--d)*.09);color:#fff}
+.hub{background:radial-gradient(circle,transparent 0 10.4%,#eef2f9 10.8% 11.4%,rgb(190 200 218/.86) 11.8% 23%,#7e889b 23.4% 24%,transparent 24.4%)}
+.shine{mix-blend-mode:screen;-webkit-mask:radial-gradient(circle,transparent 0 11%,#000 12%);mask:radial-gradient(circle,transparent 0 11%,#000 12%);background:conic-gradient(transparent 0 6deg,#ff5a5a55 14deg,#ffd45aaa 21deg,#6cff9caa 28deg,#5ad8ffcc 35deg,#6a6affcc 42deg,#e06aff66 50deg,transparent 62deg 96deg,#fff5 112deg,transparent 126deg 184deg,#e06aff55 194deg,#6a6affbb 202deg,#5ad8ffbb 210deg,#6cff9c99 217deg,#ffd45a99 224deg,#ff5a5a44 232deg,transparent 244deg 280deg,#fff4 294deg,transparent 308deg)}
+.dim{background:#000;box-shadow:inset 0 0 0 1px #fff}
+.edge{box-shadow:inset 0 0 0 1.5px rgb(255 255 255/.38),inset 0 0 0 4px rgb(10 14 26/.3)}
+
+/* The rail and the reader: one arm of metal that reaches the middle of the disc */
+#rail{position:absolute;background:var(--line);border-radius:2px}
+#reader{position:absolute;left:0;top:0;width:0;height:0;cursor:grab;touch-action:none;outline-offset:0}
+#reader:active{cursor:grabbing}
+#arm,#grip,#clamp,#beam{position:absolute}
+#arm{background:linear-gradient(var(--metal,180deg),#7c8698,#e9edf4 22%,#c3cad7 60%,#8b95a7);box-shadow:0 10px 24px rgb(0 0 0/.65)}
+#clamp{width:calc(var(--d)*.25);height:calc(var(--d)*.25);margin:calc(var(--d)*-.125);border-radius:50%;background:radial-gradient(circle,var(--page) 0 13%,#8b95a7 14% 17%,#eef1f6 18% 52%,#a9b2c2 100%);box-shadow:0 6px 18px rgb(0 0 0/.6)}
+#clamp::after{content:"";position:absolute;inset:36%;border-radius:50%;background:#39415a;transition:background .2s,box-shadow .2s}
+.held #clamp::after{background:#5a70ff;box-shadow:0 0 14px 5px #1c1cf0}
+#grip{border-radius:14px;background:linear-gradient(var(--metal,180deg),#8b95a7,#f2f5fa 25%,#cfd5e0 65%,#8b95a7);box-shadow:0 8px 22px rgb(0 0 0/.7);transition:scale .15s}
+#grip::after{content:"";position:absolute;inset:0;margin:auto;width:20px;height:14px;background:repeating-linear-gradient(#5d6779 0 2px,transparent 2px 6px)}
+.moving #grip{scale:1.08}
+/* Light that leaves the reader and runs over the discs */
+#beam{width:calc(var(--d)*1.5);height:calc(var(--d)*1.5);margin:calc(var(--d)*-.75);border-radius:50%;background:radial-gradient(circle,rgb(60 74 255/.42),transparent 66%);pointer-events:none}
+
+/* 90 marks at most: a scale to run through many discs */
+#scale{position:absolute;touch-action:none;cursor:pointer}
+#scale[hidden]{display:none}
+#scale i{position:absolute;background:var(--muted);opacity:.45;border-radius:1px}
+#scale i.on{background:var(--ink);opacity:1}
+
+#hint{position:absolute;margin:0;padding:8px 14px;border-radius:20px;background:var(--control);font-size:15px;white-space:nowrap;pointer-events:none;transition:opacity .4s}
+.used #hint{opacity:0}
+
+#info{width:100%;max-width:1152px;margin:auto;padding:12px 24px 14px;display:grid;gap:14px}
+#text{overflow:hidden}
+#text h1{margin:0;font-size:32px;line-height:1.15;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#text p{margin:2px 0 0;color:var(--muted);display:flex;justify-content:space-between;gap:16px}
+#text.a{animation:in-a .22s ease-out}#text.b{animation:in-b .22s ease-out}
+@keyframes in-a{from{transform:translateY(26px);opacity:0}}
+@keyframes in-b{from{transform:translateY(-26px);opacity:0}}
+#open{height:56px;border-radius:16px;background:var(--action);color:#fff;font-weight:700;transition:opacity .25s}
+#app:not(.held) #open{opacity:.45}
+
+/* Only for the test, not part of the app */
+#test{display:flex;align-items:center;justify-content:center;gap:4px;border-top:1px solid var(--panel);color:var(--muted);font-size:14px}
+#test button{min-width:44px;height:44px;padding:0 12px}
+#test button[aria-pressed=true]{color:var(--ink);font-weight:700;text-decoration:underline;text-underline-offset:6px}
+#test[data-tilt=on] #tilt{display:none}
+
+/* The disc's page, here only as a stand-in: it can be pulled down to go back */
+#page{position:fixed;inset:0;z-index:9;background:var(--page);touch-action:none;visibility:hidden;transform:translateY(100%);transition:transform .45s cubic-bezier(.2,.8,.2,1),visibility 0s .45s;display:grid;place-content:center;justify-items:start;padding:24px}
+#page.on{visibility:visible;transform:translateY(var(--pull,0px));transition:transform .45s cubic-bezier(.2,.8,.2,1)}
+#page.pull{transition:none}
+#sleeve{position:relative;width:min(64vw,44dvh);aspect-ratio:1;margin:0 calc(min(64vw,44dvh)*.36) 0 0}
+#sleeve .disc{--d:calc(min(64vw,44dvh)*.96);left:50%;top:50%;transition:transform .7s .15s cubic-bezier(.2,.8,.2,1)}
+#page.on #sleeve .disc{transform:translateX(36%)}
+#sleeve .art{animation:turn 4s linear infinite}
+@keyframes turn{to{transform:rotate(360deg)}}
+#cover{position:absolute;inset:0;border-radius:24px;background:var(--control) center/cover;box-shadow:8px 0 24px rgb(0 0 0/.7)}
+#page h2{font-size:32px;line-height:1.15;margin:28px 0 2px}
+#page p{margin:0;color:var(--muted);max-width:34ch}
+#page p+p{margin-top:18px}
+#back{position:absolute;left:14px;top:14px;width:44px;height:44px;display:grid;place-items:center}
+#back svg{width:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+
+@media(orientation:landscape){
+  #info{grid-template-columns:minmax(0,1fr) 260px;align-items:center}
+  #text p{justify-content:flex-start}
+}
+@media(min-width:760px) and (min-height:600px){#text h1{font-size:44px}#text p{font-size:18px}}
+@media(max-height:480px){#bar{height:52px}#info{padding:4px 24px 6px}#text h1{font-size:24px}#open{height:46px}#test button{height:32px}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="bar" aria-hidden="true">
+    <svg class="ic" viewBox="0 0 24 24"><path d="M3 6h18M3 12h18M3 18h18"/></svg>
+    <svg viewBox="0 0 1898 314" fill="currentColor" fill-rule="evenodd"><path d="M0 0H731L1191 211V0H1719V275H1898V314H1172L708 98V314H180V39H0ZM369 39V275H549V39ZM1350 39V275H1530V39Z"/></svg>
+    <span><svg class="ic" viewBox="0 0 24 24"><path d="M3 8V5a2 2 0 0 1 2-2h3M16 3h3a2 2 0 0 1 2 2v3M21 16v3a2 2 0 0 1-2 2h-3M8 21H5a2 2 0 0 1-2-2v-3M7 12h10"/></svg></span>
+    <span><svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M5 21a7 7 0 0 1 14 0"/></svg></span>
+  </div>
+  <div id="deck">
+    <div id="tray">
+      <div id="discs"></div>
+      <div id="rail"></div>
+      <div id="beam"></div>
+      <div id="reader" role="slider" tabindex="0" aria-label="Leitor. Leve até um disco" aria-valuemin="1"><div id="arm"></div><div id="clamp"></div><div id="grip"></div></div>
+    </div>
+    <div id="scale" hidden></div>
+    <p id="hint">Arraste o leitor até um disco</p>
+  </div>
+  <div id="info">
+    <div id="text"><h1 id="name"></h1><p><span id="artist"></span><span id="count"></span></p></div>
+    <button id="open">Abrir o disco</button>
+  </div>
+  <div id="test"><span>Teste com</span><button data-n="2">2</button><button data-n="6">6</button><button data-n="30">30</button><button id="tilt" hidden>Ligar inclinação</button></div>
+</div>
+<div id="page" role="dialog" aria-modal="true" aria-labelledby="ptitle" inert>
+  <button id="back" aria-label="Voltar"><svg viewBox="0 0 24 24"><path d="M19 12H5M12 19l-7-7 7-7"/></svg></button>
+  <div id="sleeve"><div class="disc"><div class="art" id="part"></div><div class="hub"></div><div class="shine"></div><div class="edge"></div></div><div id="cover"></div></div>
+  <h2 id="ptitle"></h2><p id="partist"></p>
+  <p>Aqui entra a página que você já aprovou. Puxe para baixo para voltar.</p>
+</div>
+<script>
+{
+const $ = (id) => document.getElementById(id);
+const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const app = $('app'), deck = $('deck'), reader = $('reader');
+const REAL = [
+  { title: 'Braxília', artist: 'Arbage', img: 'braxilia.jpg' },
+  { title: 'Pirâmide', artist: 'Malcher', img: 'piramide.jpg' },
+];
+const TINTS = ['#1c1cf0', '#8a929e', '#0f1c5c', '#d8dde6', '#3e6ae6', '#2a2f3a'];
+const paint = (el, d) => {
+  el.style.backgroundImage = d.img ? `url(${d.img})` : 'none';
+  el.style.backgroundColor = d.tint ?? '#14203d';
+};
+
+let discs = [], els = [], ticks = [];
+// Everything runs along one axis: down the screen on an upright phone, across it otherwise
+let upright = true, long = 600, cross = 375, size = 200, pitch = 212, margin = 0, limit = 0, line = 180, rail = 340;
+let at = 0, speed = 0, goal = 0;      // the reader, counted in discs
+let view = 0, viewSpeed = 0, viewGoal = null; // how far the row was moved, in px
+let grab = null, last = -1, calmFor = 0, held = false;
+let tiltX = 0, tiltY = 0, aimX = 0, aimY = 0;
+
+const end = () => discs.length - 1;
+const near = () => clamp(Math.round(at), 0, end());
+const middle = (i) => margin + (i + 0.5) * pitch - view;
+
+function measure() {
+  const w = deck.clientWidth, h = deck.clientHeight, n = discs.length;
+  upright = h > w;
+  long = upright ? h : w;
+  cross = upright ? w : h;
+  // Few discs grow to fill the space; many keep a good size and the row moves instead
+  const most = upright ? cross - 104 : cross - 76;
+  const least = Math.min(most, upright ? long / 3.3 : Math.max((long - 16) / 6 / 1.06, 110));
+  size = clamp((long - 16) / n / 1.06, least, most);
+  pitch = size * 1.06;
+  margin = Math.max(8, (long - n * pitch) / 2);
+  limit = Math.max(0, n * pitch + 16 - long);
+  view = clamp(view, 0, limit);
+  line = upright ? Math.max(size / 2 + 30, cross / 2 - 14) : (cross - 60) / 2 + 2;
+  rail = upright ? cross - 34 : cross - 30;
+  deck.style.setProperty('--d', `${size}px`);
+  deck.style.setProperty('--metal', upright ? '180deg' : '90deg');
+
+  const put = (el, css) => Object.assign(el.style, css);
+  const px = (v) => `${v}px`;
+  const thick = clamp(size * 0.15, 22, 54), reach = rail - line;
+  put($('rail'), upright ? { left: px(rail - 1), top: 0, width: '2px', height: '100%' } : { top: px(rail - 1), left: 0, height: '2px', width: '100%' });
+  put($('arm'), upright ? { left: 0, top: px(-thick / 2), width: px(reach), height: px(thick) } : { top: 0, left: px(-thick / 2), height: px(reach), width: px(thick) });
+  const g = Math.max(48, thick + 16);
+  put($('grip'), upright ? { left: px(reach - 22), top: px(-g / 2 - 6), width: '46px', height: px(g + 12) } : { top: px(reach - 22), left: px(-g / 2 - 6), height: '44px', width: px(g + 12) });
+  put($('hint'), upright ? { left: '50%', bottom: '10px', top: '', translate: '-50%' } : { left: '50%', top: '4px', bottom: '', translate: '-50%' });
+
+  const s = $('scale');
+  s.hidden = limit < pitch;
+  put(s, upright ? { left: 0, top: '16px', bottom: '16px', width: '40px', right: '', height: 'auto' } : { left: '24px', right: '24px', top: 0, height: '36px', width: 'auto', bottom: '' });
+  ticks.forEach((t, i) => {
+    const p = `${(i / Math.max(1, end())) * 100}%`;
+    put(t, upright ? { top: p, left: '10px', width: '12px', height: '2px' } : { left: p, top: '10px', width: '2px', height: '12px' });
+  });
+  put($('hint'), { visibility: limit && !upright ? 'hidden' : '' });
+}
+
+function load(n) {
+  discs = Array.from({ length: n }, (_, i) => REAL[i] ?? { title: `Disco de teste ${i + 1}`, artist: 'Só para encher', tint: TINTS[i % TINTS.length], n: i + 1 });
+  els = discs.map((d) => {
+    const el = document.createElement('div');
+    el.className = 'disc';
+    el.innerHTML = '<div class="art"></div><div class="hub"></div><div class="shine"></div><div class="edge"></div><div class="dim"></div>';
+    const [art, , shine, , dim] = el.children;
+    paint(art, d);
+    if (!d.img) {
+      const b = document.createElement('b');
+      b.textContent = d.n;
+      if (d.tint === '#d8dde6') b.style.color = '#14203d';
+      art.append(b);
+    }
+    return { el, art, shine, dim, turn: 0, rate: 0 };
+  });
+  $('discs').replaceChildren(...els.map((e) => e.el));
+  ticks = discs.map(() => document.createElement('i'));
+  $('scale').replaceChildren(...ticks);
+  document.querySelectorAll('[data-n]').forEach((b) => b.setAttribute('aria-pressed', b.dataset.n == n));
+  reader.setAttribute('aria-valuemax', n);
+  view = 0; viewSpeed = 0; viewGoal = null; grab = null; last = -1;
+  measure();
+  // The machine wakes up: the reader comes from the far end to the first disc
+  at = still ? 0 : Math.min(end(), 2) + 0.45; speed = 0;
+  go(0);
+}
+
+function letLoose() { calmFor = 0; if (held) { held = false; app.classList.remove('held'); } }
+/** Sends the reader to a disc, bringing it into view */
+function go(i) {
+  goal = clamp(Math.round(i), 0, end());
+  if (Math.abs(goal - at) > 0.02) letLoose();
+  const c = margin + (goal + 0.5) * pitch;
+  if (c - view < pitch * 0.62 || c - view > long - pitch * 0.62) viewGoal = clamp(c - long / 2, 0, limit);
+}
+
+function say(i) {
+  const d = discs[i], from = last;
+  last = i;
+  $('name').textContent = d.title;
+  $('artist').textContent = d.artist;
+  $('count').textContent = `${i + 1} de ${discs.length}`;
+  reader.setAttribute('aria-valuenow', i + 1);
+  reader.setAttribute('aria-valuetext', `${d.title}, de ${d.artist}`);
+  ticks.forEach((t, k) => t.classList.toggle('on', k === i));
+  if (from < 0) return;
+  if (navigator.userActivation?.hasBeenActive) navigator.vibrate?.(7);
+  const box = $('text');
+  box.className = '';
+  void box.offsetWidth;
+  box.className = i > from ? 'a' : 'b';
+}
+
+let before = performance.now();
+function frame(now) {
+  const dt = Math.min((now - before) / 1000, 0.04);
+  before = now;
+
+  if (grab?.kind === 'reader') {
+    // Close to the edge, the row runs under the reader
+    const zone = Math.min(80, long * 0.16);
+    const push = grab.now < zone ? grab.now / zone - 1 : grab.now > long - zone ? (grab.now - long + zone) / zone : 0;
+    if (grab.moved && limit) view = clamp(view + clamp(push, -1, 1) * pitch * 6 * dt, 0, limit);
+    let to = (grab.now - grab.hold - margin + view) / pitch - 0.5;
+    if (to < 0) to *= 0.25;
+    if (to > end()) to = end() + (to - end()) * 0.25;
+    speed = (to - at) / Math.max(dt, 0.001);
+    at = to;
+  } else {
+    if (grab?.kind === 'scale') goal = clamp((grab.now - 16) / (long - 32), 0, 1) * end();
+    speed += ((goal - at) * 150 - speed * 19) * dt;
+    at += speed * dt;
+    if (still) { at = goal; speed = 0; }
+    if (grab?.kind === 'scale') view = clamp(margin + (at + 0.5) * pitch - long / 2, 0, limit);
+  }
+
+  if (grab?.kind !== 'row' && grab?.kind !== 'scale') {
+    if (viewGoal !== null) {
+      view += (viewGoal - view) * Math.min(1, dt * 9);
+      if (Math.abs(viewGoal - view) < 0.5) viewGoal = null;
+    } else if (Math.abs(viewSpeed) > 12) {
+      view = clamp(view + viewSpeed * dt, 0, limit);
+      viewSpeed *= Math.exp(-3 * dt);
+      if (Math.abs(viewSpeed) <= 12) follow();
+    }
+  }
+
+  const i = near();
+  if (i !== last) say(i);
+  if (!grab && Math.abs(speed) < 0.06 && Math.abs(at - i) < 0.01) {
+    calmFor += dt;
+    if (calmFor > 0.1 && !held) { held = true; app.classList.add('held'); }
+  } else letLoose();
+
+  tiltX += (aimX - tiltX) * Math.min(1, dt * 7);
+  tiltY += (aimY - tiltY) * Math.min(1, dt * 7);
+  // The whole tray leans with the hand
+  $('tray').style.transform = `rotateY(${tiltX * 9}deg) rotateX(${-tiltY * 7}deg)`;
+
+  els.forEach((d, k) => {
+    const c = middle(k), out = c < -size || c > long + size;
+    d.el.style.display = out ? 'none' : '';
+    const on = held && k === i;
+    d.rate += ((on && !still ? 140 : 0) - d.rate) * Math.min(1, dt * (on ? 1.6 : 3));
+    d.turn += d.rate * dt;
+    // Left alone, it comes to rest with the cover upright
+    if (!on && d.rate < 45) { const rest = Math.round(d.turn / 360) * 360; d.turn += (rest - d.turn) * Math.min(1, dt * 4); }
+    if (out) return;
+    const far = k - at, close = Math.max(0, 1 - Math.abs(far));
+    d.el.style.transform = `translate3d(${upright ? line : c}px,${upright ? c : line}px,0)`;
+    d.art.style.transform = `rotate(${d.turn}deg)`;
+    // The rainbow answers to the reader going by and to the hand
+    d.shine.style.transform = `rotate(${far * 75 + tiltX * 80 + tiltY * 50 - 20}deg)`;
+    d.shine.style.opacity = 0.4 + close * 0.5;
+    d.dim.style.opacity = 0.5 * (1 - close);
+  });
+  const r = middle(at);
+  reader.style.transform = `translate3d(${upright ? line : r}px,${upright ? r : line}px,34px)`;
+  $('beam').style.transform = `translate3d(${upright ? line : r}px,${upright ? r : line}px,1px)`;
+  $('beam').style.opacity = held ? 0.55 : 1;
+  requestAnimationFrame(frame);
+}
+/** After the row is moved by hand, the reader goes to a disc that is in sight */
+function follow() {
+  const c = middle(goal);
+  if (c > size * 0.45 && c < long - size * 0.45) return;
+  goal = clamp(Math.round((view + long / 2 - margin) / pitch - 0.5), 0, end());
+  letLoose();
+}
+
+const along = (e) => { const b = deck.getBoundingClientRect(); return upright ? e.clientY - b.top : e.clientX - b.left; };
+deck.addEventListener('pointerdown', (e) => {
+  if (e.button) return;
+  const p = along(e), onReader = reader.contains(e.target);
+  const kind = $('scale').contains(e.target) ? 'scale' : onReader || !limit ? 'reader' : 'row';
+  // Grabbed away from the reader (few discs): it only follows once the finger moves
+  grab = { kind: onReader || kind !== 'reader' ? kind : 'wait', start: p, now: p, hold: p - middle(at), view, moved: false, disc: e.target.closest('.disc'), time: e.timeStamp, was: p, rate: 0 };
+  if (kind === 'reader' && onReader) app.classList.add('moving');
+  if (kind === 'scale') letLoose();
+  viewSpeed = 0; viewGoal = null;
+  try { deck.setPointerCapture(e.pointerId); } catch {}
+});
+deck.addEventListener('pointermove', (e) => {
+  if (!grab) {
+    if (e.pointerType === 'mouse' && !sensor) { aimX = (e.clientX / innerWidth) * 2 - 1; aimY = (e.clientY / innerHeight) * 2 - 1; }
+    return;
+  }
+  const p = along(e), dt = (e.timeStamp - grab.time) / 1000;
+  if (dt > 0) grab.rate = grab.rate * 0.5 + ((p - grab.was) / dt) * 0.5;
+  grab.now = grab.was = p; grab.time = e.timeStamp;
+  if (!grab.moved && Math.abs(p - grab.start) > 6) {
+    grab.moved = true;
+    app.classList.add('used');
+    if (grab.kind === 'wait') { grab.kind = 'reader'; app.classList.add('moving'); }
+  }
+  if (grab.kind === 'row' && grab.moved) view = clamp(grab.view - (p - grab.start), 0, limit);
+});
+const drop = (e) => {
+  if (!grab) return;
+  const g = grab;
+  grab = null;
+  app.classList.remove('moving');
+  if (g.kind === 'scale') { go(goal); return; }
+  if (!g.moved) {
+    if (e.type === 'pointercancel') return;
+    const k = els.findIndex((d) => d.el === g.disc);
+    if (g.disc && k !== near()) { app.classList.add('used'); go(k); }
+    else if (g.disc || g.kind === 'reader') openDisc();
+    return;
+  }
+  const fresh = e.timeStamp - g.time < 90 ? g.rate : 0;
+  if (g.kind === 'row') { viewSpeed = clamp(-fresh, -3500, 3500); if (Math.abs(viewSpeed) <= 12) follow(); }
+  else { speed = clamp(fresh / pitch, -8, 8); go(at + speed * 0.07); }
+};
+deck.addEventListener('pointerup', drop);
+deck.addEventListener('pointercancel', drop);
+document.addEventListener('pointerleave', () => { if (!sensor) aimX = aimY = 0; });
+
+let pushed = 0, wheelAt = 0;
+deck.addEventListener('wheel', (e) => {
+  e.preventDefault();
+  const d = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY;
+  if (e.timeStamp - wheelAt > 200) pushed = 0;
+  wheelAt = e.timeStamp;
+  pushed += e.deltaMode ? d * 40 : d;
+  if (Math.abs(pushed) < 60) return;
+  app.classList.add('used');
+  go(goal + Math.sign(pushed));
+  pushed = 0;
+}, { passive: false });
+reader.addEventListener('keydown', (e) => {
+  const to = { ArrowRight: goal + 1, ArrowDown: goal + 1, ArrowLeft: goal - 1, ArrowUp: goal - 1, Home: 0, End: end() }[e.key];
+  if (to !== undefined) { e.preventDefault(); app.classList.add('used'); go(to); }
+  if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openDisc(); }
+});
+document.querySelectorAll('[data-n]').forEach((b) => { b.onclick = () => load(Number(b.dataset.n)); });
+
+const page = $('page');
+function openDisc() {
+  const d = discs[near()];
+  $('ptitle').textContent = d.title;
+  $('partist').textContent = d.artist;
+  paint($('cover'), d);
+  paint($('part'), d);
+  page.style.setProperty('--pull', '0px');
+  page.inert = false;
+  page.classList.add('on');
+  $('back').focus({ preventScroll: true });
+}
+function closeDisc() { page.classList.remove('on', 'pull'); page.inert = true; reader.focus({ preventScroll: true }); }
+$('open').onclick = openDisc;
+$('back').onclick = closeDisc;
+page.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeDisc(); });
+let pull = null;
+page.addEventListener('pointerdown', (e) => { if (!$('back').contains(e.target)) pull = { y: e.clientY, by: 0 }; });
+addEventListener('pointermove', (e) => {
+  if (!pull) return;
+  pull.by = Math.max(0, e.clientY - pull.y);
+  page.classList.add('pull');
+  page.style.setProperty('--pull', `${pull.by}px`);
+});
+const endPull = () => {
+  if (!pull) return;
+  const far = pull.by > innerHeight * 0.16;
+  pull = null;
+  page.classList.remove('pull');
+  if (far) closeDisc(); else page.style.setProperty('--pull', '0px');
+};
+addEventListener('pointerup', endPull);
+addEventListener('pointercancel', endPull);
+
+// The phone's tilt. However the person holds it becomes "level" after a few seconds
+let sensor = false, level = null;
+function feel(e) {
+  if (e.gamma === null || still) return;
+  const turned = screen.orientation?.angle ?? window.orientation ?? 0;
+  const [x, y] = turned === 90 ? [e.beta, -e.gamma] : turned === 270 || turned === -90 ? [-e.beta, e.gamma] : [e.gamma, e.beta];
+  sensor = true;
+  $('test').dataset.tilt = 'on';
+  // Near upright the angles jump from one end to the other: take that as a new level
+  if (!level || Math.abs(x - level[0]) > 60 || Math.abs(y - level[1]) > 60) level = [x, y];
+  level = [level[0] + (x - level[0]) * 0.006, level[1] + (y - level[1]) * 0.006];
+  aimX = clamp((x - level[0]) / 20, -1, 1);
+  aimY = clamp((y - level[1]) / 20, -1, 1);
+}
+addEventListener('deviceorientation', feel);
+if (window.DeviceOrientationEvent?.requestPermission && matchMedia('(pointer: coarse)').matches) {
+  $('tilt').hidden = false;
+  $('tilt').onclick = async () => {
+    try { if ((await DeviceOrientationEvent.requestPermission()) !== 'granted') $('tilt').textContent = 'Inclinação bloqueada'; }
+    catch { $('tilt').textContent = 'Inclinação bloqueada aqui'; }
+  };
+}
+
+load(2);
+const fit = new ResizeObserver(() => { measure(); go(goal); });
+fit.observe(deck);
+requestAnimationFrame(frame);
+}
+</script>
+</body>
+</html>

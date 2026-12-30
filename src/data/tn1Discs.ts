@@ -29,6 +29,25 @@ const BRAXILIA_TRACKS: [title: string, durationSec: number][] = [
   ['sapohas', 197],
 ];
 
+/** Order and names of the artist's own files; the back cover prints none. */
+const PIRAMIDE_TRACKS: [title: string, durationSec: number][] = [
+  ['Ascensão', 229],
+  ['Equilíbrio', 286],
+  ['ideias e sonhos', 121],
+  ['i.a', 165],
+  ['Lavagem cerebral', 199],
+  ['Robôs', 378],
+];
+
+const tracksOf = (folder: string, tracks: [title: string, durationSec: number][]) =>
+  tracks.map(([title, durationSec], i) => ({
+    id: `${folder}-${i + 1}`,
+    title,
+    durationSec,
+    trackNumber: i + 1,
+    audio: material(`${folder}/${i + 1}.m4a`),
+  }));
+
 export const TN1_DISCS: MusicProject[] = [
   {
     id: 'tn1-braxilia',
@@ -53,13 +72,7 @@ export const TN1_DISCS: MusicProject[] = [
     description: '',
     linerNotes: '',
     tags: [],
-    tracks: BRAXILIA_TRACKS.map(([title, durationSec], i) => ({
-      id: `braxilia-${i + 1}`,
-      title,
-      durationSec,
-      trackNumber: i + 1,
-      audio: material(`braxilia/${i + 1}.m4a`),
-    })),
+    tracks: tracksOf('braxilia', BRAXILIA_TRACKS),
     player: true,
     artistVideo: braxiliaVideo,
     listenUrl: 'https://open.spotify.com/album/5q1lif1zVJ5ulC0ojZHZT7',
@@ -75,8 +88,7 @@ export const TN1_DISCS: MusicProject[] = [
     },
   },
   {
-    // Still missing: links, credits, price and whether its CDs already exist.
-    // No track list: the owner said it is not needed
+    // Still missing: links, credits, price and whether its CDs already exist
     id: 'tn1-piramide',
     title: 'Pirâmide',
     slug: 'piramide',
@@ -98,7 +110,8 @@ export const TN1_DISCS: MusicProject[] = [
     description: '',
     linerNotes: '',
     tags: [],
-    tracks: [],
+    tracks: tracksOf('piramide', PIRAMIDE_TRACKS),
+    player: true,
     cd: { status: 'have', copies: 0 },
     artwork: { backCover: piramideBack },
   },

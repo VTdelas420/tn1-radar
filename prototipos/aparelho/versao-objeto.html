@@ -1,0 +1,980 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Aparelho de CDs</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+:root{color-scheme:dark;--ink:#f2f5fa;--muted:#98a1b3;--line:#26345a;--lit:#7f9bff}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;height:100dvh;overflow:hidden;background:#000;color:var(--ink);font:16px/1.4 "Helvetica Neue",Helvetica,Arial,sans-serif;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:pointer}
+:focus-visible{outline:2px solid var(--lit);outline-offset:2px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+#stage{position:absolute;inset:0;touch-action:none;cursor:grab;outline-offset:-3px}
+#stage canvas{display:block;width:100%;height:100%}
+#bar{position:absolute;inset:0 0 auto;z-index:4;height:60px;max-width:1152px;margin:auto;padding:0 20px;display:flex;align-items:center;gap:2px;color:var(--muted);font-size:14px;white-space:nowrap;pointer-events:none}
+#bar svg{height:14px;margin-right:auto;color:var(--ink)}
+#bar button{min-width:40px;height:44px;padding:0 8px;pointer-events:auto}
+#bar button[aria-pressed=true]{color:var(--ink);font-weight:700;text-decoration:underline;text-underline-offset:6px}
+#with{margin:0 6px}
+#label{position:absolute;inset-inline:24px;margin:0;text-align:center;pointer-events:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--muted)}
+#label b{color:var(--ink)}
+/* The machine is drawn in 3D; these are its keys for the finger, the keyboard and screen readers */
+.hit{position:absolute;z-index:2;border-radius:8px;touch-action:none}
+#knob{border-radius:50%;cursor:grab}
+.mark{z-index:3}
+button.sr:focus-visible{position:fixed;left:16px;bottom:16px;z-index:9;width:auto;height:44px;clip-path:none;padding:0 16px;background:#000}
+#sheet{position:absolute;inset:0 0 auto;z-index:3;background:#000;overflow:auto;padding:64px 24px 12px;opacity:0;visibility:hidden;transition:opacity .25s,visibility .25s;scrollbar-width:none;-webkit-mask:linear-gradient(#000 calc(100% - 36px),transparent);mask:linear-gradient(#000 calc(100% - 36px),transparent)}
+#sheet.open{opacity:1;visibility:visible}
+#sheet>*{width:100%;max-width:560px;margin:0 auto;padding:0;list-style:none}
+#sheet li button,#sheet dl div{width:100%;min-height:44px;display:flex;align-items:center;gap:14px;text-align:left;color:var(--muted)}
+#sheet dl div{justify-content:space-between;border-bottom:1px solid var(--line)}
+#sheet dd{margin:0;color:var(--ink);text-align:right}
+#sheet li button span:nth-child(2){flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#sheet li button[aria-current]{color:var(--ink);font-weight:700}
+#sheet video{display:block;height:100%;object-fit:contain}
+#sheet p{color:var(--muted)}
+@media(max-width:480px){#tilt:not([hidden])+#with{display:none}}
+@media(max-height:480px){#bar{height:44px}#sheet{padding-top:44px}}
+</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js"}}</script>
+</head>
+<body>
+<div id="stage" tabindex="0" role="group" aria-label="Seus discos. Setas para passar, Enter para colocar no aparelho."></div>
+<div id="bar"><svg viewBox="0 0 1898 314" fill="currentColor" fill-rule="evenodd" role="img" aria-label="TN1"><path d="M0 0H731L1191 211V0H1719V275H1898V314H1172L708 98V314H180V39H0ZM369 39V275H549V39ZM1350 39V275H1530V39Z"/></svg><button id="tilt" hidden>Inclinação</button><span id="with">Teste com</span><button data-n="1">1</button><button data-n="2">2</button><button data-n="6">6</button><button data-n="30">30</button></div>
+<p id="label"></p>
+<div id="sheet"></div>
+<button class="hit" id="panel" aria-label="Painel: mudar o desenho"></button>
+<button class="hit" id="faixas" data-tab="faixas" aria-expanded="false"><span class="sr">Faixas</span></button>
+<button class="hit" id="ficha" data-tab="ficha" aria-expanded="false"><span class="sr">Projeto</span></button>
+<button class="hit" id="video" data-tab="video" aria-expanded="false"><span class="sr">Vídeo</span></button>
+<button class="sr" id="eject">Tirar o disco</button>
+<button class="sr" id="prev">Música anterior</button>
+<button class="sr" id="play">Tocar</button>
+<button class="sr" id="next">Próxima música</button>
+<div class="hit" id="knob" role="slider" tabindex="0" aria-label="Volume" aria-valuemin="0" aria-valuemax="30"></div>
+<p class="sr" role="status" id="say"></p>
+<script type="module">
+import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js';
+const $ = (id) => document.getElementById(id);
+const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+const mix = (a, b, t) => a + (b - a) * t;
+const smooth = (t) => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); };
+const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const stage = $('stage');
+const clock = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
+
+// The real songs exist only on the owner's computer; anywhere else a test beat plays in their place
+const LOCAL = ['localhost', '127.0.0.1'].includes(location.hostname) && !location.search.includes('som=teste');
+const REAL = [
+  { title: 'Braxília', artist: 'Arbage', img: 'braxilia.jpg', back: 'braxilia-verso.jpg', year: '2026', place: 'Brasília, DF', songs: LOCAL ? '/material/braxilia/' : '', video: LOCAL ? '/src/assets/discos/braxilia/video.mp4' : '',
+    tracks: [['intrus', 45], ['não-coisas', 154], ['stilus khandhangus', 103], ['speros logus pego', 163], ['brax', 133], ['ciborgues', 185], ['sapohas', 197]] },
+  { title: 'Pirâmide', artist: 'Malcher', img: 'piramide.jpg', back: 'piramide-verso.webp', year: '2025', place: 'Samambaia, DF', tracks: [['Som de teste', 30]] },
+];
+const TINTS = ['#22252c', '#8a929e', '#0f1c5c', '#c4cad5', '#3a5bb0', '#5b616c'];
+
+let discs = [], cases = [];
+let W = 375, H = 812;
+let pos = 0, speed = 0, goal = 0, grab = null, seen = -1;
+let loaded = -1, track = 0, reading = 0, notice = '', noticeFor = 0, busy = false;
+let tiltX = 0, tiltY = 0, aimX = 0, aimY = 0;
+const end = () => discs.length - 1;
+const near = () => clamp(Math.round(pos), 0, end());
+
+/* ==== The studio: one unit is 10 cm, and everything has the size of the real thing ==== */
+const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.05;
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.shadowMap.autoUpdate = false; // only drawn again when something that casts one moves
+stage.append(renderer.domElement);
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0);
+const camera = new THREE.PerspectiveCamera(28, 1, 0.5, 60);
+
+// Softboxes in a dark room: this is what the metal and the acrylic reflect
+{
+  const room = new THREE.Scene();
+  const panel = (w, h, x, y, z, light, tint = 0xffffff, lean = 0) => {
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ color: new THREE.Color(tint).multiplyScalar(light), side: THREE.DoubleSide }));
+    m.position.set(x, y, z); m.lookAt(0, 0, 0); m.rotateZ(lean); room.add(m);
+  };
+  room.add(new THREE.Mesh(new THREE.SphereGeometry(20, 24, 16), new THREE.MeshBasicMaterial({ color: 0x0a0b0e, side: THREE.BackSide })));
+  panel(9, 3.2, -1, 9, 3, 11);
+  panel(1.6, 9, -10, 3, 3, 7);
+  panel(1.1, 7, 10, 2, 1, 5, 0xbfd0ff);
+  panel(7, 1.2, 3, 5, 10, 2.4);
+  panel(16, 5, 0, -6, 9, 0.6);
+  panel(12, 2.2, 1, 5.5, -9, 1.1, 0xdfe6ff);
+  panel(1.5, 14, -4.2, 3.5, 10, 2.8, 0xffffff, 0.45);
+  panel(0.4, 14, -2.2, 3.5, 10.5, 2.4, 0xffffff, 0.45);
+  const pm = new THREE.PMREMGenerator(renderer);
+  scene.environment = pm.fromScene(room, 0.015).texture;
+}
+scene.environmentIntensity = 0.85;
+const key = new THREE.DirectionalLight(0xfff4e6, 1.9);
+key.position.set(-3.2, 7, 5);
+key.castShadow = true;
+key.shadow.mapSize.set(1536, 1536);
+Object.assign(key.shadow.camera, { left: -6, right: 6, top: 5, bottom: -5, near: 1, far: 20 });
+key.shadow.radius = 5; key.shadow.bias = -0.0004; key.shadow.normalBias = 0.012;
+scene.add(key);
+// The display's own light, spilling over the keys and into the well with the bass
+const spill = new THREE.PointLight(0x63c8ff, 0, 5, 1.6), wellLight = new THREE.PointLight(0x5a7bff, 0, 2.6, 1.6);
+scene.add(spill, wellLight);
+
+/* ---- Surfaces ---- */
+const paper = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return [c, c.getContext('2d')]; };
+const texture = (c, colour) => { const t = new THREE.CanvasTexture(c); t.anisotropy = 8; if (colour) t.colorSpace = THREE.SRGBColorSpace; return t; };
+function noise(kind) {
+  const [c, g] = paper(512, 512), d = g.createImageData(512, 512);
+  for (let y = 0; y < 512; y++) {
+    let run = 0, v = 150;
+    for (let x = 0; x < 512; x++) {
+      if (kind === 'brush') { if (run-- <= 0) { run = 20 + Math.random() * 160; v = 124 + Math.random() * 66; } } else v = 110 + Math.random() * 60;
+      const i = (y * 512 + x) * 4; d.data[i] = d.data[i + 1] = d.data[i + 2] = v; d.data[i + 3] = 255;
+    }
+  }
+  g.putImageData(d, 0, 0);
+  const t = texture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(kind === 'brush' ? 0.5 : 1.6, kind === 'brush' ? 2.2 : 1.6);
+  return t;
+}
+const brush = noise('brush'), grain = noise('grain');
+const phys = (o) => new THREE.MeshPhysicalMaterial(o);
+const M = {
+  alu: phys({ color: 0xb4b8bf, metalness: 1, roughness: 0.42, roughnessMap: brush, bumpMap: brush, bumpScale: 0.12, anisotropy: 0.75, anisotropyRotation: Math.PI / 2 }),
+  silver: new THREE.MeshStandardMaterial({ color: 0xa9aeb6, metalness: 0.75, roughness: 0.44, bumpMap: grain, bumpScale: 0.12 }),
+  dark: new THREE.MeshStandardMaterial({ color: 0x1b1d22, metalness: 0.25, roughness: 0.52, bumpMap: grain, bumpScale: 0.25 }),
+  gap: new THREE.MeshStandardMaterial({ color: 0x050506, roughness: 0.9 }),
+  gloss: phys({ color: 0x030304, roughness: 0.12, clearcoat: 1, clearcoatRoughness: 0.04 }),
+  keycap: new THREE.MeshStandardMaterial({ color: 0xd3d6da, metalness: 0.35, roughness: 0.38, bumpMap: grain, bumpScale: 0.06 }),
+  keydark: phys({ color: 0x23262d, metalness: 0.3, roughness: 0.4, bumpMap: grain, bumpScale: 0.1, clearcoat: 0.4, clearcoatRoughness: 0.3 }),
+  chrome: phys({ color: 0xe6e9ee, metalness: 1, roughness: 0.12 }),
+  spun: phys({ color: 0xd0d3d8, metalness: 1, roughness: 0.3, anisotropy: 0.95, anisotropyRotation: Math.PI / 2 }),
+  satin: phys({ color: 0xc9cdd3, metalness: 0.9, roughness: 0.34, side: THREE.DoubleSide }),
+  rubber: new THREE.MeshStandardMaterial({ color: 0x0c0d0f, roughness: 0.75 }),
+  cone: phys({ color: 0x8f959f, metalness: 0.55, roughness: 0.5, bumpMap: grain, bumpScale: 0.3 }),
+  tray: phys({ color: 0x1d1f24, roughness: 0.42, bumpMap: grain, bumpScale: 0.1 }),
+  // Clear plastic: a black surface added over the picture leaves only its reflections
+  glass: phys({ color: 0, roughness: 0.055, metalness: 0, ior: 1.5, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }),
+  // Over the display: the room barely shows in it, and its own light does not
+  tube: phys({ color: 0, roughness: 0.05, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, envMapIntensity: 0.4 }),
+  lid: phys({ color: 0x1a2cc4, roughness: 0.1, transparent: true, opacity: 0.17, depthWrite: false, side: THREE.DoubleSide }),
+};
+M.tube.onBeforeCompile = (s) => { s.fragmentShader = s.fragmentShader.replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\nreflectedLight.directSpecular *= 0.;'); };
+function plate(w, h, d, r, b = 0.012, hole) {
+  const x = w / 2 - b, y = h / 2 - b, k = Math.max(0.001, r - b), s = new THREE.Shape();
+  s.moveTo(-x + k, -y).lineTo(x - k, -y).quadraticCurveTo(x, -y, x, -y + k).lineTo(x, y - k).quadraticCurveTo(x, y, x - k, y).lineTo(-x + k, y).quadraticCurveTo(-x, y, -x, y - k).lineTo(-x, -y + k).quadraticCurveTo(-x, -y, -x + k, -y);
+  if (hole) s.holes.push(new THREE.Path().absarc(hole.x, hole.y, hole.r + b, 0, Math.PI * 2));
+  const g = new THREE.ExtrudeGeometry(s, { depth: d - 2 * b, bevelSize: b, bevelThickness: b, bevelSegments: 4, curveSegments: hole ? 48 : 10 });
+  return g.translate(0, 0, b - d / 2);
+}
+/** A ring whose grooves run around it, so the light stretches as on spun metal */
+function spunRing(a, z, n = 96) {
+  const g = new THREE.RingGeometry(a, z, n, 1), p = g.attributes.position, uv = g.attributes.uv;
+  for (let i = 0; i < p.count; i++) uv.setXY(i, ((i % (n + 1)) / n) * 24, Math.hypot(p.getX(i), p.getY(i)) * 4);
+  return g;
+}
+const mesh = (g, m, x = 0, y = 0, z = 0, shadow = true) => { const o = new THREE.Mesh(g, m); o.position.set(x, y, z); o.castShadow = o.receiveShadow = shadow; return o; };
+/** Ink printed on a part */
+function print(w, h, draw, x, y, z, res = 420) {
+  const [c, g] = paper(Math.ceil(w * res), Math.ceil(h * res));
+  g.scale(res, res); draw(g, w, h);
+  const o = mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshStandardMaterial({ map: texture(c, true), transparent: true, roughness: 0.6, polygonOffset: true, polygonOffsetFactor: -2 }), x, y, z, false);
+  o.receiveShadow = true;
+  return o;
+}
+const type = (g, text, size, colour, x, y, weight = 700, align = 'center') => { g.font = `${weight} ${size * 100}px "Helvetica Neue", Helvetica, Arial, sans-serif`; g.save(); g.translate(x, y); g.scale(0.01, 0.01); g.fillStyle = colour; g.textAlign = align; g.textBaseline = 'middle'; g.fillText(text, 0, 0); g.restore(); };
+const LOGO = new Path2D('M0 0H731L1191 211V0H1719V275H1898V314H1172L708 98V314H180V39H0ZM369 39V275H549V39ZM1350 39V275H1530V39Z');
+const logo = (g, w, x, y, colour) => { g.save(); g.translate(x, y); g.scale(w / 1898, w / 1898); g.fillStyle = colour; g.fill(LOGO, 'evenodd'); g.restore(); };
+
+/* ---- The disc: bare silver, with the rainbow a real pressing makes of the light ---- */
+const disc = new THREE.Group();
+const discLights = { uL: { value: [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()] } };
+{
+  const m = phys({ color: 0xc9ccd2, metalness: 1, roughness: 0.17, anisotropy: 0.85, anisotropyRotation: Math.PI / 2, side: THREE.DoubleSide });
+  m.onBeforeCompile = (s) => {
+    s.uniforms.uL = discLights.uL;
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vRad;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvRad = normalMatrix * vec3(position.xy, 0.);');
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
+      varying vec3 vRad; uniform vec3 uL[3];
+      vec3 wave(float l){ vec3 d = (vec3(l) - vec3(612., 540., 455.)) / vec3(46., 42., 34.); return exp(-d * d); }`)
+      .replace('#include <opaque_fragment>', `{
+        vec3 V = normalize(vViewPosition), R = normalize(vRad), T = normalize(cross(normal, R)), sum = vec3(0.);
+        for (int i = 0; i < 3; i++) {
+          vec3 L = normalize(uL[i]); float across = dot(L + V, T), path = abs(dot(L + V, R)) * 1600.;
+          float line = exp(-across * across * 38.) * smoothstep(0., .25, dot(L, normal));
+          for (int n = 1; n < 4; n++) sum += wave(path / float(n)) * line / float(n);
+        }
+        outgoingLight += sum * .85;
+      }
+      #include <opaque_fragment>`);
+  };
+  disc.add(mesh(spunRing(0.2, 0.588, 128), m));
+  disc.add(mesh(spunRing(0.165, 0.198), M.chrome, 0, 0, 0.0004));
+  const clear = phys({ color: 0x9aa3ad, roughness: 0.1, transparent: true, opacity: 0.32, side: THREE.DoubleSide });
+  disc.add(mesh(new THREE.RingGeometry(0.075, 0.166, 64), clear), mesh(new THREE.RingGeometry(0.587, 0.6, 128), clear));
+  disc.add(mesh(new THREE.TorusGeometry(0.6, 0.006, 8, 128), M.glass, 0, 0, 0, false), mesh(new THREE.TorusGeometry(0.076, 0.006, 8, 48), M.glass, 0, 0, 0, false), mesh(new THREE.TorusGeometry(0.182, 0.004, 6, 64), clear, 0, 0, 0.003, false));
+  const ink = mesh(new THREE.RingGeometry(0.2, 0.586, 96), new THREE.MeshStandardMaterial({ transparent: true, roughness: 0.55, polygonOffset: true, polygonOffsetFactor: -2 }), 0, 0, 0.002, false);
+  disc.add(ink); disc.ink = ink;
+  disc.visible = false; scene.add(disc);
+}
+function dressDisc(d) {
+  const [c, g] = paper(1024, 1024);
+  g.scale(1024, 1024);
+  type(g, d.title, 0.074, '#0b0c10', 0.5, 0.185);
+  type(g, d.artist, 0.036, '#0b0c10', 0.5, 0.245, 400);
+  logo(g, 0.13, 0.435, 0.79, '#0b0c10');
+  type(g, 'Gravadora TN1', 0.02, '#0b0c10', 0.5, 0.85, 400);
+  const m = disc.ink.material;
+  m.map?.dispose(); m.map = texture(c, true); m.needsUpdate = true;
+}
+
+/* ---- The jewel cases ---- */
+const loader = new THREE.TextureLoader();
+const picture = (url) => { const t = loader.load(url); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; };
+const caseParts = {
+  tray: plate(1.41, 1.24, 0.05, 0.02, 0.006), glass: plate(1.42, 1.25, 0.032, 0.02, 0.009), sheet: new THREE.PlaneGeometry(1.205, 1.205), verso: new THREE.PlaneGeometry(1.37, 1.19),
+  well: new THREE.RingGeometry(0.61, 0.625, 96), floor: new THREE.CircleGeometry(0.61, 96), hub: new THREE.CylinderGeometry(0.07, 0.075, 0.012, 32).rotateX(Math.PI / 2), rib: new THREE.BoxGeometry(0.008, 1.2, 0.012), hit: new THREE.BoxGeometry(1.42, 1.25, 0.12),
+  inside: new THREE.MeshStandardMaterial({ color: 0xb9b8b4, roughness: 0.8 }), well2: phys({ color: 0x0d0e10, roughness: 0.3 }), none: new THREE.MeshBasicMaterial({ visible: false }),
+};
+function makeCase(d) {
+  const o = new THREE.Group(), lid = new THREE.Group(), C = caseParts;
+  let front;
+  if (d.img) front = picture(d.img);
+  else { const [c, g] = paper(512, 512); g.fillStyle = d.tint; g.fillRect(0, 0, 512, 512); g.scale(512, 512); type(g, String(d.n), 0.17, '#ffffffdd', 0.08, 0.86, 700, 'left'); type(g, 'Disco de teste', 0.04, '#ffffffaa', 0.08, 0.1, 400, 'left'); front = texture(c, true); }
+  o.add(mesh(C.tray, M.tray, 0, 0, -0.022), mesh(C.floor, C.well2, 0.07, 0, 0.0035, false), mesh(C.well, M.tray, 0.07, 0, 0.005, false), mesh(C.hub, M.tray, 0.07, 0, 0.009));
+  for (let i = 0; i < 5; i++) o.add(mesh(C.rib, M.tray, -0.675 + i * 0.022, 0, 0.004, false));
+  const back = mesh(C.verso, new THREE.MeshStandardMaterial(d.back ? { map: picture(d.back), roughness: 0.6 } : { color: d.tint, roughness: 0.6 }), 0.01, 0, -0.049, false);
+  back.rotation.y = Math.PI;
+  const backGlass = mesh(C.glass, M.glass, 0, 0, -0.052, false);
+  o.add(back, backGlass);
+  lid.position.set(-0.71, 0, 0.012);
+  const sheet = mesh(C.sheet, new THREE.MeshStandardMaterial({ map: front, roughness: 0.5 }), 0.71 + 0.09, 0, 0.012, false), inside = mesh(C.sheet, C.inside, 0.8, 0, 0.01, false);
+  inside.rotation.y = Math.PI; sheet.castShadow = sheet.receiveShadow = true;
+  lid.add(sheet, inside, mesh(C.glass, M.glass, 0.71, 0, 0.026, false));
+  const hit = mesh(C.hit, C.none, 0, 0, 0, false);
+  o.add(lid, hit); o.traverse((x) => { x.castShadow = false; }); o.lid = lid; o.hit = hit; o.flip = 0;
+  scene.add(o);
+  return o;
+}
+
+/* ---- The machine ---- */
+let machine = null, lidGroup, keys = {}, woofers = [], lamps = [], unitW = 0, panelW = 2.4, panelH = 1.85, led, ledTex, dial, ringLamp;
+const DECK = -0.87, SLANT = 0.3;
+let face, inks = [], knobLamp, glyphs;
+const ICONS = { play: 'M8 5.500 18.500 12 8 18.500z', pause: 'M7 5.500h3.600v13H7zM13.400 5.500H17v13h-3.600z' };
+function buildMachine(wide) {
+  if (machine) { scene.remove(machine); machine.traverse((o) => o.geometry?.dispose()); }
+  machine = new THREE.Group(); keys = {}; woofers = []; lamps = []; inks = [];
+  unitW = wide ? 4.7 : 2.72;
+  const D = 1.75, add = (...o) => machine.add(...o);
+  // Body, deck with the round well, and the aluminium face
+  add(mesh(plate(unitW, 4, D - 0.06, 0.05, 0.03), M.silver, 0, -2.13, -D / 2));
+  const deck = mesh(plate(unitW + 0.02, D + 0.03, 0.12, 0.1, 0.022, { x: 0, y: -DECK - D / 2, r: 0.665 }), M.alu, 0, -0.06, -D / 2 + 0.015);
+  deck.rotation.x = -Math.PI / 2; add(deck);
+  const floor = mesh(spunRing(0.09, 0.69), phys({ color: 0x17191e, metalness: 0.7, roughness: 0.42, anisotropy: 0.8, anisotropyRotation: Math.PI / 2 }), 0, -0.118, DECK); floor.rotation.x = -Math.PI / 2; add(floor);
+  ringLamp = mesh(new THREE.TorusGeometry(0.645, 0.012, 10, 96), new THREE.MeshBasicMaterial({ color: 0x3550ff }), 0, -0.095, DECK, false); ringLamp.rotation.x = Math.PI / 2; add(ringLamp);
+  add(mesh(new THREE.CylinderGeometry(0.068, 0.074, 0.09, 40), M.chrome, 0, -0.07, DECK), mesh(new THREE.CylinderGeometry(0.15, 0.16, 0.05, 48), M.rubber, 0, -0.1, DECK));
+  // Smoked blue lid on a rear hinge
+  lidGroup = new THREE.Group(); lidGroup.position.set(0, 0.015, DECK - 0.76);
+  const lidG = plate(1.62, 1.55, 0.05, 0.3, 0.018).rotateX(-Math.PI / 2);
+  lidGroup.add(mesh(lidG, M.lid, 0, 0.03, 0.775, false), mesh(lidG, M.glass, 0, 0.031, 0.775, false), mesh(plate(0.4, 0.05, 0.03, 0.02, 0.01), M.chrome, 0, 0.03, 1.555));
+  add(lidGroup);
+  for (const x of [-0.5, 0.5]) { const h = mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.16, 20), M.chrome, x, 0.02, DECK - 0.78); h.rotation.z = Math.PI / 2; add(h); }
+
+  // The display is the heart: the largest thing on the face, which leans back to look at the person
+  face = new THREE.Group(); face.position.y = -0.12; face.rotation.x = -SLANT; machine.add(face);
+  const front = (...o) => o.forEach((x) => { x.position.y += 0.12; face.add(x); });
+  front(mesh(plate(unitW, 4, 0.6, 0.04, 0.02), M.silver, 0, -2.13, -0.31));
+  panelW = unitW - 0.3; panelH = wide ? 1.7 : 2.4;
+  const py = -0.2 - panelH / 2;
+  front(mesh(plate(unitW - 0.06, 3.6, 0.04, 0.04, 0.012), M.alu, 0, -1.98, 0));
+  front(mesh(plate(panelW + 0.11, panelH + 0.11, 0.05, 0.1, 0.012), M.chrome, 0, py, 0.02), mesh(plate(panelW + 0.09, panelH + 0.09, 0.05, 0.085, 0.012), M.gloss, 0, py, 0.028));
+  led = paper(Math.round(panelW * 320), Math.round(panelH * 320));
+  ledTex = texture(led[0], true); ledTex.generateMipmaps = false; ledTex.minFilter = THREE.LinearFilter;
+  front(mesh(new THREE.PlaneGeometry(panelW, panelH), new THREE.MeshBasicMaterial({ map: ledTex, toneMapped: false }), 0, py, 0.0545, false));
+  front(mesh(plate(panelW + 0.05, panelH + 0.05, 0.02, 0.07, 0.008), M.tube, 0, py, 0.068, false));
+  spill.position.set(0, py, 0.85);
+
+  // Keys: they stand in a dark gap and go down under the finger
+  const button = (id, x, y, w, h, m, draw, lamp) => {
+    front(mesh(plate(w + 0.036, h + 0.036, 0.02, 0.055, 0.006), M.gap, x, y, 0.014));
+    const k = new THREE.Group(); k.position.set(x, y, 0.045);
+    k.add(mesh(plate(w, h, 0.09, 0.042, 0.02), m), print(w * 0.96, h * 0.9, draw, 0, 0, 0.0465));
+    if (!lamp) { const m = k.children[1].material; m.emissive.set(0x9fc8ff); m.emissiveMap = m.map; inks.push(m); }
+    if (lamp) { const l = mesh(plate(w * 0.62, 0.028, 0.02, 0.014, 0.005), new THREE.MeshStandardMaterial({ color: 0x20242e, emissive: 0x4a6cff, emissiveIntensity: 0, roughness: 0.3 }), 0, h / 2 - 0.062, 0.042, false); l.tab = id; lamps.push(l); k.add(l); }
+    front(k); keys[id] = { k, w, h, press: 0, down: 0 };
+  };
+  const y1 = py - panelH / 2 - (wide ? 0.31 : 0.32), kw = wide ? 0.66 : 0.565, left = -unitW / 2 + 0.15 + kw / 2;
+  [['faixas', 'Faixas'], ['ficha', 'Projeto'], ['video', 'Vídeo']].forEach(([id, text], i) => button(id, left + i * (kw + 0.055), y1, kw, 0.33, M.keycap, (g, w, h) => type(g, text, 0.1, '#15171c', w / 2, h * 0.62, 600), true));
+  // One knob does the rest: turned, it is the volume; pushed, it plays and pauses
+  const kr = 0.27, kx = unitW / 2 - 0.42, ky = y1 + 0.01;
+  front(mesh(new THREE.CircleGeometry(kr + 0.035, 64), M.gap, kx, ky, 0.0215, false));
+  knobLamp = mesh(new THREE.TorusGeometry(kr + 0.024, 0.009, 10, 96), new THREE.MeshBasicMaterial({ color: 0x2a6bff }), kx, ky, 0.026, false); front(knobLamp);
+  dial = new THREE.Group(); dial.position.set(kx, ky, 0.02);
+  const n = 120, rim = new THREE.CylinderGeometry(kr - 0.012, kr, 0.17, n * 2, 1, true).rotateX(Math.PI / 2), rp = rim.attributes.position;
+  for (let i = 0; i < rp.count; i++) { const a = Math.atan2(rp.getY(i), rp.getX(i)), f = 1 + Math.cos(a * n / 2) * 0.01; rp.setXY(i, rp.getX(i) * f, rp.getY(i) * f); }
+  rim.computeVertexNormals();
+  dial.add(mesh(rim, M.silver, 0, 0, 0.085), mesh(new THREE.TorusGeometry(kr - 0.02, 0.012, 12, 96), M.chrome, 0, 0, 0.17), mesh(spunRing(0.12, kr - 0.02), M.spun, 0, 0, 0.176), mesh(plate(0.02, 0.06, 0.012, 0.009, 0.003), new THREE.MeshStandardMaterial({ color: 0x1c1cf0, roughness: 0.35, emissive: 0x1c1cf0, emissiveIntensity: 0.4 }), 0, kr * 0.72, 0.178, false));
+  front(dial);
+  const cap = new THREE.Group(); cap.position.set(kx, ky, 0.02);
+  cap.add(mesh(new THREE.CylinderGeometry(0.115, 0.12, 0.02, 48).rotateX(Math.PI / 2), M.gloss, 0, 0, 0.172));
+  glyphs = [ICONS.play, ICONS.pause].map((path) => { const o = print(0.2, 0.2, (g) => { g.scale(0.2 / 24, 0.2 / 24); g.fillStyle = '#e8f0ff'; g.fill(new Path2D(path)); }, 0, 0, 0.1835); const m = o.material; m.emissive.set(0xa9c8ff); m.emissiveMap = m.map; inks.push(m); cap.add(o); return o; });
+  front(cap); keys.knob = { k: dial, w: kr * 2, h: kr * 2, press: 0, down: 0, cap };
+  if (wide) front(print(0.5, 0.09, (g, w) => logo(g, w * 0.96, 0.01, 0.004, '#3a3e46'), 0.55, y1, 0.0215));
+
+  // Loudspeakers stand beside it where the screen is wide enough
+  if (wide) for (const s of [-1, 1]) {
+    const x = s * (unitW / 2 + 1.12), prof = (pts) => new THREE.LatheGeometry(pts.map(([a, b]) => new THREE.Vector2(a, b)), 96).rotateX(Math.PI / 2);
+    add(mesh(plate(2, 4, D, 0.06, 0.03), M.dark, x, -2.06, -D / 2 - 0.02), mesh(plate(1.96, 3.96, 0.05, 0.05, 0.015), M.alu, x, -2.06, 0.0));
+    const drive = (r, y) => {
+      add(mesh(new THREE.TorusGeometry(r, 0.035, 16, 96), M.chrome, x, y, 0.03), mesh(new THREE.CircleGeometry(r, 64), M.gap, x, y, 0.027, false));
+      const g = new THREE.Group(); g.position.set(x, y, 0);
+      const arc = Array.from({ length: 9 }, (_, i) => [r * (0.97 - 0.15 * (i / 8)), 0.03 + Math.sin((i / 8) * Math.PI) * 0.05]);
+      g.add(mesh(prof(arc.reverse()), M.rubber), mesh(prof([[r * 0.3, 0.012], [r * 0.45, 0.014], [r * 0.6, 0.018], [r * 0.72, 0.026], [r * 0.83, 0.036]]), Object.assign(M.cone, { side: THREE.DoubleSide })));
+      g.add(mesh(prof(Array.from({ length: 12 }, (_, i) => [r * 0.33 * Math.cos((i / 11) * Math.PI / 2) + 1e-4, 0.02 + Math.sin((i / 11) * Math.PI / 2) * r * 0.16])), M.satin));
+      add(g); return g;
+    };
+    woofers.push(drive(0.8, -1.02));
+  }
+  halo.scale.set(unitW * 2.1, 5.2, 1);
+  scene.add(machine);
+  machine.updateMatrixWorld(true);
+  face.localToWorld(spill.position);
+}
+
+const [haloC, haloG] = paper(256, 256);
+{ const r = haloG.createRadialGradient(128, 128, 0, 128, 128, 128); r.addColorStop(0, 'rgba(40,70,255,.75)'); r.addColorStop(0.45, 'rgba(28,40,240,.28)'); r.addColorStop(1, 'rgba(20,20,200,0)'); haloG.fillStyle = r; haloG.fillRect(0, 0, 256, 256); }
+const halo = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: texture(haloC, true), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false }));
+halo.position.set(0, -0.9, -2.4); halo.renderOrder = -1; scene.add(halo);
+/* ---- Sound ---- */
+let ctx, gain, analyser, element, beat = null, playing = false, volume = 18, startAt = 0, kept = 0;
+const buffers = {};
+function wake() {
+  if (!ctx) {
+    ctx = new (window.AudioContext || window.webkitAudioContext)();
+    gain = ctx.createGain(); analyser = ctx.createAnalyser();
+    analyser.fftSize = 2048; analyser.smoothingTimeConstant = 0.72;
+    // The bars read the music before the volume, so they do not shrink with it
+    analyser.connect(gain).connect(ctx.destination);
+    setVolume(volume, true);
+    if (LOCAL) {
+      element = new Audio();
+      element.addEventListener('ended', () => skip(1, true));
+      ctx.createMediaElementSource(element).connect(analyser);
+    }
+  }
+  ctx.resume();
+}
+/** Eight seconds of drums, bass and chords, written here: not a song by anyone */
+function testBeat(key) {
+  if (buffers[key]) return buffers[key];
+  const rate = 32000, n = rate * 8, b = ctx.createBuffer(1, n, rate), out = b.getChannelData(0);
+  const root = 55 * 2 ** ((key % 7) / 12), bass = [0, 0, 3, 0, 5, 5, 3, 7], chord = [0, 3, 7, 10];
+  for (let i = 0; i < n; i++) {
+    const t = i / rate, q = t % 0.5, e = t % 0.25, step = Math.floor(t / 0.5) % 8;
+    let s = Math.sin(2 * Math.PI * (46 * q + 9 * (1 - Math.exp(-q * 26)))) * Math.exp(-q * 9) * 0.75;
+    if (Math.floor(t / 0.5) % 2) s += (Math.random() * 2 - 1) * Math.exp(-q * 16) * 0.3;
+    s += (Math.random() * 2 - 1) * Math.exp(-e * 60) * 0.13;
+    const f = root * 2 ** (bass[step] / 12);
+    s += Math.tanh(Math.sin(2 * Math.PI * f * t) * 2) * Math.exp(-e * 5) * 0.26;
+    for (const c of chord) s += Math.sin(2 * Math.PI * root * 4 * 2 ** (c / 12) * t) * 0.045 * (0.6 + 0.4 * Math.sin(t * 3 + c));
+    if (step % 3 === 1) s += Math.sin(2 * Math.PI * root * 16 * 2 ** (chord[step % 4] / 12) * t) * Math.exp(-e * 9) * 0.09;
+    out[i] = s * 0.75;
+  }
+  return (buffers[key] = b);
+}
+const real = () => Boolean(element && discs[loaded]?.songs);
+const time = () => (loaded < 0 ? 0 : real() ? element.currentTime : playing ? ctx.currentTime - startAt : kept);
+const length = () => discs[loaded]?.tracks[track][1] ?? 0;
+function silence() { element?.pause(); if (beat) { beat.stop(); beat = null; } }
+function stop() { silence(); playing = false; kept = 0; }
+function start(i) {
+  silence(); wake();
+  track = i; kept = 0;
+  if (real()) element.src = `${discs[loaded].songs}${i + 1}.m4a`;
+  resume();
+  fill(); state();
+}
+function resume() {
+  wake();
+  playing = true;
+  if (real()) element.play().catch((e) => { if (e.name !== 'AbortError') { playing = false; tell('Sem som'); state(); } });
+  else {
+    beat = ctx.createBufferSource();
+    beat.buffer = testBeat(loaded + track); beat.loop = true;
+    beat.connect(analyser); beat.start(0, kept % 8);
+    startAt = ctx.currentTime - kept;
+  }
+}
+function toggle() {
+  if (loaded < 0) { if (!busy) insert(near()); return; }
+  if (busy) return;
+  if (playing) { kept = time(); silence(); playing = false; } else resume();
+  state();
+}
+/** In the artist's order, and it stops when the disc ends */
+function skip(by, alone) {
+  if (loaded < 0 || busy) return;
+  if (by < 0 && (time() > 3 || !track)) { start(track); return; }
+  const to = track + by;
+  if (to >= discs[loaded].tracks.length) { if (alone) { stop(); track = 0; if (real()) element.src = `${discs[loaded].songs}1.m4a`; tell('Fim'); fill(); state(); } return; }
+  start(to);
+}
+function setVolume(v, quiet) {
+  volume = clamp(v, 0, 30);
+  if (gain) gain.gain.value = (volume / 30) ** 2;
+    $('knob').setAttribute('aria-valuenow', Math.round(volume));
+  if (!quiet) tell(`Volume ${Math.round(volume)}`);
+}
+
+const BANDS = 24, STEPS = 14, level = new Float32Array(BANDS), peak = new Float32Array(BANDS), bins = new Uint8Array(1024);
+let bass = 0;
+function listen(dt, now) {
+  const live = (playing || film) && analyser;
+  if (live) analyser.getByteFrequencyData(bins);
+  for (let b = 0; b < BANDS; b++) {
+    let v = 0;
+    if (live) {
+      const hz = ctx.sampleRate / 2048, a = Math.floor(45 * 300 ** (b / BANDS) / hz), z = Math.max(a + 1, Math.floor(45 * 300 ** ((b + 1) / BANDS) / hz));
+      for (let i = a; i < z; i++) v = Math.max(v, bins[i] ?? 0);
+      v = clamp((v / 255 - 0.28) * 1.5 + b * 0.008, 0, 1);
+    } else if (reading > 0) v = still ? 0.3 : 0.5 + 0.5 * Math.sin(now / 90 - b * 0.7);
+    // Nothing playing: the bars answer to the hand passing the cases
+    else if (loaded < 0) v = clamp(Math.abs(speed) * 0.09, 0, 0.8) * (0.55 + 0.45 * Math.sin(b * 1.3 + pos * 6)) + 0.03;
+    level[b] += (v - level[b]) * Math.min(1, dt * (v > level[b] ? 26 : 9));
+    peak[b] = Math.max(level[b], peak[b] - dt * 0.55);
+  }
+  bass += (((level[0] + level[1] + level[2]) / 3) - bass) * Math.min(1, dt * 20);
+}
+
+/* ---- Where the camera stands: choosing the disc, and closer to the machine while it plays ---- */
+let sharp = 1, slow = 0, wide = false, views = [], view = 0, laidOut = -1;
+const T = Math.tan((camera.fov * Math.PI) / 360), tmp = new THREE.Vector3();
+const screenOf = (x, y, z) => { tmp.set(x, y, z).project(camera); return [((tmp.x + 1) / 2) * W, ((1 - tmp.y) / 2) * H]; };
+function stand(v, tx = 0, ty = 0) {
+  const a = v.a - ty * 0.035, b = tx * 0.075;
+  camera.position.set(Math.sin(b) * Math.cos(a) * v.d, v.y + Math.sin(a) * v.d, Math.cos(b) * Math.cos(a) * v.d);
+  camera.lookAt(0, v.y, 0);
+  camera.updateMatrixWorld();
+}
+function measure() {
+  W = innerWidth; H = innerHeight;
+  const aspect = W / H, low = H <= 480, now = aspect > 1.15;
+  if (!machine || now !== wide) { wide = now; buildMachine(wide); }
+  renderer.setPixelRatio(sharp = Math.min(2, devicePixelRatio || 1));
+  renderer.setSize(W, H, false);
+  camera.aspect = aspect; camera.updateProjectionMatrix();
+  
+  const bar = low ? 40 : wide ? 62 : 58, name = low ? 26 : 40;
+  views = [0.46, 0.7].map((a, k) => {
+    // Choosing, the machine is cut in half by the edge; playing, it rises whole
+    const down = k ? (wide ? -2.5 : -3.24) : wide ? -2.0 : -2.68, by = -0.12 + down * Math.cos(SLANT), bz = -down * Math.sin(SLANT);
+    const tall = wide ? Math.max(low ? 4.5 : k ? 5.1 : 5.6, 5.4 / aspect) : Math.max(5.7, (k ? 2.98 : 3.06) / aspect), d = tall / (2 * T);
+    const v = { a, d, y: by + (T * d - bz * (T * Math.cos(a) + Math.sin(a))) / (Math.cos(a) - T * Math.sin(a)) };
+    stand(v);
+    v.top = screenOf(0, 0.03, -1.75)[1];
+    const mid = (bar + v.top - name) / 2, room = v.top - name - bar;
+    tmp.set(0, 1 - (mid / H) * 2, 0.5).unproject(camera).sub(camera.position);
+    const far = (0.1 - camera.position.z) / tmp.z;
+    v.cy = camera.position.y + tmp.y * far;
+    const unit = H / (2 * T * far * tmp.length() * Math.cos(Math.atan(Math.abs(1 - (mid / H) * 2) * T)));
+    v.s = Math.min((room * 0.9) / (1.25 * unit), (W * 0.72) / (1.42 * unit));
+    return v;
+  });
+  laidOut = -1;
+}
+let marksAt = [];
+function trackButtons() {
+  marksAt.forEach((el) => el.remove());
+  marksAt = (discs[loaded]?.tracks ?? []).map(([name], i) => { const el = document.createElement('button'); el.className = 'hit mark'; el.setAttribute('aria-label', `Tocar ${name}`); el.onclick = () => start(i); document.body.append(el); return el; });
+  laidOut = -1;
+}
+/** Keeps the real buttons exactly over the ones drawn */
+function overlay() {
+  if (Math.abs(view - laidOut) < 0.004) return;
+  laidOut = view;
+  const at = (x, y, z) => { tmp.set(x, y, z).applyMatrix4(face.matrixWorld); return screenOf(tmp.x, tmp.y, tmp.z); };
+  const put = (el, x, y, w, h, z) => {
+    const [x0, y0] = at(x - w / 2, y + h / 2, z), [x1, y1] = at(x + w / 2, y - h / 2, z);
+    const high = Math.max(44, y1 - y0);
+    Object.assign($(el).style, { left: `${x0}px`, width: `${x1 - x0}px`, top: `${(y0 + y1 - high) / 2}px`, height: `${high}px` });
+  };
+  for (const id in keys) { const k = keys[id]; put(id, k.k.position.x, k.k.position.y, k.w + 0.04, k.h + 0.04, 0.09); }
+  put('panel', 0, -0.08 - panelH / 2, panelW, panelH, 0.06);
+  marksAt.forEach((el, i) => { const n = marksAt.length, w = (panelW - 0.22) / n, [xa, ya] = at(-panelW / 2 + 0.11 + i * w, -0.08 - panelH + 0.36, 0.06), [xb, yb] = at(-panelW / 2 + 0.11 + (i + 1) * w, -0.08 - panelH, 0.06); Object.assign(el.style, { left: `${xa}px`, width: `${xb - xa}px`, top: `${Math.min(ya, yb - 40)}px`, height: `${Math.max(40, yb - ya)}px` }); });
+  const top = mix(views[0].top, views[1].top, view);
+  $('label').style.top = `${top - (H <= 480 ? 27 : 38)}px`;
+  $('sheet').style.height = `${top - 6}px`;
+}
+
+/* ---- The disc's way: out of the case, over the machine, onto the spindle ---- */
+// way: 0 in its case, 1 on the spindle. The finger or a spring moves it; the two lids hold it back until they open
+let act = -1, way = 0, wayV = 0, wayTo = 0, low = false, caseLid = 0, topLid = 0, queue = -1, spin = 0, spinV = 0, waiting = false;
+const lying = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), -Math.PI / 2);
+const A = new THREE.Vector3(), B = new THREE.Vector3(0, 0.7, -0.35), C = new THREE.Vector3(0, -0.028, DECK), QA = new THREE.Quaternion(), SA = new THREE.Vector3(), turnQ = new THREE.Quaternion(), Z = new THREE.Vector3(0, 0, 1), Mx = new THREE.Matrix4();
+function insert(i) {
+  if (!discs[i]) return;
+  wake(); lower();
+  if (i === loaded) return;
+  if (act >= 0 && act !== i) { queue = i; takeOut(); return; }
+  if (act < 0) { way = wayV = 0; low = false; dressDisc(discs[i]); }
+  act = i; wayTo = 1; goal = i;
+  state();
+}
+function takeOut() {
+  if (act < 0) return;
+  lower();
+  if (loaded >= 0) stop();
+  loaded = -1; reading = 0; waiting = false; wayTo = 0; goal = act;
+  state();
+}
+const spring = (v, to, rate, dt) => (still ? to : v + (to - v) * (1 - Math.exp(-rate * dt)));
+function travel(dt) {
+  const held = grab?.kind === 'out' || grab?.kind === 'back';
+  if (act >= 0) {
+    if (!held) {
+      wayV += ((wayTo - way) * 24 - wayV * 8.6) * dt;
+      wayV = clamp(wayV, -1.35, 1.35);
+      way += wayV * dt;
+      if (still) way = wayTo;
+    }
+    if (topLid < 0.6) way = low ? Math.max(way, 0.995) : Math.min(way, 0.78);
+    if (caseLid < 0.6) way = way < 0.09 ? Math.min(way, 0.05) : Math.max(way, 0.3);
+    way = clamp(way, 0, 1);
+    if (!held && Math.abs(way - wayTo) < 0.006) { way = wayTo; wayV = 0; }
+    low = way > 0.9;
+  }
+  const seated = act >= 0 && way === 1 && wayTo === 1 && !held, home = way === 0 && wayTo === 0 && !held;
+  const wantTop = act >= 0 && !seated && !home && (wayTo === 1 || held || way > 0.45), wantCase = act >= 0 && !seated && !home && (held || (wayTo ? way < 0.6 : way < 0.9 || caseLid > 0.5));
+  caseLid = spring(caseLid, wantCase ? 1 : 0, 6.5, dt);
+  topLid = spring(topLid, wantTop ? 1 : 0, wantTop ? 7 : 5, dt);
+  busy = act >= 0 && !seated;
+  if (seated && loaded !== act && topLid < 0.12) { loaded = act; track = 0; reading = 1.3; waiting = true; if (navigator.userActivation?.hasBeenActive) navigator.vibrate?.(20); state(); }
+  if (home && act >= 0 && caseLid < 0.06) { act = -1; caseLid = 0; state(); if (queue >= 0) { const q = queue; queue = -1; insert(q); } }
+  if (reading > 0 && (reading -= dt) <= 0 && waiting) { waiting = false; start(0); }
+
+  disc.visible = act >= 0;
+  if (act < 0) return;
+  const o = cases[act];
+  Mx.makeTranslation(0.07, 0, 0.018).premultiply(o.matrixWorld).decompose(A, QA, SA);
+  const s1 = smooth((way - 0.05) / 0.73), s2 = smooth((way - 0.78) / 0.22), q = 1 - s1;
+  // Out towards the person first, then down in an arc
+  tmp.copy(A).lerp(B, 0.35); tmp.z += 2.3; tmp.y += 0.2;
+  disc.position.set(0, 0, 0).addScaledVector(A, q * q).addScaledVector(tmp, 2 * q * s1).addScaledVector(B, s1 * s1).lerp(C, s2);
+  spinV = spring(spinV, loaded === act && (playing || reading > 0) ? 11 : 0, 1.6, dt);
+  spin -= spinV * dt * (still ? 0 : 1);
+  if (way < 0.05) spin = 0;
+  disc.quaternion.slerpQuaternions(QA, lying, smooth(s1 * 1.05)).multiply(turnQ.setFromAxisAngle(Z, spin));
+  disc.scale.setScalar(mix(SA.x, 1, s1));
+}
+
+/* ---- Words and information ---- */
+function tell(text) { notice = text; noticeFor = 1.4; }
+let said = '', tab = '', marksFor;
+function state() {
+  $('play').setAttribute('aria-label', playing ? 'Pausar' : 'Tocar');
+  if (marksFor !== discs[loaded]) { marksFor = discs[loaded]; trackButtons(); }
+  if (glyphs) { glyphs[0].visible = !playing; glyphs[1].visible = playing; }
+  const d = discs[loaded], s = d ? `${d.title}, de ${d.artist}. ${playing ? 'Tocando' : 'Parado'}: ${d.tracks[track][0]}` : 'Sem disco';
+  if (s !== said) $('say').textContent = said = s;
+}
+function lower() { if (!tab) return; if (film) { film.pause(); film.removeAttribute('src'); film.load(); film = null; } tab = ''; $('sheet').classList.remove('open'); marks(); }
+const marks = () => document.querySelectorAll('[data-tab]').forEach((b) => b.setAttribute('aria-expanded', String(b.dataset.tab === tab)));
+/** The artist's video plays on the machine's own display */
+function showFilm() {
+  const d = discs[loaded];
+  if (!d.video) { tab = ''; marks(); tell(LOCAL || !d.back ? 'Sem vídeo' : 'Só no PC'); return; }
+  if (playing) toggle();
+  const v = document.createElement('video');
+  v.src = d.video; v.playsInline = true; film = v;
+  ctx.createMediaElementSource(v).connect(analyser);
+  v.addEventListener('ended', () => { if (film === v) lower(); });
+  v.play().catch(() => { if (film === v) { lower(); tell('Sem vídeo'); } });
+}
+function raise(name) {
+  if (loaded < 0) { tell('Sem disco'); return; }
+  if (tab === name) { lower(); return; }
+  lower();
+  tab = name; marks();
+  if (name === 'verso') { goal = loaded; return; } // the case itself turns around
+  if (name === 'video') { showFilm(); return; }
+  $('sheet').classList.add('open'); $('sheet').scrollTop = 0;
+  fill();
+}
+function fill() {
+  const d = discs[loaded], w = $('sheet');
+  if (!tab || tab === 'verso' || !d) return;
+  const el = (tag, text) => { const x = document.createElement(tag); if (text !== undefined) x.textContent = text; return x; };
+  w.replaceChildren();
+  if (tab === 'faixas') {
+    const ol = el('ol');
+    d.tracks.forEach(([name, s], i) => {
+      const li = el('li'), b = el('button');
+      b.append(el('span', i + 1), el('span', name), el('span', clock(s)));
+      if (i === track) b.setAttribute('aria-current', 'true');
+      b.onclick = () => start(i);
+      li.append(b); ol.append(li);
+    });
+    w.append(ol);
+  } else {
+    const dl = el('dl');
+    for (const [k, v] of [['Disco', d.title], ['Artista', d.artist], ['Lançamento', d.year], ['Lugar', d.place], ['Formato', 'CD']]) { if (!v) continue; const row = el('div'); row.append(el('dt', k), el('dd', v)); dl.append(row); }
+    w.append(dl);
+  }
+}
+document.querySelectorAll('[data-tab]').forEach((b) => { b.onclick = () => raise(b.dataset.tab); });
+$('sheet').addEventListener('click', (e) => { if (e.target === $('sheet')) lower(); });
+
+/* ---- The display: a lit tube behind black glass, the main thing on the screen ---- */
+const FONT = {};
+'A7C1211127C B7F49494936 C3E41414122 D7F4141413E E7F49494941 F7F09090901 G3E41415173 H7F0808087F I00417F4100 J2040413F01 K7F08142241 L7F40404040 M7F021C027F N7F0408107F O3E4141413E P7F09090906 Q3E4151215E R7F09192946 S2649494932 T03017F0103 U3F4040403F V1F2040201F W3F4038403F X6314081463 Y0304780403 Z6159494D43 03E5149453E 100427F4000 27249494946 32141494D33 41814127F10 52745454539 63C4A494931 74121110907 83649494936 9464949291E -0808080808 .0000606000 ,0050300000 :0000140000 /2010080402 (001C224100 )0041221C00 !00005F0000 ?0201590906 &3649562050'.split(' ').forEach((s) => { FONT[s[0]] = s.slice(1).match(/../g).map((h) => parseInt(h, 16)); });
+const MARKS = { '\u0301': [[3, 0], [2, 1]], '\u0300': [[1, 0], [2, 1]], '\u0302': [[2, 0], [1, 1], [3, 1]], '\u0303': [[1, 0], [2, 0], [4, 0], [0, 1], [3, 1]], '\u0327': [[2, 9]] };
+/** Text as cells of 5 by 10 dots, the way those displays write */
+function letters(text) {
+  const out = [];
+  for (const ch of text.toUpperCase().normalize('NFD')) {
+    if (MARKS[ch]) { out.at(-1)?.push(...MARKS[ch]); continue; }
+    const cell = [];
+    (FONT[ch] ?? []).forEach((bits, x) => { for (let y = 0; y < 7; y++) if (bits >> y & 1) cell.push([x, y + 2]); });
+    out.push(cell);
+  }
+  return out;
+}
+const wave = new Uint8Array(1024), [soft, softG] = paper(8, 8);
+/* One kind of letter, one colour of light. The only rainbow on the screen is the disc's */
+const FLOOR = 9, BACK = 0.56, ROWS = 30, DIM = 10;
+let film = null, power = 0, mode = 0, shownText = '', shownCells = [], rollAt = 0, enterAt = 0, handU = 0, handE = 0, flowAt = 0;
+const flow = Array.from({ length: ROWS }, () => new Float32Array(BANDS));
+function display(dt, now) {
+  const [c, g] = led, R = c.width / (panelW * 100), w = panelW * 100, h = panelH * 100, x0 = 11;
+  const d = discs[loaded], front = discs[near()], live = Boolean(d) && reading <= 0;
+  power = spring(power, d ? 1 : act >= 0 ? 0.6 : 0.42, 5, dt);
+  // Tubes stutter for a moment when they wake
+  const on = still || !d || reading < 0.95 ? power : power * (Math.sin(now / 17) > 0 ? 1 : 0.4);
+  g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1;
+  g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = '#010204'; g.fillRect(0, 0, c.width, c.height);
+  g.setTransform(R, 0, 0, R, 0, 0);
+
+  if (film && film.readyState > 1) {
+    const s = Math.min(c.width / film.videoWidth, c.height / film.videoHeight), fw = film.videoWidth * s, fh = film.videoHeight * s;
+    g.setTransform(1, 0, 0, 1, 0, 0); g.drawImage(film, (c.width - fw) / 2, (c.height - fh) / 2, fw, fh); ledTex.needsUpdate = true; return;
+  }
+
+  let text = d ? d.tracks[track][0] : front.title;
+  if (act >= 0 && loaded < 0) text = wayTo ? 'Carregando' : 'Abrindo';
+  else if (reading > 0) text = d.title;
+  const turning = noticeFor > 0 && notice.startsWith('Volume') && mode === 0;
+  if (noticeFor > 0) { noticeFor -= dt; if (!turning) text = notice; }
+
+  // Name on the left, time on the right, in the same dots
+  const cells = wide ? 26 : 15, p = (w - 2 * x0) / (cells * 6 - 1), y0 = 10, seconds = Math.floor(live ? time() : 0);
+  const stamp = mode && live && (playing || Math.floor(now / 500) % 2 === 0) ? letters(clock(seconds)) : [], room = cells - (live && mode ? Math.max(4, clock(seconds).length) + 1 : 0);
+  if (text !== shownText) { shownText = text; shownCells = letters(text); rollAt = -2; enterAt = now; }
+  const long = shownCells.length > room, loop = shownCells.length + 3, late = still ? 0 : Math.max(0, room - Math.floor((now - enterAt) / 30));
+  if (long && !late) { rollAt += dt * 3.2; if (rollAt > loop) rollAt = 0; }
+  const from = long ? Math.max(0, Math.floor(rollAt)) : 0;
+  const dot = (k, x, y) => g.rect(x0 + (k * 6 + x) * p, y0 + y * p, p * 0.82, p * 0.82);
+  g.fillStyle = '#7fa8ff'; g.globalAlpha = 0.075; g.beginPath();
+  for (let k = 0; k < cells; k++) for (let x = 0; x < 5; x++) for (let y = 2; y < 9; y++) dot(k, x, y);
+  g.fill();
+  g.fillStyle = '#eef5ff'; g.globalAlpha = Math.min(1, on * 1.6); g.beginPath();
+  for (let k = late; k < room; k++) for (const [x, y] of shownCells[long ? (k - late + from) % loop : k - late] ?? []) dot(k, x, y);
+  stamp.forEach((cell, i) => cell.forEach(([x, y]) => dot(cells - stamp.length + i, x, y)));
+  g.fill();
+
+  // One mark for each track: heard, being heard, to come. A touch plays it
+  const n = d?.tracks.length ?? front.tracks.length, foot = h - 12, gap = n > 14 ? 2 : 4, tw = (w - 2 * x0 + gap) / n, small = Math.min(1.5, tw / 14);
+  for (let i = 0; i < n; i++) {
+    const x = x0 + i * tw, done = !live ? 0 : i < track ? 1 : i === track ? clamp(time() / length(), 0, 1) : 0, here = live && i === track;
+    g.fillStyle = '#6f9cff'; g.globalAlpha = 0.26 * on; g.fillRect(x, foot, tw - gap, 2.6);
+    if (done) { g.fillStyle = here ? '#f4f8ff' : '#7fa8ff'; g.globalAlpha = on; g.fillRect(x, foot, (tw - gap) * done, 2.6); }
+    if (n > 20) continue;
+    g.fillStyle = here ? '#f4f8ff' : '#8fb2ff'; g.globalAlpha = here ? on : (live ? 0.55 : 0.3) * on; g.beginPath();
+    letters(String(i + 1)).forEach((cell, k) => cell.forEach(([a, b]) => g.rect(x + (k * 6 + a) * small, foot - 5 - (9 - b) * small, small * 0.84, small * 0.84)));
+    g.fill();
+  }
+  if (d && !d.songs && !d.n && n > 1) { g.font = '700 6.5px "Helvetica Neue", Helvetica, Arial, sans-serif'; g.fillStyle = '#8fb2ff'; g.globalAlpha = 0.8 * on; g.textAlign = 'right'; g.fillText('SOM DE TESTE', w - x0, foot - 7); }
+
+  // The stage: a floor that comes from the wall to the person, and the light on it answers to the music
+  const bx = x0, by = y0 + p * 9 + 13, bw = w - 2 * x0, bh = foot - 24 - by;
+  const cx = bx + bw / 2, half = bw / 2, wall = bh * (wide ? 0.42 : 0.46), yB = by + wall, sky = (by + bh - yB) / (1 - BACK), yH = by + bh - sky;
+  const ring = new Path2D();
+  if (mode === 0) {
+    // The gauge: round as the disc above it. Fine marks around it for the song, rays for the music, the time in the middle
+    const sweep = wide ? 1.4 : 2.36, R1 = wide ? Math.min(bh * 0.98, half * 0.7) : Math.min(bh / (1 + Math.cos(Math.PI - sweep)), half) , gy = by + R1, wake = still || !d ? 1 : reading > 0 ? clamp(1 - reading / 1.25, 0, 1) : 1;
+    const ink2 = Array.from({ length: 3 * (DIM + 1) }, () => null);
+    const slab = (tone, light, a, half2, r0, r1) => {
+      const i = tone * (DIM + 1) + Math.round(clamp(light, 0, 1) * DIM), path = (ink2[i] ??= new Path2D()), sn = Math.sin(a), cs = -Math.cos(a), h0 = half2 * r0, h1 = half2 * r1;
+      path.moveTo(cx + sn * r0 + cs * h0, gy + cs * r0 - sn * h0); path.lineTo(cx + sn * r1 + cs * h1, gy + cs * r1 - sn * h1); path.lineTo(cx + sn * r1 - cs * h1, gy + cs * r1 + sn * h1); path.lineTo(cx + sn * r0 - cs * h0, gy + cs * r0 + sn * h0); path.closePath();
+    };
+    const done = turning ? volume / 30 : live ? clamp(time() / length(), 0, 1) : 0, MARKS_N = wide ? 90 : 120;
+    for (let i = 0; i <= MARKS_N; i++) {
+      const f = i / MARKS_N, big = i % 10 === 0;
+      if (f > wake) break;
+      const at = f <= done && done > 0;
+      slab(at ? 2 : 1, (at ? 1 : big ? 0.5 : 0.24) * on, (f * 2 - 1) * sweep, 0.0065, R1 * (big ? 0.925 : 0.95), R1);
+    }
+    // Rays: low notes at the top, high ones down both sides
+    const RAYS = wide ? 54 : 78, SEGS = 11, r0 = R1 * 0.43, r1 = R1 * 0.89, step = (r1 - r0) / SEGS;
+    for (let i = 0; i < RAYS; i++) {
+      const u = (i + 0.5) / RAYS * 2 - 1, q = Math.abs(u) * (BANDS - 1), lo = Math.floor(q), v = mix(level[lo], level[Math.min(BANDS - 1, lo + 1)], q - lo), hand = handE * Math.exp(-(((u * sweep / 1.6 - handU) / 0.2) ** 2));
+      if (Math.abs(u) > wake) continue;
+      const tall = Math.max(v, hand) * SEGS;
+      for (let k = 0; k < SEGS; k++) {
+        const edge = tall - k, light = edge > 0.3 ? 0.55 + 0.45 * clamp(1 - edge / 4, 0, 1) : 0;
+        slab(light && edge < 1.5 ? 2 : light ? 1 : 0, mix(0.15, 1, light) * on, u * sweep, (sweep / RAYS) * 0.62, r0 + k * step, r0 + (k + 0.66) * step);
+      }
+    }
+    ink2.forEach((path, i) => { if (!path) return; g.globalAlpha = (i % (DIM + 1)) / DIM; g.fillStyle = ['#2f63ff', '#5f9dff', '#eef5ff'][Math.floor(i / (DIM + 1))]; g.fill(path); });
+    // A thin inner ring breathes with the low notes
+    ring.arc(cx, gy, R1 * (0.375 + bass * 0.03), -Math.PI / 2 - sweep * wake, -Math.PI / 2 + sweep * wake);
+    g.strokeStyle = '#8fb8ff'; g.lineWidth = 0.9 + bass * 1.6; g.globalAlpha = (0.4 + 0.6 * bass) * on; g.stroke(ring);
+    const words2 = turning ? String(Math.round(volume)) : live ? clock(seconds) : reading > 0 ? '' : '--:--', cs2 = letters(words2), q = R1 * (wide ? 0.0225 : 0.021), wide2 = (cs2.length * 6 - 1) * q, oy = wide ? gy - 13 * q : gy - 5.5 * q;
+    if (words2 && (playing || turning || !live || Math.floor(now / 500) % 2 === 0)) { g.fillStyle = '#eef5ff'; g.globalAlpha = Math.min(1, on * (live || turning ? 1.5 : 0.5)); g.beginPath(); cs2.forEach((cell, k) => cell.forEach(([x, y]) => g.rect(cx - wide2 / 2 + (k * 6 + x) * q, oy + y * q, q * 0.82, q * 0.82))); g.fill(); }
+  }
+  const depth = (z) => 1 / (1 + z * (1 / BACK - 1));
+  const ink = Array.from({ length: 3 * (DIM + 1) }, () => null);
+  const cell = (tone, light, u0, u1, a, z, ya, yz) => {
+    const i = tone * (DIM + 1) + Math.round(clamp(light, 0, 1) * DIM), path = (ink[i] ??= new Path2D());
+    path.moveTo(cx + u0 * half * a, ya); path.lineTo(cx + u1 * half * a, ya); path.lineTo(cx + u1 * half * z, yz); path.lineTo(cx + u0 * half * z, yz); path.closePath();
+  };
+  handE *= Math.exp(-dt * 3.2);
+  flowAt += dt * 26;
+  while (flowAt >= 1) { flowAt -= 1; const row = flow.pop(); for (let b = 0; b < BANDS; b++) { const u = (b / BANDS) * 2 - 0.96; row[b] = Math.max(clamp(level[b] * 1.25 - 0.12, 0, 1) ** 1.5, handE * Math.exp(-(((u - handU) / 0.16) ** 2))); } flow.unshift(row); }
+  const waves = mode === 2, floorRows = waves ? 18 : FLOOR, wallRows = waves ? ROWS - 18 : STEPS - FLOOR, all = floorRows + wallRows;
+  if (mode) for (let b = 0; b < BANDS; b++) {
+    const u0 = (b / BANDS) * 2 - 1, u1 = u0 + (2 / BANDS) * 0.8, hand = handE * Math.exp(-(((u0 + 0.04 - handU) / 0.16) ** 2)), tall = Math.max(level[b], hand) * all, cap = Math.floor(peak[b] * all - 0.35);
+    for (let k = 0; k < all; k++) {
+      let light, tone = k < floorRows * 0.55 ? 0 : k < all - 2 ? 1 : 2;
+      if (waves) { light = flow[k][b] * (1 - (k / all) * 0.35); tone = light > 0.72 ? 2 : light > 0.35 ? 1 : 0; }
+      else { const edge = tall - k; light = cap === k && peak[b] > 0.06 ? 1 : edge > 0.35 ? 0.62 + 0.38 * clamp(1 - edge / 4, 0, 1) : 0; if (light === 1 || edge < 1.4 && edge > 0.35) tone = 2; }
+      light = mix(0.13, 1, light) * on;
+      if (k < floorRows) { const a = depth(k / floorRows), z = depth((k + 0.68) / floorRows); cell(tone, light, u0, u1, a, z, yH + sky * a, yH + sky * z); }
+      else { const step = (wall - 3) / wallRows, y = yB - 3 - (k - floorRows) * step; cell(tone, light, u0, u1, BACK, BACK, y, y - step * 0.68); }
+    }
+  }
+  ink.forEach((path, i) => { if (!path) return; g.globalAlpha = (i % (DIM + 1)) / DIM; g.fillStyle = ['#2f63ff', '#5f9dff', '#eef5ff'][Math.floor(i / (DIM + 1))]; g.fill(path); });
+
+  // The glow of the tube
+  const gw = Math.round(c.width / 9), gh = Math.round(c.height / 9);
+  if (soft.width !== gw) { soft.width = gw; soft.height = gh; }
+  softG.globalCompositeOperation = 'copy'; softG.drawImage(c, 0, 0, gw, gh);
+  g.setTransform(1, 0, 0, 1, 0, 0); g.globalCompositeOperation = 'lighter'; g.globalAlpha = 0.6;
+  g.drawImage(soft, 0, 0, c.width, c.height);
+  ledTex.needsUpdate = true;
+}
+
+/* ---- Every frame ---- */
+let before = performance.now(), resting = before + 1500, shaded = null;
+const suns = [[-1, 9, 3], [-10, 3, 3], [10, 2, 1]].map((v) => new THREE.Vector3(...v).normalize());
+const up = new THREE.Vector3(0, 1, 0);
+function frame(now) {
+  const dt = Math.min((now - before) / 1000, 0.04);
+  before = now;
+  if (grab?.kind !== 'side') { speed += ((goal - pos) * 120 - speed * 17) * dt; pos += speed * dt; if (still) { pos = goal; speed = 0; } }
+  if (playing && !real() && time() >= length()) skip(1, true);
+  tiltX += (aimX - tiltX) * Math.min(1, dt * 6);
+  tiltY += (aimY - tiltY) * Math.min(1, dt * 6);
+  view = spring(view, loaded >= 0 && tab !== 'verso' ? 1 : 0, 3.2, dt);
+  const a = views[0], b = views[1], v = { a: mix(a.a, b.a, view), d: mix(a.d, b.d, view), y: mix(a.y, b.y, view) };
+  stand(v); overlay(); stand(v, tiltX, tiltY);
+  scene.environmentRotation.set(tiltY * 0.25, tiltX * 0.55, 0);
+  suns.forEach((s, i) => discLights.uL.value[i].copy(s).applyAxisAngle(up, -tiltX * 0.55).transformDirection(camera.matrixWorldInverse));
+
+  const i = near();
+  if (i !== seen) {
+    if (seen >= 0 && navigator.userActivation?.hasBeenActive) navigator.vibrate?.(6);
+    seen = i;
+    const t = document.createElement('b'); t.textContent = discs[i].title;
+    $('label').replaceChildren(t, ` · ${discs[i].artist}`);
+  }
+  $('label').style.opacity = act >= 0 && loaded < 0 ? 0 : 1;
+  const s = mix(a.s, b.s, view), cy = mix(a.cy, b.cy, view);
+  cases.forEach((o, k) => {
+    const off = k - pos, side = clamp(off, -1, 1), far = Math.abs(off), at = Math.min(1, far);
+    o.visible = far < (wide ? 9 : 3.4);
+    if (!o.visible) return;
+    o.flip = spring(o.flip, tab === 'verso' && k === loaded ? 1 : 0, 5, dt);
+    const back = at * 0.75 * s + far * 0.03;
+    o.position.set((off * 0.36 + side * 0.86) * s, cy - back * Math.tan(v.a), 0.1 - back);
+    o.rotation.set(-v.a + tiltY * 0.2 * (1 - at), -side * 0.98 + (1 - at) * (tiltX * 0.34 + clamp(-speed * 0.03, -0.25, 0.25)) + o.flip * Math.PI, 0);
+    o.scale.setScalar(s);
+    o.lid.rotation.y = k === act ? -caseLid * 2.6 : 0;
+    o.updateMatrixWorld();
+  });
+  travel(dt);
+  lidGroup.rotation.x = -topLid * 1.42;
+  listen(dt, now);
+  display(dt, now);
+  const lit = loaded >= 0 ? 1 : 0.35, beat = still ? 0 : bass;
+  halo.material.opacity = (loaded >= 0 ? 0.34 : 0.16) + beat * 0.5;
+  spill.intensity = lit * (0.25 + beat * 1.5);
+  wellLight.position.set(0, 0.1, DECK + 0.62); wellLight.intensity = (loaded >= 0 ? 0.25 : topLid * 0.6) + beat * 0.8;
+  ringLamp.material.color.setRGB(0.16, 0.28, 1).multiplyScalar(0.12 + topLid * 1.1 + (loaded >= 0 ? 0.35 + beat * 1.6 : 0));
+  for (const l of lamps) l.material.emissiveIntensity = loaded < 0 ? 0 : tab === l.tab ? 5 : 1.1;
+  for (const m of inks) m.emissiveIntensity = loaded >= 0 ? 1.5 : 0.5;
+  knobLamp.material.color.setRGB(0.16, 0.42, 1).multiplyScalar(loaded >= 0 ? 0.7 + beat * 1.8 : 0.1);
+  for (const w of woofers) w.position.z = beat * beat * 0.075;
+  dial.rotation.z = (0.5 - volume / 30) * 4.712;
+  for (const id in keys) { const k = keys[id]; if (id === 'knob') continue; k.press = spring(k.press, k.down, 26, dt); k.k.position.z = 0.045 - k.press * 0.04; }
+  if (disc.visible && (busy) || topLid > 0.001 || machine !== shaded) { renderer.shadowMap.needsUpdate = true; shaded = machine; }
+  // A slower phone gets fewer pixels, not fewer frames
+  slow = slow * 0.96 + dt * 0.04;
+  if (slow > 1 / 42 && sharp > 1 && now - resting > 1200) { sharp = Math.max(1, sharp * 0.85); resting = now; renderer.setPixelRatio(sharp); renderer.setSize(W, H, false); }
+  renderer.render(scene, camera);
+  requestAnimationFrame(frame);
+}
+for (const id of ['faixas', 'ficha', 'video']) {
+  const set = (n) => () => { if (keys[id]) keys[id].down = n; };
+  $(id).addEventListener('pointerdown', set(1));
+  for (const t of ['pointerup', 'pointercancel', 'pointerleave']) $(id).addEventListener(t, set(0));
+}
+
+/* ---- The hand: sideways passes the cases, down takes the disc out, up brings it back ---- */
+const ray = new THREE.Raycaster();
+function pick(e) {
+  ray.setFromCamera(new THREE.Vector2((e.clientX / W) * 2 - 1, 1 - (e.clientY / H) * 2), camera);
+  const h = ray.intersectObjects(cases.filter((o) => o.visible).map((o) => o.hit))[0];
+  return h ? cases.findIndex((o) => o.hit === h.object) : -1;
+}
+const reach = () => { const v = views[0]; return Math.max(120, screenOf(0, 0.05, DECK)[1] - screenOf(0, v.cy, 0.1)[1]); };
+stage.addEventListener('pointerdown', (e) => {
+  if (e.button) return;
+  grab = { x: e.clientX, y: e.clientY, from: pos, kind: '', pick: pick(e), last: e.clientX, time: e.timeStamp, rate: 0, deck: loaded >= 0 && e.clientY > mix(views[0].top, views[1].top, view) - 6, reach: reach() };
+  try { stage.setPointerCapture(e.pointerId); } catch {}
+});
+stage.addEventListener('pointermove', (e) => {
+  if (!grab) { if (e.pointerType === 'mouse' && !sensor) { aimX = (e.clientX / W) * 2 - 1; aimY = clamp((e.clientY / H) * 2 - 1, -1, 1); } return; }
+  const dx = e.clientX - grab.x, dy = e.clientY - grab.y;
+  if (!grab.kind && Math.hypot(dx, dy) > 8) {
+    const mine = near();
+    if (grab.deck && dy < -Math.abs(dx)) { grab.kind = 'back'; lower(); stop(); loaded = -1; reading = 0; waiting = false; goal = act; state(); }
+    else if (dy > Math.abs(dx) && act < 0 && (grab.pick < 0 || grab.pick === mine)) { grab.kind = 'out'; lower(); act = mine; goal = mine; way = wayV = 0; low = false; dressDisc(discs[mine]); state(); }
+    else if (dy > Math.abs(dx) && loaded >= 0 && mine !== loaded) grab.kind = 'swap';
+    else if (Math.abs(dx) > Math.abs(dy)) { grab.kind = 'side'; if (tab === 'verso') lower(); }
+    else grab.kind = 'none';
+  }
+  if (grab.kind === 'out') way = clamp(dy / grab.reach, 0, 1) * 0.78;
+  if (grab.kind === 'back') way = 1 - clamp(-dy / grab.reach, 0, 1);
+  if (grab.kind === 'side') {
+    const step = W * (wide ? 0.13 : 0.55);
+    let to = grab.from - dx / step;
+    if (to < 0) to *= 0.3;
+    if (to > end()) to = end() + (to - end()) * 0.3;
+    const dt = (e.timeStamp - grab.time) / 1000;
+    if (dt > 0) grab.rate = grab.rate * 0.5 + (-(e.clientX - grab.last) / step / dt) * 0.5;
+    speed = clamp(grab.rate, -14, 14);
+    pos = to; grab.last = e.clientX; grab.time = e.timeStamp;
+  }
+});
+const letGo = (e) => {
+  if (!grab) return;
+  const g = grab, dy = e.clientY - g.y, up = e.type === 'pointerup';
+  grab = null; wayV = 0;
+  if (g.kind === 'side') { if (e.timeStamp - g.time > 90) speed = 0; goal = clamp(Math.round(pos + speed * 0.22), 0, end()); return; }
+  if (g.kind === 'out') { if (up && way > 0.28) insert(act); else wayTo = 0; return; }
+  if (g.kind === 'back') { if (up && way > 0.7) { wayTo = 1; wake(); } else takeOut(); return; }
+  if (!up) return;
+  if (g.kind === 'swap') { if (dy > 60) insert(near()); return; }
+  if (g.kind) return;
+  if (g.deck) { takeOut(); return; }
+  if (g.pick < 0) return;
+  if (g.pick !== near()) goal = g.pick;
+  else if (g.pick === loaded) raise('verso');
+  else insert(near());
+};
+stage.addEventListener('pointerup', letGo);
+stage.addEventListener('pointercancel', letGo);
+let pushed = 0, wheelAt = 0;
+stage.addEventListener('wheel', (e) => {
+  e.preventDefault();
+  const d = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY;
+  if (e.timeStamp - wheelAt > 200) pushed = 0;
+  wheelAt = e.timeStamp; pushed += e.deltaMode ? d * 40 : d;
+  if (Math.abs(pushed) < 60) return;
+  if (tab === 'verso') lower();
+  goal = clamp(goal + Math.sign(pushed), 0, end()); pushed = 0;
+}, { passive: false });
+stage.addEventListener('keydown', (e) => {
+  const by = { ArrowRight: 1, ArrowLeft: -1 }[e.key];
+  if (by) { e.preventDefault(); if (tab === 'verso') lower(); goal = clamp(goal + by, 0, end()); }
+  if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); if (near() === loaded) toggle(); else insert(near()); }
+});
+addEventListener('keydown', (e) => { if (e.key === 'Escape') lower(); });
+// On the panel: a touch changes the drawing, a pull to the side changes the track, and the light follows the finger
+{
+  const el = $('panel');
+  let x0 = 0, moved = 0;
+  const feelHand = (e, much) => { const r = el.getBoundingClientRect(); handU = ((e.clientX - r.x) / r.width) * 2.16 - 1.08; handE = Math.max(handE, much); };
+  el.addEventListener('pointerdown', (e) => { x0 = e.clientX; moved = 0; feelHand(e, 0.85); try { el.setPointerCapture(e.pointerId); } catch {} });
+  el.addEventListener('pointermove', (e) => { if (e.buttons) moved = e.clientX - x0; feelHand(e, e.buttons ? 0.85 : 0.5); });
+  el.addEventListener('pointerup', () => { if (Math.abs(moved) > 50 && loaded >= 0 && !film) skip(moved < 0 ? 1 : -1); else if (Math.abs(moved) < 10) film ? lower() : (mode = (mode + 1) % 3); });
+  el.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); film ? lower() : (mode = (mode + 1) % 3); } });
+}
+$('play').onclick = toggle;
+$('prev').onclick = () => (loaded < 0 ? (goal = clamp(goal - 1, 0, end())) : skip(-1));
+$('next').onclick = () => (loaded < 0 ? (goal = clamp(goal + 1, 0, end())) : skip(1));
+$('eject').onclick = () => (act < 0 ? tell('Sem disco') : takeOut());
+document.querySelectorAll('[data-n]').forEach((b) => { b.onclick = () => load(Number(b.dataset.n)); });
+
+function load(n) {
+  stop(); lower(); loaded = act = queue = -1; way = wayTo = wayV = caseLid = reading = 0; waiting = false;
+  cases.forEach((o) => scene.remove(o));
+  discs = Array.from({ length: n }, (_, i) => REAL[i] ?? { title: `Disco de teste ${i + 1}`, artist: 'Só para encher', tint: TINTS[i % 6], n: i + 1, year: '', place: '', tracks: [['Som de teste 1', 20], ['Som de teste 2', 20]] });
+  cases = discs.map(makeCase);
+  document.querySelectorAll('[data-n]').forEach((b) => b.setAttribute('aria-pressed', b.dataset.n == n));
+  seen = -1; goal = 0; pos = still ? 0 : Math.min(end(), 2.5); speed = 0;
+  state();
+}
+const knob = $('knob');
+let hold = null, turned = 0;
+const angle = (e) => { const b = knob.getBoundingClientRect(); return Math.atan2(e.clientY - b.y - b.height / 2, e.clientX - b.x - b.width / 2) * 57.3; };
+knob.addEventListener('pointerdown', (e) => { hold = angle(e); turned = 0; try { knob.setPointerCapture(e.pointerId); } catch {} });
+knob.addEventListener('pointermove', (e) => {
+  if (hold === null) return;
+  const a = angle(e);
+  let by = a - hold;
+  if (by > 180) by -= 360;
+  if (by < -180) by += 360;
+  hold = a; turned += Math.abs(by);
+  setVolume(volume + by / 9);
+});
+for (const t of ['pointerup', 'pointercancel']) knob.addEventListener(t, () => { hold = null; });
+knob.addEventListener('pointerup', () => { if (turned < 6) toggle(); });
+knob.addEventListener('wheel', (e) => { e.preventDefault(); setVolume(volume - Math.sign(e.deltaY)); }, { passive: false });
+knob.addEventListener('keydown', (e) => {
+  const by = { ArrowRight: 1, ArrowUp: 1, ArrowLeft: -1, ArrowDown: -1 }[e.key];
+  if (by) { e.preventDefault(); setVolume(volume + by); }
+  if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggle(); }
+});
+
+/* ---- The phone's tilt: however it is held becomes "level" after a few seconds ---- */
+let sensor = false, flat = null;
+function feel(e) {
+  if (e.gamma === null || still) return;
+  const a = screen.orientation?.angle ?? 0;
+  const [x, y] = a === 90 ? [e.beta, -e.gamma] : a === 270 ? [-e.beta, e.gamma] : [e.gamma, e.beta];
+  sensor = true; $('tilt').hidden = true;
+  if (!flat || Math.abs(x - flat[0]) > 60 || Math.abs(y - flat[1]) > 60) flat = [x, y];
+  flat = [flat[0] + (x - flat[0]) * 0.006, flat[1] + (y - flat[1]) * 0.006];
+  aimX = clamp((x - flat[0]) / 20, -1, 1); aimY = clamp((y - flat[1]) / 20, -1, 1);
+}
+addEventListener('deviceorientation', feel);
+if (window.DeviceOrientationEvent?.requestPermission && matchMedia('(pointer: coarse)').matches && self === top) {
+  $('tilt').hidden = false;
+  $('tilt').onclick = () => DeviceOrientationEvent.requestPermission().then((r) => { if (r !== 'granted') tell('Bloqueada'); }).catch(() => tell('Bloqueada'));
+}
+
+setVolume(18, true);
+measure();
+load(2);
+new ResizeObserver(measure).observe(document.body);
+requestAnimationFrame(frame);
+window.look = { set: (o) => { if ('tilt' in o) { aimX = o.tilt; } }, get: () => ({ way, act, loaded, caseLid, topLid, view, tris: renderer.info.render.triangles, calls: renderer.info.render.calls, sharp }), renderer, scene, camera, M };
+</script>
+</body>
+</html>

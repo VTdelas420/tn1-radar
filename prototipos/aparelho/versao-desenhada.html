@@ -1,0 +1,641 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Aparelho de CDs</title>
+<meta name="claude:search" content="Protótipo de uma coleção de CDs com um aparelho de som dos anos 2000. A pessoa escolhe uma caixinha de acrílico, puxa o CD para dentro do aparelho prateado na base da tela, e o painel azul acende com o nome, o tempo da faixa e barras que reagem à música. Os botões mostram as informações do disco.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=VT323&display=block">
+<style>
+:root{color-scheme:dark;--ink:#f2f5fa;--muted:#98a1b3;--control:#14203d;--line:#26345a;--action:#1c1cf0;--lit:#7f9bff;--metal:linear-gradient(#e9ecf1,#c3c9d3 40%,#9fa7b4)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;height:100dvh;overflow:hidden;background:#000;color:var(--ink);font:16px/1.4 "Helvetica Neue",Helvetica,Arial,sans-serif;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:pointer}
+:focus-visible{outline:2px solid var(--lit);outline-offset:3px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+
+#bar{position:absolute;inset:0 0 auto;z-index:4;height:60px;max-width:1152px;margin:auto;padding:0 20px;display:flex;align-items:center;gap:2px;color:var(--muted);font-size:14px;white-space:nowrap}
+#bar svg{height:14px;margin-right:auto;color:var(--ink)}
+#with{margin:0 6px}
+@media(max-width:480px){#tilt:not([hidden])+#with{display:none}}
+#bar button{min-width:40px;height:44px;padding:0 8px}
+#bar button[aria-pressed=true]{color:var(--ink);font-weight:700;text-decoration:underline;text-underline-offset:6px}
+
+/* The cases stand above; the stage ends exactly at the slot, so a disc going down disappears into it */
+#stage{position:absolute;inset:0 0 auto;z-index:2;overflow:hidden;touch-action:none;perspective:1100px;cursor:grab;transition:opacity .4s,transform .5s cubic-bezier(.2,.8,.2,1)}
+#cases{position:absolute;inset:0;transform-style:preserve-3d}
+.case{position:absolute;left:50%;top:0;width:var(--c);height:var(--c);margin-left:calc(var(--c)/-2);transform-style:preserve-3d;will-change:transform}
+.case>*{position:absolute}
+.back{inset:0;border-radius:4px;background:radial-gradient(circle,#39404d 0 7%,#0d0f14 7.5% 12%,transparent 12.5%),radial-gradient(circle,transparent 0 45%,#2a303c 45.4% 46%,transparent 46.4%),linear-gradient(90deg,#090a0d 0 7%,#1c2029 7.4% 100%);box-shadow:inset 0 0 0 1px rgb(255 255 255/.16),0 24px 40px rgb(0 0 0/.7)}
+.cd{inset:4% 2% 4% 10%;aspect-ratio:1;height:87%;margin:auto;border-radius:50%}
+.cd>*{position:absolute;inset:0;border-radius:50%}
+.art{background:#c5ccd9 center/cover;-webkit-mask:radial-gradient(circle,transparent 0 7%,#000 7.4%);mask:radial-gradient(circle,transparent 0 7%,#000 7.4%)}
+.ring{background:radial-gradient(circle,transparent 0 10.4%,#eef2f9 10.8% 11.4%,rgb(190 200 218/.86) 11.8% 23%,#7e889b 23.4% 24%,transparent 24.4%);box-shadow:inset 0 0 0 1.5px rgb(255 255 255/.4)}
+.shine{mix-blend-mode:screen;opacity:.8;-webkit-mask:radial-gradient(circle,transparent 0 11%,#000 12%);mask:radial-gradient(circle,transparent 0 11%,#000 12%);background:conic-gradient(transparent 0 6deg,#ff5a5a55 14deg,#ffd45aaa 21deg,#6cff9caa 28deg,#5ad8ffcc 35deg,#6a6affcc 42deg,#e06aff66 50deg,transparent 62deg 96deg,#fff5 112deg,transparent 126deg 184deg,#e06aff55 194deg,#6a6affbb 202deg,#5ad8ffbb 210deg,#6cff9c99 217deg,#ffd45a99 224deg,#ff5a5a44 232deg,transparent 244deg 280deg,#fff4 294deg,transparent 308deg)}
+.lid{inset:0;border-radius:4px;transform-origin:3% 50%;transform-style:preserve-3d}
+.lid>*{position:absolute;inset:0;border-radius:4px;-webkit-backface-visibility:hidden;backface-visibility:hidden}
+.cover{background:#14203d center/cover;margin-left:7%}
+.cover b{position:absolute;inset:0;display:grid;place-items:center;font-size:calc(var(--c)*.26);color:#fff}
+.acrylic{overflow:hidden;background:linear-gradient(90deg,#3a404c,#0c0e13 2.5%,#20252f 5%,#050608 6.8%,transparent 7%);box-shadow:inset 0 0 0 1px rgb(255 255 255/.28)}
+.acrylic::after{content:"";position:absolute;inset:-20% -60%;background:linear-gradient(115deg,transparent 40%,rgb(255 255 255/.26) 40.3% 52%,transparent 52.3% 55%,rgb(255 255 255/.14) 55.3% 58%,transparent 58.3%);transform:translateX(var(--g,0))}
+.inside{background:linear-gradient(120deg,#20252f,#0b0d12);transform:rotateY(180deg);box-shadow:inset 0 0 0 1px rgb(255 255 255/.2)}
+#label{position:absolute;inset-inline:24px;margin:0;text-align:center;pointer-events:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--muted)}
+#label b{color:var(--ink)}
+
+/* The machine: silver body, black glass; only its upper half fits on the screen */
+#unit{position:absolute;inset-inline:0;z-index:1;color:#14171d;transition:transform .55s cubic-bezier(.2,.85,.2,1)}
+.up #unit{z-index:3;transform:translateY(calc(var(--rise)*-1))}
+.up #stage{opacity:.25;transform:scale(.94)}
+#lip{position:relative;height:30px;max-width:1180px;margin:auto;background:linear-gradient(#4b515d,#8d95a3);clip-path:polygon(22px 0,calc(100% - 22px) 0,100% 100%,0 100%)}
+#slot{position:absolute;left:50%;top:13px;width:calc(var(--c)*.98);max-width:74%;height:9px;translate:-50%;border-radius:5px;background:#030406;box-shadow:0 1px 0 #d5dae2;transition:box-shadow .3s}
+.near #slot{box-shadow:0 0 18px 5px #3a4dff,0 1px 0 #d5dae2}
+#body{position:relative;max-width:1180px;margin:auto;padding:14px 14px 0;background:var(--metal);border-radius:10px 10px 0 0;box-shadow:inset 0 2px 0 #fff,inset 0 -1px 0 #6f7785,0 -10px 50px rgb(60 74 255/.14);display:grid;grid-template-columns:minmax(0,1fr);gap:12px}
+#screen{border-radius:10px;background:#04050d;padding:10px;box-shadow:inset 0 0 0 1px #000,inset 0 3px 14px #000,0 1px 0 #fff;position:relative;overflow:hidden}
+#screen::after{content:"";position:absolute;inset:0;background:linear-gradient(160deg,rgb(255 255 255/.12),transparent 32%);pointer-events:none}
+#led{display:block;width:100%;height:158px}
+
+/* Info keys with a light over each, like the disc keys of those machines */
+#keys{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+#keys button{height:50px;border-radius:7px;background:linear-gradient(#fdfdfe,#c9ced7 55%,#aab1bd);box-shadow:inset 0 0 0 1px #7b8391,0 2px 3px #0005;font-size:13px;font-weight:700;position:relative;padding-top:9px;transition:opacity .3s}
+#keys button::before{content:"";position:absolute;inset:6px 10px auto;height:4px;border-radius:2px;background:#5c6473;transition:background .2s,box-shadow .2s}
+.on #keys button::before{background:#5a78ff}
+#keys button[aria-expanded=true]::before{background:#1c1cf0;box-shadow:0 0 10px 2px #3a4dff}
+#keys button:active,#deck button:active{transform:translateY(2px);box-shadow:inset 0 0 0 1px #7b8391,inset 0 3px 6px #0004}
+#deck{display:flex;align-items:center;justify-content:space-between;gap:10px;padding-bottom:14px}
+#deck button{width:58px;height:50px;border-radius:7px;background:linear-gradient(#3a404b,#15181e);color:#c9d4ff;box-shadow:inset 0 1px 0 #ffffff40,0 2px 3px #0006;display:grid;place-items:center}
+#deck #play{width:68px;color:#fff;background:linear-gradient(#3a3aff,#1212bd)}
+#deck svg{width:22px;fill:currentColor}
+#app:not(.on) :is(#keys,#deck) button{color:#5f6775}
+#app:not(.on) #deck button{background:linear-gradient(#3a404b,#15181e)}
+#knob{position:relative;width:86px;height:86px;flex:none;border-radius:50%;touch-action:none;cursor:grab;background:conic-gradient(from 225deg,#2a3bff calc(var(--v)*270deg),#4b5260 0 270deg,transparent 0);display:grid;place-items:center}
+#dial{width:70px;height:70px;border-radius:50%;background:conic-gradient(#f4f6f9,#a4abb8,#f4f6f9,#9ba3b0,#f4f6f9);box-shadow:0 4px 8px #0008,inset 0 0 0 1px #6f7785,inset 0 0 0 9px #ffffff40;rotate:calc(var(--v)*270deg - 135deg);position:relative}
+#dial::after{content:"";position:absolute;left:50%;top:7px;width:4px;height:15px;margin-left:-2px;border-radius:2px;background:var(--action)}
+
+/* The lower window, out of sight until a key raises the machine */
+#window{height:var(--win);margin-bottom:0;border-radius:10px 10px 0 0;background:#04050d;color:var(--ink);box-shadow:inset 0 0 0 1px #000,inset 0 4px 14px #000;overflow:auto;padding:14px 18px;scrollbar-width:none}
+#window>*{transition:opacity .25s}
+#app:not(.up) #window>*{opacity:0;visibility:hidden}
+#window ol,#window dl{margin:0;padding:0;list-style:none}
+#window li button,#window dl div{width:100%;min-height:46px;display:flex;align-items:center;gap:14px;text-align:left;color:var(--muted)}
+#window dl div{justify-content:space-between;border-bottom:1px solid var(--line)}
+#window dd{margin:0;color:var(--ink);text-align:right}
+#window li button span:nth-child(2){flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#window li button[aria-current]{color:var(--ink);font-weight:700}
+#window img{display:block;height:100%;max-width:100%;margin:auto;object-fit:contain;border-radius:6px}
+#window p{margin:0;color:var(--muted);max-width:44ch}
+
+.cone{display:none}
+@media(min-width:900px){
+  #bar{height:72px}
+  #lip,#body{max-width:none}
+  #body{grid-template-columns:minmax(0,1fr) 540px minmax(0,1fr);column-gap:28px;padding:16px 28px 0}
+  #screen,#keys,#deck,#window{grid-column:2}
+  .cone{display:block;grid-row:1/4;width:min(100%,270px);aspect-ratio:1;align-self:center;justify-self:center;border-radius:50%;background:radial-gradient(circle,#0b0d12 0 13%,#3a404c 14% 15%,#14171e 16% 62%,#050608 63% 66%,#23272f 67% 90%,#6f7785 91% 94%,#d9dde4 95%);box-shadow:0 2px 6px #0006}
+  .cone i{display:block;width:32%;aspect-ratio:1;margin:34%;border-radius:50%;background:radial-gradient(circle at 38% 32%,#5d6574,#14171e 70%);scale:calc(1 + var(--b,0)*.28)}
+  #l{grid-column:1}#r{grid-column:3}
+}
+@media(max-height:480px){
+  #bar{height:44px}
+  #lip{height:22px}#slot{top:8px;height:8px}
+  #body{grid-template-columns:minmax(0,1fr) minmax(0,1fr);padding:8px 14px 0;gap:6px 14px}
+  #screen{grid-column:1;grid-row:1/3;padding:6px}#led{height:112px}
+  #keys,#deck{grid-column:2}#keys button{height:42px}#deck{padding-bottom:6px}#deck button{height:42px;width:48px}
+  #knob{width:64px;height:64px}#dial{width:50px;height:50px}
+  #window{grid-column:1/-1}.cone{display:none}
+}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="bar"><svg viewBox="0 0 1898 314" fill="currentColor" fill-rule="evenodd" role="img" aria-label="TN1"><path d="M0 0H731L1191 211V0H1719V275H1898V314H1172L708 98V314H180V39H0ZM369 39V275H549V39ZM1350 39V275H1530V39Z"/></svg><button id="tilt" hidden>Inclinação</button><span id="with">Teste com</span><button data-n="1">1</button><button data-n="2">2</button><button data-n="6">6</button><button data-n="30">30</button></div>
+  <div id="stage" tabindex="0" role="group" aria-label="Seus discos. Setas para passar, Enter para colocar no aparelho."><div id="cases"></div><p id="label"></p></div>
+  <div id="unit">
+    <div id="lip"><div id="slot"></div></div>
+    <div id="body">
+      <div class="cone" id="l"><i></i></div>
+      <div id="screen"><canvas id="led" aria-hidden="true"></canvas><p class="sr" role="status" id="say"></p></div>
+      <div class="cone" id="r"><i></i></div>
+      <div id="keys"><button data-tab="faixas">Faixas</button><button data-tab="ficha">Este CD</button><button data-tab="verso">Contracapa</button><button data-tab="video">Vídeo</button></div>
+      <div id="deck">
+        <button id="eject" aria-label="Tirar o disco"><svg viewBox="0 0 24 24"><path d="M12 4 21 15H3zM3 17h18v3H3z"/></svg></button>
+        <button id="prev" aria-label="Música anterior"><svg viewBox="0 0 24 24"><path d="M5 5h3v14H5zM20 5v14L9 12z"/></svg></button>
+        <button id="play" aria-label="Tocar"><svg viewBox="0 0 24 24"><path id="playicon" d="M6 4l14 8-14 8z"/></svg></button>
+        <button id="next" aria-label="Próxima música"><svg viewBox="0 0 24 24"><path d="M16 5h3v14h-3zM4 5v14l11-7z"/></svg></button>
+        <div id="knob" role="slider" tabindex="0" aria-label="Volume" aria-valuemin="0" aria-valuemax="30"><div id="dial"></div></div>
+      </div>
+      <div id="window"></div>
+    </div>
+  </div>
+</div>
+<script>
+{
+const $ = (id) => document.getElementById(id);
+const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const app = $('app'), stage = $('stage'), unit = $('unit');
+const clock = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
+
+// The real songs exist only on the owner's computer; anywhere else a test beat plays in their place
+const LOCAL = ['localhost', '127.0.0.1'].includes(location.hostname) && !location.search.includes('som=teste');
+const REAL = [
+  { title: 'Braxília', artist: 'Arbage', img: 'braxilia.jpg', back: 'braxilia-verso.jpg', year: '2026', place: 'Brasília, DF', songs: LOCAL ? '/material/braxilia/' : '',
+    tracks: [['intrus', 45], ['não-coisas', 154], ['stilus khandhangus', 103], ['speros logus pego', 163], ['brax', 133], ['ciborgues', 185], ['sapohas', 197]] },
+  { title: 'Pirâmide', artist: 'Malcher', img: 'piramide.jpg', back: 'piramide-verso.webp', year: '2025', place: 'Samambaia, DF', tracks: [['Som de teste', 30]] },
+];
+const TINTS = ['#1c1cf0', '#8a929e', '#0f1c5c', '#c4cad5', '#3e6ae6', '#2a2f3a'];
+
+let discs = [], els = [];
+let W = 375, H = 812, size = 240, top0 = 60, slotY = 400;
+let pos = 0, speed = 0, goal = 0, grab = null, seen = -1;
+let act = -1, lid = 0, lidGoal = 0, drop = 0, dropGoal = 0, busy = false; // the case being opened and its disc
+let loaded = -1, track = 0, reading = 0, notice = '', noticeFor = 0;
+let tiltX = 0, tiltY = 0, aimX = 0, aimY = 0, sway = 0;
+const end = () => discs.length - 1;
+const near = () => clamp(Math.round(pos), 0, end());
+
+function load(n) {
+  stop(); loaded = -1; act = -1; busy = false; lid = drop = lidGoal = dropGoal = 0; reading = 0; lower();
+  discs = Array.from({ length: n }, (_, i) => REAL[i] ?? { title: `Disco de teste ${i + 1}`, artist: 'Só para encher', tint: TINTS[i % 6], n: i + 1, year: '', place: '', tracks: [['Som de teste 1', 20], ['Som de teste 2', 20]] });
+  els = discs.map((d) => {
+    const el = document.createElement('div');
+    el.className = 'case';
+    el.innerHTML = '<div class="back"></div><div class="cd"><div class="art"></div><div class="ring"></div><div class="shine"></div></div><div class="lid"><div class="cover"></div><div class="acrylic"></div><div class="inside"></div></div>';
+    const cd = el.children[1], lidEl = el.children[2];
+    for (const x of [cd.children[0], lidEl.children[0]]) { if (d.img) x.style.backgroundImage = `url(${d.img})`; else x.style.backgroundColor = d.tint; }
+    if (d.n) { const b = document.createElement('b'); b.textContent = d.n; lidEl.children[0].append(b); }
+    return { el, cd, lid: lidEl, art: cd.children[0], shine: cd.children[2] };
+  });
+  $('cases').replaceChildren(...els.map((e) => e.el));
+  document.querySelectorAll('[data-n]').forEach((b) => b.setAttribute('aria-pressed', b.dataset.n == n));
+  seen = -1; goal = 0; pos = still ? 0 : Math.min(end(), 3); speed = 0;
+  state();
+}
+
+function measure() {
+  W = innerWidth; H = innerHeight;
+  const low = H <= 480, lip = low ? 22 : 30, bar = low ? 44 : W >= 900 ? 72 : 60;
+  // What stays on the screen: everything down to the row of keys and the knob, plus a glimpse of the window
+  const deck = $('deck').offsetTop + $('deck').offsetHeight;
+  const show = lip + deck + (low ? 6 : 24);
+  const y = H - show;
+  unit.style.top = `${y}px`;
+  slotY = y + (low ? 12 : 18);
+  const win = Math.min(low ? 150 : 330, y - (low ? 0 : 20) + 24);
+  app.style.setProperty('--win', `${Math.max(120, win)}px`);
+  app.style.setProperty('--rise', `${Math.max(120, win) - (low ? 6 : 12)}px`);
+  stage.style.height = `${slotY}px`;
+  const room = slotY - bar - (low ? 34 : 60);
+  size = Math.min(room, W * 0.66, 380);
+  top0 = bar + (room - size) / 2;
+  app.style.setProperty('--c', `${size}px`);
+  $('label').style.top = `${top0 + size + (low ? 2 : 12)}px`;
+  const c = $('led'), k = Math.min(3, devicePixelRatio || 1);
+  c.width = c.clientWidth * k; c.height = c.clientHeight * k;
+  c.getContext('2d').setTransform(k, 0, 0, k, 0, 0);
+}
+
+/* ---- The disc's way in and out ---- */
+const rest = (ms) => new Promise((r) => setTimeout(r, still ? 0 : ms));
+const until = (ok) => new Promise((r) => { const t = performance.now(); const look = () => (ok() || performance.now() - t > 2500 ? r() : setTimeout(look, 16)); look(); });
+const fall = () => slotY - top0 + size * 0.5;
+async function insert(i) {
+  if (busy) return;
+  if (i === loaded) { toggle(); return; }
+  busy = true;
+  wake();
+  lower();
+  if (loaded >= 0) { stop(); loaded = -1; if (act !== i) { lid = drop = 0; } }
+  act = i; goal = i;
+  if (discs[i] === undefined) { busy = false; return; }
+  lidGoal = 1;
+  state();
+  await until(() => lid > 0.8);
+  dropGoal = fall();
+  await until(() => drop > fall() - 6);
+  if (navigator.userActivation?.hasBeenActive) navigator.vibrate?.(25);
+  loaded = i; track = 0; reading = 1.1; lidGoal = 0.13;
+  state();
+  await rest(1100);
+  busy = false;
+  if (loaded === i) start(0);
+}
+async function eject() {
+  if (busy || loaded < 0) return;
+  busy = true;
+  stop(); lower();
+  goal = act;
+  loaded = -1; reading = 0;
+  state();
+  await until(() => Math.abs(pos - act) < 0.05);
+  lidGoal = 1;
+  await rest(260);
+  dropGoal = 0;
+  await until(() => drop < 4);
+  lidGoal = 0;
+  await until(() => lid < 0.05);
+  busy = false;
+}
+
+/* ---- Sound ---- */
+let ctx, gain, analyser, element, beat = null, playing = false, volume = 18, startAt = 0, kept = 0;
+const buffers = {};
+function wake() {
+  if (!ctx) {
+    ctx = new (window.AudioContext || window.webkitAudioContext)();
+    gain = ctx.createGain(); analyser = ctx.createAnalyser();
+    analyser.fftSize = 2048; analyser.smoothingTimeConstant = 0.72;
+    // The bars read the music before the volume, so they do not shrink with it
+    analyser.connect(gain).connect(ctx.destination);
+    setVolume(volume, true);
+    if (LOCAL) {
+      element = new Audio();
+      element.addEventListener('ended', () => skip(1, true));
+      ctx.createMediaElementSource(element).connect(analyser);
+    }
+  }
+  ctx.resume();
+}
+/** Eight seconds of drums, bass and chords, written here: not a song by anyone */
+function testBeat(key) {
+  if (buffers[key]) return buffers[key];
+  const rate = 32000, n = rate * 8, b = ctx.createBuffer(1, n, rate), out = b.getChannelData(0);
+  const root = 55 * 2 ** ((key % 7) / 12), bass = [0, 0, 3, 0, 5, 5, 3, 7], chord = [0, 3, 7, 10];
+  for (let i = 0; i < n; i++) {
+    const t = i / rate, q = t % 0.5, e = t % 0.25, step = Math.floor(t / 0.5) % 8;
+    let s = Math.sin(2 * Math.PI * (46 * q + 9 * (1 - Math.exp(-q * 26)))) * Math.exp(-q * 9) * 0.75;
+    if (Math.floor(t / 0.5) % 2) s += (Math.random() * 2 - 1) * Math.exp(-q * 16) * 0.3;
+    s += (Math.random() * 2 - 1) * Math.exp(-e * 60) * 0.13;
+    const f = root * 2 ** (bass[step] / 12);
+    s += Math.tanh(Math.sin(2 * Math.PI * f * t) * 2) * Math.exp(-e * 5) * 0.26;
+    for (const c of chord) s += Math.sin(2 * Math.PI * root * 4 * 2 ** (c / 12) * t) * 0.045 * (0.6 + 0.4 * Math.sin(t * 3 + c));
+    if (step % 3 === 1) s += Math.sin(2 * Math.PI * root * 16 * 2 ** (chord[step % 4] / 12) * t) * Math.exp(-e * 9) * 0.09;
+    out[i] = s * 0.75;
+  }
+  return (buffers[key] = b);
+}
+const real = () => Boolean(element && discs[loaded]?.songs);
+const time = () => (loaded < 0 ? 0 : real() ? element.currentTime : playing ? ctx.currentTime - startAt : kept);
+const length = () => discs[loaded]?.tracks[track][1] ?? 0;
+function silence() { element?.pause(); if (beat) { beat.stop(); beat = null; } }
+function stop() { silence(); playing = false; kept = 0; }
+function start(i) {
+  silence(); wake();
+  track = i; kept = 0;
+  if (real()) element.src = `${discs[loaded].songs}${i + 1}.m4a`;
+  resume();
+  fill(); state();
+}
+function resume() {
+  wake();
+  playing = true;
+  if (real()) element.play().catch((e) => { if (e.name !== 'AbortError') { playing = false; tell('Sem som'); state(); } });
+  else {
+    beat = ctx.createBufferSource();
+    beat.buffer = testBeat(loaded + track); beat.loop = true;
+    beat.connect(analyser); beat.start(0, kept % 8);
+    startAt = ctx.currentTime - kept;
+  }
+}
+function toggle() {
+  if (loaded < 0) { if (!busy) insert(near()); return; }
+  if (busy) return;
+  if (playing) { kept = time(); silence(); playing = false; } else resume();
+  state();
+}
+/** In the artist's order, and it stops when the disc ends */
+function skip(by, alone) {
+  if (loaded < 0 || busy) return;
+  if (by < 0 && (time() > 3 || !track)) { start(track); return; }
+  const to = track + by;
+  if (to >= discs[loaded].tracks.length) { if (alone) { stop(); track = 0; if (real()) element.src = `${discs[loaded].songs}1.m4a`; tell('Fim'); fill(); state(); } return; }
+  start(to);
+}
+function setVolume(v, quiet) {
+  volume = clamp(v, 0, 30);
+  if (gain) gain.gain.value = (volume / 30) ** 2;
+  $('knob').style.setProperty('--v', volume / 30);
+  $('knob').setAttribute('aria-valuenow', Math.round(volume));
+  if (!quiet) tell(`Volume ${Math.round(volume)}`);
+}
+
+/* ---- What the machine shows ---- */
+function tell(text) { notice = text; noticeFor = 1.3; }
+let said = '';
+function state() {
+  app.classList.toggle('on', loaded >= 0);
+  $('play').setAttribute('aria-label', playing ? 'Pausar' : 'Tocar');
+  $('playicon').setAttribute('d', playing ? 'M6 4h4v16H6zM14 4h4v16h-4z' : 'M6 4l14 8-14 8z');
+  const d = discs[loaded];
+  const s = d ? `${d.title}, de ${d.artist}. ${playing ? 'Tocando' : 'Parado'}: ${d.tracks[track][0]}` : 'Sem disco';
+  if (s !== said) $('say').textContent = said = s;
+}
+let tab = '';
+function lower() { tab = ''; app.classList.remove('up'); document.querySelectorAll('[data-tab]').forEach((b) => b.setAttribute('aria-expanded', 'false')); }
+function raise(name) {
+  if (loaded < 0) { tell('Sem disco'); return; }
+  if (tab === name) { lower(); return; }
+  tab = name;
+  app.classList.add('up');
+  document.querySelectorAll('[data-tab]').forEach((b) => b.setAttribute('aria-expanded', String(b.dataset.tab === name)));
+  $('window').scrollTop = 0;
+  fill();
+}
+function fill() {
+  const d = discs[loaded], w = $('window');
+  if (!tab || !d) return;
+  const el = (tag, text) => { const x = document.createElement(tag); if (text !== undefined) x.textContent = text; return x; };
+  w.replaceChildren();
+  if (tab === 'faixas') {
+    const ol = el('ol');
+    d.tracks.forEach(([name, s], i) => {
+      const li = el('li'), b = el('button');
+      b.append(el('span', i + 1), el('span', name), el('span', clock(s)));
+      if (i === track) b.setAttribute('aria-current', 'true');
+      b.onclick = () => start(i);
+      li.append(b); ol.append(li);
+    });
+    w.append(ol);
+  } else if (tab === 'ficha') {
+    const dl = el('dl');
+    for (const [k, v] of [['Disco', d.title], ['Artista', d.artist], ['Lançamento', d.year], ['Lugar', d.place], ['Formato', 'CD']]) {
+      if (!v) continue;
+      const row = el('div'); row.append(el('dt', k), el('dd', v)); dl.append(row);
+    }
+    w.append(dl);
+  } else if (tab === 'verso' && d.back) { const img = el('img'); img.src = d.back; img.alt = `Contracapa de ${d.title}`; w.append(img); }
+  else w.append(el('p', tab === 'video' ? 'Aqui abre o vídeo do artista, na tela preta que você já aprovou.' : 'Este disco de teste não tem contracapa.'));
+}
+document.querySelectorAll('[data-tab]').forEach((b) => { b.onclick = () => raise(b.dataset.tab); });
+
+/* ---- The display ---- */
+const words = new Map(), pen = document.createElement('canvas').getContext('2d', { willReadFrequently: true });
+function dots(text) {
+  if (words.has(text)) return words.get(text);
+  pen.font = '16px VT323, monospace';
+  const w = Math.max(1, Math.ceil(pen.measureText(text).width));
+  pen.canvas.width = w; pen.canvas.height = 16;
+  pen.font = '16px VT323, monospace'; pen.fillStyle = '#fff'; pen.textBaseline = 'alphabetic';
+  pen.fillText(text, 0, 12);
+  const px = pen.getImageData(0, 0, w, 16).data, on = [];
+  for (let y = 0; y < 16; y++) for (let x = 0; x < w; x++) if (px[(y * w + x) * 4 + 3] > 150) on.push(x, y);
+  const r = { w, on };
+  if (words.size > 200) words.clear();
+  words.set(text, r);
+  return r;
+}
+const BANDS = 18, STEPS = 9, level = new Float32Array(BANDS), peak = new Float32Array(BANDS), bins = new Uint8Array(1024);
+let dark = null, turn = 0, roll = 0, rollText = '', bass = 0;
+function listen(dt, now) {
+  const live = playing && analyser;
+  if (live) analyser.getByteFrequencyData(bins);
+  for (let b = 0; b < BANDS; b++) {
+    let v = 0;
+    if (live) {
+      const hz = ctx.sampleRate / 2048, a = Math.floor(45 * 300 ** (b / BANDS) / hz), z = Math.max(a + 1, Math.floor(45 * 300 ** ((b + 1) / BANDS) / hz));
+      for (let i = a; i < z; i++) v = Math.max(v, bins[i] ?? 0);
+      v = clamp((v / 255 - 0.28) * 1.5 + b * 0.008, 0, 1);
+    } else if (reading > 0) v = still ? 0.3 : 0.5 + 0.5 * Math.sin(now / 90 - b * 0.7);
+    // Nothing playing: the bars answer to the hand passing the cases
+    else if (loaded < 0) v = clamp(Math.abs(speed) * 0.09, 0, 0.8) * (0.55 + 0.45 * Math.sin(b * 1.3 + pos * 6)) + 0.03;
+    level[b] += (v - level[b]) * Math.min(1, dt * (v > level[b] ? 26 : 9));
+    peak[b] = Math.max(level[b], peak[b] - dt * 0.55);
+  }
+  bass += (((level[0] + level[1] + level[2]) / 3) - bass) * Math.min(1, dt * 20);
+}
+function display(dt) {
+  const c = $('led'), g = c.getContext('2d'), w = c.clientWidth, h = c.clientHeight;
+  const ON = '#a9bcff', BLUE = '#4a63ff', OFF = '#10173a';
+  g.clearRect(0, 0, w, h);
+  const d = discs[loaded], browse = discs[near()];
+  let left = '', right = '', small = '', smallR = '';
+  if (busy && loaded < 0) { left = act >= 0 && dropGoal ? 'Carregando...' : 'Abrindo...'; small = discs[act]?.title ?? ''; }
+  else if (reading > 0) { left = 'Lendo...'; small = d?.title ?? ''; }
+  else if (d) { left = d.tracks[track][0]; right = clock(time()); small = `${d.title}, ${d.artist}`; smallR = `${d.songs || d.n || d.tracks.length === 1 ? '' : 'Som de teste · '}Faixa ${track + 1} de ${d.tracks.length}`; }
+  else { left = browse.title; small = 'Puxe o disco para o aparelho'; smallR = `${near() + 1} de ${discs.length}`; }
+  if (noticeFor > 0) { noticeFor -= dt; left = notice; right = ''; }
+
+  // First line: a field of dots, some of them lit
+  const p = w / Math.round(w / (h < 130 ? 2.2 : 2.7)), cols = Math.round(w / p), r = p * 0.4;
+  if (dark?.w !== w || dark.p !== p) {
+    dark = { w, p, path: new Path2D() };
+    for (let x = 0; x < cols; x++) for (let y = 0; y < 15; y++) dark.path.rect(x * p, y * p, p * 0.72, p * 0.72);
+  }
+  g.fillStyle = OFF;
+  g.fill(dark.path);
+  const rt = right ? dots(right) : { w: 0, on: [] }, lt = dots(left), space = cols - (rt.w ? rt.w + 8 : 0) - 2;
+  if (left !== rollText) { rollText = left; roll = -26; }
+  let shift = 0;
+  if (lt.w > space) { roll += dt * (still ? 0 : 22); const loop = lt.w + 24; if (roll > loop) roll -= loop; shift = Math.max(0, Math.floor(roll)); }
+  g.shadowColor = '#3a4dff'; g.shadowBlur = 4; g.fillStyle = ON;
+  g.beginPath();
+  const put = (x, y) => g.rect(x * p, y * p, p * 0.74, p * 0.74);
+  for (let i = 0; i < lt.on.length; i += 2) {
+    const x = lt.on[i] - shift + 1, y = lt.on[i + 1];
+    if (x >= 0 && x < space) put(x, y);
+    if (shift && x + lt.w + 24 < space) put(x + lt.w + 24, y);
+  }
+  for (let i = 0; i < rt.on.length; i += 2) put(cols - rt.w + rt.on[i], rt.on[i + 1]);
+  g.fill();
+  g.shadowBlur = 0;
+
+  // Second line, in ordinary letters
+  const y1 = 15 * p + (h < 130 ? 13 : 18);
+  g.font = `${h < 130 ? 12 : 14}px "Helvetica Neue", Helvetica, Arial, sans-serif`;
+  g.fillStyle = '#8ea2ee'; g.textAlign = 'right'; g.fillText(smallR, w - 1, y1);
+  const max = w - g.measureText(smallR).width - 16;
+  g.textAlign = 'left';
+  let s = small;
+  while (s.length > 3 && g.measureText(s).width > max) s = `${s.slice(0, -2).trimEnd()}…`;
+  g.fillText(s, 1, y1);
+
+  // The disc inside, in light, turning while it plays
+  const y0 = y1 + (h < 130 ? 7 : 12), bh = h - y0 - 2, cx = 40, cy = y0 + bh / 2;
+  turn += dt * (playing ? 1.5 : reading > 0 ? 5 : 0) * (still ? 0 : 1);
+  g.lineCap = 'butt';
+  for (const [k, rx] of [[0, 34], [1, 24], [2, 13]]) for (let i = 0; i < 10; i++) {
+    const a = (i / 10) * Math.PI * 2 + 0.06, lit = loaded >= 0 && ((i - Math.floor(turn * (10 / 6.28) * (3 - k) * 0.7)) % 10 + 10) % 10 < 7;
+    g.beginPath(); g.ellipse(cx, cy, rx, rx * Math.min(0.62, (bh / 2 - 2) / 34), 0, a, a + 0.5);
+    g.strokeStyle = lit ? (k === 1 ? ON : BLUE) : OFF; g.lineWidth = 5; g.stroke();
+  }
+
+  // The bars open towards the person, like a stage
+  const x0 = 88, mid = (x0 + w) / 2, half = (w - x0) / 2;
+  const px = (u, v) => mid + u * half * (1 - v * 0.2), py = (v) => h - 2 - v * bh;
+  for (let b = 0; b < BANDS; b++) for (let k = 0; k < STEPS; k++) {
+    const u0 = (b / BANDS) * 2 - 1, u1 = u0 + (2 / BANDS) * 0.8, v0 = k / STEPS, v1 = v0 + 0.72 / STEPS;
+    const lit = level[b] * STEPS > k + 0.35 || (k === 0 && loaded >= 0), top = Math.floor(peak[b] * STEPS - 0.35) === k && peak[b] > 0.12;
+    g.fillStyle = top ? '#fff' : lit ? (k > 5 ? ON : BLUE) : OFF;
+    g.beginPath(); g.moveTo(px(u0, v0), py(v0)); g.lineTo(px(u1, v0), py(v0)); g.lineTo(px(u1, v1), py(v1)); g.lineTo(px(u0, v1), py(v1)); g.fill();
+  }
+}
+
+/* ---- Every frame ---- */
+let before = performance.now();
+const spring = (v, to, rate, dt) => (still ? to : v + (to - v) * (1 - Math.exp(-rate * dt)));
+let fallSpeed = 0;
+function frame(now) {
+  const dt = Math.min((now - before) / 1000, 0.04);
+  before = now;
+  if (grab?.kind !== 'side') {
+    speed += ((goal - pos) * 120 - speed * 17) * dt;
+    pos += speed * dt;
+    if (still) { pos = goal; speed = 0; }
+  }
+  if (grab?.kind !== 'down') {
+    lid = spring(lid, lidGoal, 8, dt);
+    // Going in it falls with weight; coming back it glides
+    if (dropGoal > drop + 1) { fallSpeed = Math.max(140, fallSpeed + 1900 * dt); drop = still ? dropGoal : Math.min(dropGoal, drop + fallSpeed * dt); }
+    else { fallSpeed = 0; drop = spring(drop, dropGoal, 7, dt); }
+  }
+  if (reading > 0) reading -= dt;
+  if (playing && !real() && time() >= length()) skip(1, true);
+  tiltX += (aimX - tiltX) * Math.min(1, dt * 7);
+  tiltY += (aimY - tiltY) * Math.min(1, dt * 7);
+  sway += ((-speed * 1.6) - sway) * Math.min(1, dt * 9);
+
+  const i = near();
+  if (i !== seen) {
+    if (seen >= 0 && navigator.userActivation?.hasBeenActive) navigator.vibrate?.(6);
+    seen = i;
+    const b = document.createElement('b');
+    b.textContent = discs[i].title;
+    $('label').replaceChildren(b, ` · ${discs[i].artist}`);
+  }
+  // The falling disc passes where the name is
+  $('label').style.opacity = act >= 0 && loaded < 0 ? clamp(1 - drop / 40, 0, 1) : 1;
+  app.classList.toggle('near', act >= 0 && loaded < 0 && drop > 30);
+  els.forEach((c, k) => {
+    const off = k - pos, side = clamp(off, -1, 1), far = Math.abs(off);
+    const x = off * size * 0.46 + side * size * 0.5;
+    const out = Math.abs(x) > W / 2 + size;
+    c.el.style.display = out ? 'none' : '';
+    if (out) return;
+    const open = k === act ? lid : 0, down = k === act ? drop : 0;
+    c.el.style.transform = `translate3d(${x}px,${top0}px,${-Math.min(1, far) * size * 0.35 - far * 6}px) rotateY(${-side * 46 + (1 - Math.min(1, far)) * (tiltX * 16 + clamp(sway, -14, 14))}deg) rotateX(${-tiltY * 10 * (1 - Math.min(1, far))}deg)`;
+    c.el.style.zIndex = 100 - Math.round(far * 4);
+    c.lid.style.transform = `translateZ(3px) rotateY(${-open * 158}deg)`;
+    c.lid.style.setProperty('--g', `${(tiltX * 26 + off * 40).toFixed(1)}%`);
+    c.cd.style.transform = `translate3d(0,${down}px,${down ? 8 + Math.min(1, down / 60) * 26 : 1}px)`;
+    // A closed case hides its disc, and the phone does not have to draw it
+    c.cd.style.display = open < 0.01 || (k === loaded && drop > fall() - 8) ? 'none' : '';
+    c.art.style.transform = `rotate(${down * 0.45}deg)`;
+    c.shine.style.transform = `rotate(${tiltX * 90 + off * 60 + down * 0.3 - 20}deg)`;
+  });
+  listen(dt, now);
+  display(dt);
+  app.style.setProperty('--b', still ? 0 : bass.toFixed(3));
+  requestAnimationFrame(frame);
+}
+
+/* ---- The hand on the cases: sideways passes them, down takes the disc out ---- */
+stage.addEventListener('pointerdown', (e) => {
+  if (e.button) return;
+  if (tab) { lower(); return; }
+  const pick = els.findIndex((c) => c.el.contains(e.target));
+  grab = { x: e.clientX, y: e.clientY, from: pos, kind: '', pick, last: e.clientX, time: e.timeStamp, rate: 0 };
+  try { stage.setPointerCapture(e.pointerId); } catch {}
+});
+stage.addEventListener('pointermove', (e) => {
+  if (!grab) { if (e.pointerType === 'mouse' && !sensor) { aimX = (e.clientX / W) * 2 - 1; aimY = clamp((e.clientY / H) * 4 - 1, -1, 1); } return; }
+  const dx = e.clientX - grab.x, dy = e.clientY - grab.y;
+  if (!grab.kind && Math.hypot(dx, dy) > 8) {
+    const mine = near();
+    grab.kind = dy > Math.abs(dx) && !busy && mine !== loaded && (grab.pick < 0 || grab.pick === mine) ? 'down' : 'side';
+    if (grab.kind === 'down') { if (loaded < 0) act = mine; else grab.kind = 'swap'; }
+  }
+  if (grab.kind === 'down') { lid = clamp(dy / 80, 0, 1); drop = Math.max(0, dy - 34); lidGoal = dropGoal = 0; }
+  if (grab.kind === 'side') {
+    let to = grab.from - dx / (size * 0.72);
+    if (to < 0) to *= 0.3;
+    if (to > end()) to = end() + (to - end()) * 0.3;
+    const dt = (e.timeStamp - grab.time) / 1000;
+    if (dt > 0) grab.rate = grab.rate * 0.5 + (-(e.clientX - grab.last) / (size * 0.72) / dt) * 0.5;
+    speed = clamp(grab.rate, -14, 14);
+    pos = to; grab.last = e.clientX; grab.time = e.timeStamp;
+  }
+});
+const letGo = (e) => {
+  if (!grab) return;
+  const g = grab, dy = e.clientY - g.y;
+  grab = null;
+  if (g.kind === 'side') { if (e.timeStamp - g.time > 90) speed = 0; goal = clamp(Math.round(pos + speed * 0.22), 0, end()); return; }
+  if (g.kind === 'down') { if (dy > size * 0.42 && e.type === 'pointerup') { fallSpeed = 300; insert(act); } else lidGoal = dropGoal = 0; return; }
+  if (e.type !== 'pointerup') return;
+  if (g.kind === 'swap') { if (dy > size * 0.3) insert(near()); return; }
+  if (g.pick >= 0 && g.pick !== near()) goal = g.pick;
+  else if (g.pick >= 0) insert(near());
+};
+stage.addEventListener('pointerup', letGo);
+stage.addEventListener('pointercancel', letGo);
+let pushed = 0, wheelAt = 0;
+stage.addEventListener('wheel', (e) => {
+  e.preventDefault();
+  const d = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY;
+  if (e.timeStamp - wheelAt > 200) pushed = 0;
+  wheelAt = e.timeStamp; pushed += e.deltaMode ? d * 40 : d;
+  if (Math.abs(pushed) < 60) return;
+  goal = clamp(goal + Math.sign(pushed), 0, end()); pushed = 0;
+}, { passive: false });
+stage.addEventListener('keydown', (e) => {
+  const by = { ArrowRight: 1, ArrowLeft: -1 }[e.key];
+  if (by) { e.preventDefault(); goal = clamp(goal + by, 0, end()); }
+  if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); insert(near()); }
+});
+addEventListener('keydown', (e) => { if (e.key === 'Escape') lower(); });
+
+$('play').onclick = toggle;
+$('prev').onclick = () => (loaded < 0 ? (goal = clamp(goal - 1, 0, end())) : skip(-1));
+$('next').onclick = () => (loaded < 0 ? (goal = clamp(goal + 1, 0, end())) : skip(1));
+$('eject').onclick = () => (loaded < 0 ? tell('Sem disco') : eject());
+document.querySelectorAll('[data-n]').forEach((b) => { b.onclick = () => { if (!busy) load(Number(b.dataset.n)); }; });
+
+const knob = $('knob');
+let hold = null;
+const angle = (e) => { const b = knob.getBoundingClientRect(); return Math.atan2(e.clientY - b.y - b.height / 2, e.clientX - b.x - b.width / 2) * 57.3; };
+knob.addEventListener('pointerdown', (e) => { hold = angle(e); try { knob.setPointerCapture(e.pointerId); } catch {} });
+knob.addEventListener('pointermove', (e) => {
+  if (hold === null) return;
+  const a = angle(e);
+  let by = a - hold;
+  if (by > 180) by -= 360;
+  if (by < -180) by += 360;
+  hold = a;
+  setVolume(volume + by / 9);
+});
+for (const t of ['pointerup', 'pointercancel']) knob.addEventListener(t, () => { hold = null; });
+knob.addEventListener('wheel', (e) => { e.preventDefault(); setVolume(volume - Math.sign(e.deltaY)); }, { passive: false });
+knob.addEventListener('keydown', (e) => {
+  const by = { ArrowRight: 1, ArrowUp: 1, ArrowLeft: -1, ArrowDown: -1 }[e.key];
+  if (by) { e.preventDefault(); setVolume(volume + by); }
+});
+
+/* ---- The phone's tilt: however it is held becomes "level" after a few seconds ---- */
+let sensor = false, flat = null;
+function feel(e) {
+  if (e.gamma === null || still) return;
+  const a = screen.orientation?.angle ?? 0;
+  const [x, y] = a === 90 ? [e.beta, -e.gamma] : a === 270 ? [-e.beta, e.gamma] : [e.gamma, e.beta];
+  sensor = true; $('tilt').hidden = true;
+  if (!flat || Math.abs(x - flat[0]) > 60 || Math.abs(y - flat[1]) > 60) flat = [x, y];
+  flat = [flat[0] + (x - flat[0]) * 0.006, flat[1] + (y - flat[1]) * 0.006];
+  aimX = clamp((x - flat[0]) / 20, -1, 1); aimY = clamp((y - flat[1]) / 20, -1, 1);
+}
+addEventListener('deviceorientation', feel);
+if (window.DeviceOrientationEvent?.requestPermission && matchMedia('(pointer: coarse)').matches && self === top) {
+  $('tilt').hidden = false;
+  $('tilt').onclick = () => DeviceOrientationEvent.requestPermission().then((r) => { if (r !== 'granted') tell('Bloqueada'); }).catch(() => tell('Bloqueada'));
+}
+
+setVolume(18, true);
+load(2);
+lower();
+const fit = new ResizeObserver(measure);
+fit.observe(document.body);
+measure();
+document.fonts?.load('16px VT323').then(() => words.clear());
+requestAnimationFrame(frame);
+}
+</script>
+</body>
+</html>

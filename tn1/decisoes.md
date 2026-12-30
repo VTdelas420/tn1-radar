@@ -2,6 +2,23 @@
 
 Registro das decisões tomadas, com o motivo. A mais recente fica em cima.
 
+## 29/12/2026 (Meus discos: a caixinha de acrílico)
+
+- **Meus discos é a caixinha de acrílico em 3D, no preto do app, com o disco da frente embaixo dela.** Aprovado e levado para o app. *Motivo:* o usuário gostou muito do acrílico e achou o aparelho de som "muita coisa" e fora do minimalismo. Funciona com 2 e com 30 discos. **Os itens abaixo sobre aparelho, túnel, visor de tela inteira e fenda foram trocados por este.**
+- **O ponto da música é um visor pequeno de rádio dos anos 2000:** barras em blocos que sobem com o som, com um pontinho que cai devagar, em degradê que nasce do preto do fundo, passa pelo azul do logo e chega quase ao branco. As próprias barras mostram onde a música está: acesas no que já tocou, apagadas no que falta, com passagem suave. Sem fileira de duração, nem branca nem azul, porque estragava o visor: antes de tocar ele fica apagado, e ao pausar as barras descem e somem aos poucos. *Motivo:* o usuário quis trazer o princípio do rádio, bem minimalista, e pediu "como os rádios 2000 em vez de só uma linha".
+- **A palavra-chave do app é "interativo", mas limpo e objetivo.** *Motivo:* foi o movimento que mais chamou a atenção do usuário nas referências.
+- **Em Meus discos, a tela inteira é o aparelho de som dos anos 2000, e a pessoa está dentro dele.** *Motivo:* palavra do usuário; um aparelho desenhado no meio da tela preta parecia só uma imagem. As paredes de luz azul reagem à música e o fundo não tem fim.
+- **O principal é o movimento:** a profundidade que acompanha a inclinação do celular ou o mouse. *Motivo:* o usuário chamou de "perfeito" e "o principal". Não mudar sem ele pedir.
+- **Sem moldura e sem botão de volume.** O logo fica como impresso no vidro da tela, com um reflexo que passa por ele. O círculo em volta do CD é o disco inteiro, com um arco para cada faixa. *Motivo:* mais minimalista, mais objetivo e mais leve.
+- **No computador, o CD gira inclinado no túnel de luz,** com a arte impressa e sem reflexo das luzes nele. *Motivo:* o usuário gostou no computador, mas achou o reflexo ruim. A arte é a capa, só até existir a arte do rótulo.
+- **No celular em pé, o player é o visor de um rádio de carro dos anos 2000, sem CD girando:** o disco entra por uma fenda e o visor acende, com as barras em blocos, as linhas pontilhadas em perspectiva, "CD-01" com o tempo e um arco de teclas com um ponteiro vermelho, que se puxa para andar na música. *Motivo:* no celular o usuário não gostou do túnel nem do CD flutuando; pediu algo mais analógico, posicionado e "bem fiel às referências" (fotos do Kenwood DPX-6021M). Versões trocadas: `versao-tunel.html` e `versao-palco.html`.
+- **Faixas e Projeto estão aprovados ("perfeito"):** não mudar.
+- **A caixinha que passou fica deitada à frente, à vista,** e um toque a traz de volta. *Motivo:* no celular o usuário não conseguia voltar do *Pirâmide* para o *Braxília*.
+- **O caminho é o mesmo:** a pessoa escolhe o CD na caixinha; ele sai do acrílico, entra no aparelho e gira à vista, com o nome e o tempo da faixa. Os botões mostram as informações do projeto. *Motivo:* palavra do usuário, a partir da foto de um Aiwa NSX-S778; e funciona com 2 ou com 30 discos.
+- ~~Discos parados e um leitor que se arrasta, como no BeoSound 9000.~~ Trocado no mesmo dia pela ideia acima (guardado em `prototipos/leitor/`).
+- ~~Aparelho na base da tela, cortado na metade.~~ Trocado no mesmo dia pela tela inteira (guardado em `prototipos/aparelho/versao-objeto.html`; com moldura e botão, em `versao-moldura.html`).
+- ~~Em teste: só a caixinha de acrílico em 3D.~~ Aprovado no mesmo dia (primeiro item).
+
 ## 28/12/2026 (modelo de venda, versão nova)
 
 Troca a parte de dinheiro da seção "fabricação e venda dos CDs", mais abaixo. Texto completo em https://claude.ai/artifact/W4eaPP77mg5dzdpwC91cyn
