@@ -13,10 +13,13 @@ import type { MusicProject } from '../types/music';
 const TEST_PRICE_BRL = 25;
 
 /**
- * Test only: songs of the private `material/` folder, served by the dev server on this
- * computer (vite.config.ts). A published build has none of them, so there is no player there.
+ * The songs live in `material/musicas`, out of Git because the repository is public. While the
+ * app is being tested they go to the site with it (vite.config.ts), open to anyone: before the
+ * first CDs are sold they must move to where only who has the CD can hear them.
  */
-const material = (file: string): string | undefined => (import.meta.env.DEV ? `/material/${file}` : undefined);
+const song = (file: string): string | undefined => (import.meta.env.VITE_SONGS ? `/musicas/${file}` : undefined);
+/** The display's bars of each song (`npm run songs`) */
+const bars = import.meta.glob<string>('../assets/discos/*/barras/*.bin', { query: '?url', import: 'default', eager: true });
 
 /** Titles and order as printed on the back cover. */
 const BRAXILIA_TRACKS: [title: string, durationSec: number][] = [
@@ -45,7 +48,8 @@ const tracksOf = (folder: string, tracks: [title: string, durationSec: number][]
     title,
     durationSec,
     trackNumber: i + 1,
-    audio: material(`${folder}/${i + 1}.m4a`),
+    audio: song(`${folder}/${i + 1}.m4a`),
+    bars: bars[`../assets/discos/${folder}/barras/${i + 1}.bin`],
   }));
 
 export const TN1_DISCS: MusicProject[] = [
@@ -118,7 +122,7 @@ export const TN1_DISCS: MusicProject[] = [
 ];
 
 /**
- * Test only: the site shows this disc in everyone's library without a code, to try
- * how the library looks. Remove before the first CDs are sold.
+ * Test only: the site shows these discs in everyone's library without a code, so anyone can see
+ * how it works. Remove before the first CDs are sold.
  */
-export const LIBRARY_SAMPLE_ID = 'tn1-braxilia';
+export const LIBRARY_SAMPLE_IDS = ['tn1-braxilia', 'tn1-piramide'];

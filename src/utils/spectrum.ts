@@ -1,7 +1,7 @@
 /**
  * The bars of a radio's display: how strong each pitch of a song is at a given moment, from the
- * lows to the highs (0 to 1). It is read from the file, not from the player's own sound: passing
- * the player through Web Audio would make the music stop when an iPhone locks its screen.
+ * lows to the highs (0 to 1). Used by `npm run songs`, which measures each song once and keeps the
+ * result (songBars.ts), so the app never has to download and decode the whole song for it.
  */
 
 /** Samples looked at each time; a power of two, for the fast Fourier transform */
@@ -70,27 +70,4 @@ export function createSpectrum(samples: Float32Array, sampleRate: number, bars: 
   return {
     at: (seconds) => measure(Math.round(seconds * sampleRate)).map((v, b) => Math.min(1, Math.max(0, 1 + (20 * Math.log10(v / loud[b] || 1e-9)) / RANGE))),
   };
-}
-
-type Song = { samples: Float32Array; rate: number };
-const songs = new Map<string, Promise<Song | null>>();
-
-/** Reads a song's file, keeping only the latest two (this one and the next); null when it cannot be read. */
-export function loadSong(url: string): Promise<Song | null> {
-  const known = songs.get(url);
-  if (known) return known;
-  const song = (async () => {
-    const file = await (await fetch(url)).arrayBuffer();
-    // 16 kHz covers every bar and keeps a whole song small in the phone's memory
-    const sound = await new OfflineAudioContext(1, 1, 16000).decodeAudioData(file);
-    const samples = sound.getChannelData(0).slice();
-    if (sound.numberOfChannels > 1) sound.getChannelData(1).forEach((v, i) => (samples[i] = (samples[i] + v) / 2));
-    return { samples, rate: sound.sampleRate };
-  })().catch(() => {
-    songs.delete(url);
-    return null;
-  });
-  songs.set(url, song);
-  if (songs.size > 2) songs.delete(songs.keys().next().value!);
-  return song;
 }

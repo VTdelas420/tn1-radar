@@ -1,12 +1,11 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { formatDuration } from '../utils/duration';
-import { createSpectrum, loadSong, type Spectrum } from '../utils/spectrum';
+import { barsAt, loadBars } from '../utils/songBars';
 
 interface RadioLineProps {
   audio: React.RefObject<HTMLAudioElement | null>;
-  src: string;
-  /** The song after this one, read early so its bars are ready on time */
-  nextSrc?: string;
+  /** File with the song's bars; without it a still row of blocks shows how far along the song is */
+  src?: string;
   playing: boolean;
   /** The person has started listening; before that the display is off */
   on: boolean;
@@ -41,11 +40,10 @@ const PEAK_REST = 0.35;
  * before the first song, it is off.
  * A hidden slider on top of it takes the finger and the keyboard.
  */
-export const RadioLine: React.FC<RadioLineProps> = ({ audio, src, nextSrc, playing, on, time, length, onSeek, pulse }) => {
+export const RadioLine: React.FC<RadioLineProps> = ({ audio, src, playing, on, time, length, onSeek, pulse }) => {
   const canvas = useRef<HTMLCanvasElement>(null);
-  const spectrum = useRef<Spectrum | null>(null);
+  const song = useRef<Uint8Array | null>(null);
   const [width, setWidth] = useState(0);
-  /** The file could not be read: a still row of blocks shows how far along the song is */
   const [plain, setPlain] = useState(false);
   const [ready, setReady] = useState(false);
   const bars = Math.floor((width + PITCH - BLOCK.width) / PITCH);
@@ -55,25 +53,24 @@ export const RadioLine: React.FC<RadioLineProps> = ({ audio, src, nextSrc, playi
   const levels = useRef<{ level: number; peak: number; rest: number }[]>([]);
 
   useEffect(() => {
-    spectrum.current = null;
+    song.current = null;
     setReady(false);
-    setPlain(window.matchMedia('(prefers-reduced-motion: reduce)').matches);
-  }, [src, bars]);
+    setPlain(!src || window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+  }, [src]);
   useEffect(() => {
     // The file is only read for songs that really play
-    if (!playing || !bars) return;
+    if (!playing || !src) return;
     let current = true;
-    void loadSong(src).then((song) => {
+    void loadBars(src).then((read) => {
       if (!current) return;
-      if (!song) return setPlain(true);
-      spectrum.current ??= createSpectrum(song.samples, song.rate, bars);
+      if (!read) return setPlain(true);
+      song.current = read;
       setReady(true);
-      if (nextSrc) void loadSong(nextSrc);
     });
     return () => {
       current = false;
     };
-  }, [src, nextSrc, playing, bars]);
+  }, [src, playing]);
 
   useEffect(() => {
     const el = canvas.current;
@@ -115,8 +112,8 @@ export const RadioLine: React.FC<RadioLineProps> = ({ audio, src, nextSrc, playi
       before = now;
       const at = audio.current?.currentTime ?? time;
       const active = playing || now < litUntil.current;
-      const sound = active && !plain ? spectrum.current?.at(at) : undefined;
-      // While the song is still being read, a low wave crosses the display, like a radio tuning in
+      const sound = active && !plain && song.current ? barsAt(song.current, at, bars) : undefined;
+      // While the bars are still on their way, a low wave crosses the display, like a radio tuning in
       const tuning = active && !plain && !sound ? ((now / 1200) % 1) * (bars + 14) - 7 : null;
       shine.current = plain || active ? 1 : Math.max(0, shine.current - dt / GOODBYE);
       // From before the first bar to after the last, so both ends are fully dark and fully lit

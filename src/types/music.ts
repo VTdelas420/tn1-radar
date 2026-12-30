@@ -7,6 +7,8 @@ export interface Track {
   trackNumber: number;
   /** The song's file, only for people who have the CD */
   audio?: string;
+  /** File with the display's bars for this song (src/utils/songBars.ts) */
+  bars?: string;
 }
 
 export interface MusicProject {

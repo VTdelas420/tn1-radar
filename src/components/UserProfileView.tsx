@@ -2,7 +2,7 @@ import React from 'react';
 import { ChevronRight, ScanLine } from 'lucide-react';
 import type { MusicProject } from '../types/music';
 import type { OwnedCd } from '../lib/cdStore';
-import { LIBRARY_SAMPLE_ID } from '../data/tn1Discs';
+import { LIBRARY_SAMPLE_IDS } from '../data/tn1Discs';
 import { useAuth } from '../lib/auth';
 import { DiscCases } from './DiscCases';
 
@@ -30,7 +30,7 @@ export const UserProfileView: React.FC<UserProfileViewProps> = ({
   const { enabled, loading, user, openAuth, signOut } = useAuth();
   const found = ownedCds.map((cd) => ({ cd, project: projects.find((p) => p.id === cd.projectId) }));
   const owned = found.flatMap(({ project }) => project ?? []);
-  const sample = !owned.some((p) => p.id === LIBRARY_SAMPLE_ID) ? projects.filter((p) => p.id === LIBRARY_SAMPLE_ID) : [];
+  const sample = projects.filter((p) => LIBRARY_SAMPLE_IDS.includes(p.id) && !owned.some((o) => o.id === p.id));
   const library = [...owned, ...sample];
   // Only on this computer: /?estante=12 fills the screen with repeated discs, to try how they pass
   const fill = import.meta.env.DEV ? Number(new URLSearchParams(location.search).get('estante')) : 0;

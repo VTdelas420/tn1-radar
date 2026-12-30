@@ -126,8 +126,7 @@ export const DiscPlayer: React.FC<DiscPlayerProps> = ({ project, tracks, held, p
       </div>
       <RadioLine
         audio={audioRef}
-        src={track.audio!}
-        nextSrc={tracks[index + 1]?.audio}
+        src={track.bars}
         playing={playing}
         on={begun}
         time={time}
