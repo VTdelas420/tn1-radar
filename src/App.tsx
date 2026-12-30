@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { isFirebaseEnabled, isUsingEmulators } from './lib/firebase';
 import { deleteEvent, loadEvents, saveEvent } from './lib/persistence';
 import { ArtistPageView } from './components/ArtistPageView';
+import { bringToFront } from './components/CaseStage';
 import { useAuth } from './lib/auth';
 import { AccountModals } from './components/AccountModals';
 import { ModerationPanel } from './components/ModerationPanel';
@@ -110,6 +111,12 @@ export default function App() {
   );
   const [cdCodesProject, setCdCodesProject] = useState<MusicProject | null>(null);
   const ownedCdByProject = Object.fromEntries(ownedCds.map((c) => [c.projectId, c]));
+  /** From the artist's page: to the disc the person has, or to where it is sold */
+  const openFromArtist = (disc: MusicProject) => {
+    const has = ownedCdByProject[disc.id] !== undefined;
+    bringToFront(has ? 'library' : 'shop', disc.id);
+    go({ tab: has ? 'profile' : 'shop' });
+  };
   const refreshOwnedCds = () =>
     listOwned()
       .then(setOwnedCds)
@@ -279,7 +286,7 @@ export default function App() {
             path={routePath({ tab: activeTab, artist: route.artist })}
             projects={projects}
             onBack={() => back({ tab: activeTab })}
-            onSelectProject={openDisc}
+            onOpenDisc={openFromArtist}
           />
         ) : activeTab === 'map' ? (
           /* The collective's guide to the local scene */

@@ -108,10 +108,11 @@ export const TN1_DISCS: MusicProject[] = [
     createdAt: Date.parse('2026-12-22'),
     genre: '',
     subgenre: '',
-    city: 'Brasília',
+    // Released in Guará II; the map knows the region as "Guará"
+    city: 'Guará',
     state: 'DF',
     country: 'Brasil',
-    coordinates: { lat: -15.7801, lng: -47.9292 },
+    coordinates: { lat: -15.8374, lng: -47.9787 },
     coverArt: cover,
     accentColor: '#1a2fcb',
     pricingModel: 'free',

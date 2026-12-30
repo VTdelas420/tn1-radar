@@ -315,15 +315,25 @@ body { overflow-x: clip; }
   position: relative;
 }
 .tn1-stage:active { cursor: grabbing; }
-.tn1-stage canvas {
-  display: block;
-  width: 100%;
-  height: 100%;
-  mask-image: linear-gradient(transparent, #000 14%, #000 86%, transparent);
-  opacity: 0;
-  transition: opacity 400ms;
+.tn1-stage__scene { position: absolute; inset: 0; mask-image: linear-gradient(transparent, #000 14%, #000 86%, transparent); }
+.tn1-stage__scene canvas { display: block; width: 100%; height: 100%; }
+:is(.tn1-stage, .tn1-row) canvas { opacity: 0; transition: opacity 400ms; }
+.is-ready canvas { opacity: 1; }
+.is-arriving canvas { transition-duration: 250ms; }
+/* The case on its way from one page to the other: over the page, under the menu */
+.tn1-flight {
+  position: fixed;
+  inset: auto;
+  z-index: 20;
+  pointer-events: none;
+  will-change: transform;
+  transition: opacity 250ms;
 }
-.tn1-stage.is-ready canvas { opacity: 1; }
+/* An artist with more than one disc: their cases in rows of three (CaseRows) */
+.tn1-row { position: relative; }
+.tn1-row .tn1-stage__scene { mask-image: none; pointer-events: none; }
+.tn1-row__cover { transition: opacity 400ms; }
+:is(.is-ready, .is-arriving) .tn1-row__cover { opacity: 0; }
 /* The light in the air between the logo and the cases (logoLight.ts); over the page, never touched */
 .tn1-light {
   position: fixed;
@@ -333,6 +343,7 @@ body { overflow-x: clip; }
   z-index: 45;
   pointer-events: none;
   animation: tn1-light 900ms ease-out;
+  transition: opacity 250ms;
 }
 .tn1-light > div {
   border-radius: 50%;
@@ -354,6 +365,8 @@ body:has(header [aria-expanded="true"]) .tn1-light { display: none; }
   transition: opacity 400ms;
   pointer-events: none;
 }
+/* The case comes sliding from the page before (caseFlight.ts): nothing holds its place */
+.is-arriving .tn1-stage__cover { visibility: hidden; }
 .tn1-stage.is-ready .tn1-stage__cover { opacity: 0; }
 .tn1-discs__page {
   max-width: 32rem;

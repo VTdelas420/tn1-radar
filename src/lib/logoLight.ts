@@ -1,8 +1,9 @@
 import * as THREE from 'three';
+import type { Spot } from '../utils/caseSpots';
 
 /**
- * The light on the cases comes out of the TN1 logo, in the top corner of the screen. Three parts:
- * a real lamp where the logo is, which lights the paper and the edges and fades with distance;
+ * The light on the cases comes out of the TN1 logo, in the top corner of the screen, or of the
+ * artist's name on their page: whatever has `data-logo-light`. Three parts: a real lamp there, which lights the paper and the edges and fades with distance;
  * its sheen on the acrylic, which slides as the case tilts; and a faint haze in the air.
  */
 
@@ -30,16 +31,18 @@ const hazeAt = (s: number) => {
 };
 
 export interface LogoLight {
-  /** Every frame, with the front case's tilt */
-  update: (tiltX: number, tiltY: number) => void;
-  dispose: () => void;
+  /** Every frame, with the front case's tilt; `only` is the case it falls on, when not on the whole scene */
+  update: (tiltX: number, tiltY: number, only?: Spot) => void;
+  dispose: (slowly?: boolean) => void;
 }
 
 export function createLogoLight(
   stage: HTMLElement,
   scene: THREE.Scene,
   plastic: THREE.MeshStandardMaterial,
-  CASE: { w: number; h: number }
+  CASE: { w: number; h: number },
+  /** The cases stand in rows */
+  rows: boolean
 ): LogoLight {
   const lamp = new THREE.PointLight(0xf1f5ff, 0, 0, 2);
   scene.add(lamp);
@@ -113,8 +116,14 @@ export function createLogoLight(
   const rays = air.appendChild(document.createElement('div'));
   let drawnAim = 0;
   let drawnFor = '';
+  let drawnReach = 1;
+  /** Where the light leaves from. When the page changes under the case, it goes from the old place to the new one */
+  let sign: HTMLElement | null | undefined;
+  let source = { x: 0, y: 0, wide: 0 };
+  let before = { ...source, since: -Infinity };
   const draw = (aim: number, reach: number, spread: number, back: number) => {
     drawnAim = aim;
+    drawnReach = reach;
     const steps = 80;
     const step = (3 * spread) / steps;
     const stops = Array.from(
@@ -135,36 +144,49 @@ export function createLogoLight(
   };
 
   return {
-    update: (tiltX, tiltY) => {
+    update: (tiltX, tiltY, only) => {
       const box = stage.getBoundingClientRect();
-      const sign = document.querySelector<HTMLElement>('[data-logo-light]');
+      const now = document.querySelector<HTMLElement>('[data-logo-light]');
+      if (now !== sign) {
+        if (sign !== undefined) before = { ...source, since: performance.now() };
+        sign = now;
+      }
       // The logo itself stands still: tried moving with the tilt, it drew too much attention
       sign?.classList.add('is-lit');
       const logo = sign?.getBoundingClientRect();
       if (!air.isConnected && logo) document.body.append(air);
       // The disc's own page has no logo: the light still comes from its corner
-      const x = logo ? logo.left + logo.width / 2 : Math.max(112, window.innerWidth / 2 - 464);
-      const y = logo ? logo.top + logo.height / 2 : 36;
-      const wide = logo?.width ?? 84;
-      const toX = box.left + box.width / 2 - x;
-      const toY = box.top + box.height / 2 - y;
+      const past = Math.min(1, (performance.now() - before.since) / 520);
+      const go = past * past * (3 - 2 * past);
+      const from = (old: number, next: number) => old + (next - old) * go;
+      source = {
+        x: from(before.x, logo ? logo.left + logo.width / 2 : Math.max(112, window.innerWidth / 2 - 464)),
+        y: from(before.y, logo ? logo.top + logo.height / 2 : 36),
+        wide: from(before.wide, logo?.width ?? 84),
+      };
+      const { x, y, wide } = source;
+      if (!box.width) return;
+      const grown = box.width / stage.clientWidth;
+      const toX = box.left + (only ? only.x * grown : box.width / 2) - x;
+      const toY = box.top + (only ? only.y * grown : box.height / 2) - y;
       const length = Math.hypot(toX, toY);
-      if (!box.width || length < 1) return;
+      if (length < 1) return;
+      const half = only ? only.w * grown * 0.48 : Math.max(box.height * 0.42, rows ? box.width * 0.2 : 0);
 
-      // The window onto the scene is 2 units tall
-      const unit = box.height / 2;
+      // How many pixels one unit of the scene takes (caseScene.ts)
+      const unit = (rows ? Math.max(box.width, box.height) : box.height) / 2;
       const away = length / unit;
       // A case near the logo gets the lamp from farther in front, so that no corner burns
       const front = LAMP.front + Math.max(0, 1.75 - away);
-      lamp.position.set(-toX / unit, toY / unit, front);
+      lamp.position.set((x - box.left - box.width / 2) / unit, (box.top + box.height / 2 - y) / unit, front);
       lamp.intensity = LAMP.light * (away ** 2 + (front + 0.35) ** 2);
 
       // The rays cross a little behind the logo, so that they leave from all of it and not from a point
-      const back = (wide * 0.32) / ((box.height * 0.42) / length);
+      const back = (wide * 0.32) / (half / length);
       const fromX = x - (toX / length) * back;
       const fromY = y - (toY / length) * back;
       const reach = length + back;
-      const spread = Math.atan((box.height * 0.42) / reach);
+      const spread = Math.atan(half / reach);
       const canvas = stage.querySelector('canvas');
       const pixel = canvas ? canvas.width / box.width : 1;
       uniforms.lightFrom.value.set((fromX - box.left) * pixel, (box.bottom - fromY) * pixel);
@@ -181,10 +203,13 @@ export function createLogoLight(
       }
       const slide = Math.sin(tiltY) * SLIDE[0] - Math.sin(tiltX) * SLIDE[1];
       air.style.transform = `translate(${fromX}px, ${fromY}px)`;
-      rays.style.transform = `rotate(${aim - drawnAim + slide * spread * DRIFT}rad)`;
+      rays.style.transform = `rotate(${aim - drawnAim + slide * spread * DRIFT}rad) scale(${reach / drawnReach})`;
     },
-    dispose: () => {
-      air.remove();
+    dispose: (slowly) => {
+      if (slowly) {
+        air.style.opacity = '0';
+        setTimeout(() => air.remove(), 260);
+      } else air.remove();
       document.querySelector('[data-logo-light]')?.classList.remove('is-lit');
     },
   };

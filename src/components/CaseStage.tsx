@@ -1,78 +1,73 @@
 import React, { useEffect, useRef, useState } from 'react';
-import type { CaseScene } from '../lib/caseScene';
+import { useCases } from '../lib/useCases';
 import type { MusicProject } from '../types/music';
+import { stageSpot } from '../utils/caseSpots';
 import { DiscCover } from './DiscCover';
 
 interface CaseStageProps {
   discs: MusicProject[];
   /** Which screen this is: each one remembers the disc the person was on */
-  screen: 'shop' | 'library' | 'disc';
+  screen: 'shop' | 'library' | 'disc' | 'artist';
   /** Comes to the front first, instead of the one remembered */
   startId?: string;
+  /** Touching the case in front opens the disc somewhere else, instead of turning it */
+  onOpen?: (disc: MusicProject) => void;
   /** How strong the music's lows are now (0 to 1), for the light behind the case */
   pulse?: React.RefObject<number>;
   /** Everything about the disc in front, shown under the cases; `spin` turns its case once */
   children: (disc: MusicProject, index: number, spin: () => void) => React.ReactNode;
 }
 
-const lastSeen: Partial<Record<CaseStageProps['screen'], string>> = {};
+type Screen = CaseStageProps['screen'];
+const lastSeen: Partial<Record<Screen, string>> = {};
+const asked: Partial<Record<Screen, string>> = {};
+/** The next time this screen opens, it opens on this disc. */
+export const bringToFront = (screen: Screen, discId: string) => {
+  asked[screen] = discId;
+};
 
-/** CDs in their acrylic cases, in 3D: pull sideways to pass them, touch one to turn it. */
-export const CaseStage: React.FC<CaseStageProps> = ({ discs, screen, startId, pulse, children }) => {
+/** CDs in their acrylic cases, in 3D: pull sideways to pass them, touch one to turn it (or to open it, with `onOpen`). */
+export const CaseStage: React.FC<CaseStageProps> = ({ discs, screen, startId, onOpen, pulse, children }) => {
   const stage = useRef<HTMLDivElement>(null);
-  const scene = useRef<CaseScene | null>(null);
-  const [front, setFront] = useState(() => {
-    const wanted = startId ?? lastSeen[screen];
-    return Math.max(0, discs.findIndex((d) => d.id === wanted));
-  });
+  const [wanted] = useState(() => asked[screen] ?? startId);
+  const [front, setFront] = useState(() => Math.max(0, discs.findIndex((d) => d.id === (wanted ?? lastSeen[screen]))));
   const [away, setAway] = useState(false);
-  /** The plain cover holds the place until the 3D is ready, and stays when the device has none */
-  const [state, setState] = useState<'loading' | 'ready' | 'flat'>('loading');
   const index = Math.min(front, discs.length - 1);
   const disc = discs[index];
 
   const shown = useRef(disc.id);
   shown.current = disc.id;
+  const open = useRef(onOpen);
+  open.current = onOpen;
   useEffect(() => {
+    delete asked[screen];
     lastSeen[screen] = disc.id;
   }, [screen, disc.id]);
 
   /** The disc asked for may arrive after the screen opens (its cover is still coming) */
-  const awaited = useRef(startId && disc.id !== startId ? startId : undefined);
-  const ids = discs.map((d) => d.id).join();
-  useEffect(() => {
-    let current = true;
-    if (awaited.current && discs.some((d) => d.id === awaited.current)) {
-      shown.current = awaited.current;
-      awaited.current = undefined;
-    }
-    // More discs may arrive after the screen opened: stay on the one in front
-    const start = Math.max(0, discs[index]?.id === shown.current ? index : discs.findIndex((d) => d.id === shown.current));
-    setFront(start);
-    setState('loading');
-    import('../lib/caseScene')
-      .then(({ createCaseScene }) => {
-        if (!current || !stage.current) return;
-        scene.current = createCaseScene(
-          stage.current,
-          discs.map((d) => ({ cover: d.coverArt, back: d.artwork?.backCover, tint: d.accentColor })),
-          {
-            start,
-            intro: true,
-            bass: () => pulse?.current ?? 0,
-            onFront: setFront,
-            onAway: setAway,
-            onReady: () => current && setState('ready'),
-          }
-        );
-      })
-      .catch(() => current && setState('flat'));
-    return () => {
-      current = false;
-      scene.current?.dispose();
-      scene.current = null;
-    };
-  }, [ids]);
+  const awaited = useRef(wanted && disc.id !== wanted ? wanted : undefined);
+  const { scene, state, arriving } = useCases({
+    discs,
+    pad: stage,
+    seen: () => [shown.current],
+    spot: () => (stage.current ? stageSpot(stage.current.clientWidth, stage.current.clientHeight) : undefined),
+    options: () => {
+      if (awaited.current && discs.some((d) => d.id === awaited.current)) {
+        shown.current = awaited.current;
+        awaited.current = undefined;
+      }
+      // More discs may arrive after the screen opened: stay on the one in front
+      const start = Math.max(0, discs[index]?.id === shown.current ? index : discs.findIndex((d) => d.id === shown.current));
+      setFront(start);
+      return {
+        start,
+        bass: () => pulse?.current ?? 0,
+        onFront: setFront,
+        onAway: setAway,
+        onOpen: onOpen && ((i) => open.current?.(discs[i])),
+      };
+    },
+  });
 
   return (
     <div className="tn1-discs">
@@ -108,11 +103,9 @@ export const CaseStage: React.FC<CaseStageProps> = ({ discs, screen, startId, pu
             tabIndex={0}
             role="group"
             aria-label={
-              discs.length > 1
-                ? 'Discos. Setas para passar, Enter para virar a caixinha.'
-                : `${disc.title}. Enter para virar a caixinha.`
+              (discs.length > 1 ? 'Discos. Setas para passar, ' : `${disc.title}. `) + (onOpen ? 'Enter para abrir.' : 'Enter para virar a caixinha.')
             }
-            className={`tn1-stage ${state === 'ready' ? 'is-ready' : ''}`}
+            className={`tn1-stage ${state === 'ready' ? 'is-ready' : ''} ${arriving ? 'is-arriving' : ''}`}
           >
             <img src={disc.coverArt} alt="" className="tn1-stage__cover" />
           </div>

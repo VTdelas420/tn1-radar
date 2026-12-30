@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { CASE, cellSpot, stageSpot, type Spot } from '../utils/caseSpots';
 import { createLogoLight } from './logoLight';
 
 /**
@@ -13,10 +14,12 @@ export interface CaseDisc {
   tint: string;
 }
 
-interface CaseSceneOptions {
+export interface CaseSceneOptions {
   start: number;
   /** Turn the case once as it arrives */
   intro: boolean;
+  /** The discs stand in rows, each in its element, instead of passing by */
+  cells?: HTMLElement[];
   /** How strong the music's lows are now, 0 to 1 */
   bass: () => number;
   /** Another disc came to the front */
@@ -25,20 +28,36 @@ interface CaseSceneOptions {
   onAway: (away: boolean) => void;
   /** The first case can be seen, with its cover on */
   onReady: () => void;
+  /** Touching the case in front does this, instead of turning it */
+  onOpen?: (index: number) => void;
 }
 
 export interface CaseScene {
   goTo: (index: number) => void;
   /** Turns the case in front once, back to its cover */
   spin: () => void;
+  /** The first case could already be seen */
+  ready: () => boolean;
+  /** Where the scene was on the screen in the last frame, before the page began to change */
+  box: () => DOMRect;
+  /** Where a case stands, in pixels from the corner of the scene */
+  spot: (index: number) => Spot;
+  /** Its screen closed: only this case stays, showing its cover, and the hand no longer moves it */
+  leave: (index: number) => void;
+  /** It will be shown this many times larger: draw it with as many more pixels */
+  sharpen: (grown: number) => void;
+  /** Puts out the light from the logo */
+  dim: () => void;
   dispose: () => void;
 }
 
 /** Distance from the eye to the window, and how far behind the window the case stands */
 const EYE = 2.5;
 const DEPTH = -0.35;
-/** A jewel case, in the same units as its geometry */
-const CASE = { w: 1.42, h: 1.25 };
+/** How much smaller things look that far behind the window */
+const AWAY = EYE / (EYE - DEPTH);
+/** How the person was holding the phone: the next scene goes on from here */
+let held = { aimX: 0, aimY: 0, tiltX: 0, tiltY: 0, sensor: false, level: null as [x: number, y: number] | null };
 
 const clamp = (v: number, a: number, b: number) => Math.min(b, Math.max(a, v));
 const smooth = (v: number) => {
@@ -115,8 +134,8 @@ function lightOf(image: CanvasImageSource): THREE.Color | null {
 /** Throws when the device has no WebGL. */
 export function createCaseScene(stage: HTMLElement, discs: CaseDisc[], options: CaseSceneOptions): CaseScene {
   const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
-  renderer.setClearColor(0x000000);
+  const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'high-performance' });
+  renderer.setClearColor(0x000000, 0);
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   stage.append(renderer.domElement);
   const scene = new THREE.Scene();
@@ -155,7 +174,7 @@ export function createCaseScene(stage: HTMLElement, discs: CaseDisc[], options: 
       depthWrite: false,
     }),
   };
-  const logoLight = createLogoLight(stage, scene, material.glass, CASE);
+  const logoLight = createLogoLight(stage, scene, material.glass, CASE, options.cells !== undefined);
   const mesh = (g: THREE.BufferGeometry, m: THREE.Material, x = 0, y = 0, z = 0) => {
     const o = new THREE.Mesh(g, m);
     o.position.set(x, y, z);
@@ -169,7 +188,11 @@ export function createCaseScene(stage: HTMLElement, discs: CaseDisc[], options: 
     if (!paper) {
       const made = (paper = new THREE.MeshStandardMaterial({ color: tint, roughness: 0.92 }));
       pictures.set(url, made);
-      const seenNow = () => url === discs[options.start]?.cover && options.onReady();
+      const seenNow = () => {
+        if (url !== discs[options.start]?.cover) return;
+        arrived = true;
+        options.onReady();
+      };
       loader.load(url, (picture) => {
         picture.colorSpace = THREE.SRGBColorSpace;
         picture.anisotropy = 8;
@@ -183,6 +206,8 @@ export function createCaseScene(stage: HTMLElement, discs: CaseDisc[], options: 
     }
     return paper;
   };
+  /** The first case can be seen: its arrival waits for this */
+  let arrived = false;
   const cases: (THREE.Group | undefined)[] = [];
   /** Built when it first comes near, so a large collection does not load every cover at once */
   const caseAt = (i: number) => {
@@ -220,26 +245,43 @@ export function createCaseScene(stage: HTMLElement, discs: CaseDisc[], options: 
     depthWrite: false,
   });
   const halo = mesh(geometry.halo, haloMaterial, 0, 0, -1.1);
+  halo.visible = !options.cells;
   scene.add(halo);
 
   /* ---- The window ---- */
+  const grid = options.cells;
   let width = 1;
+  /** Half the window, in the scene's units, and one unit in pixels */
   let half = 1;
+  let tall = 1;
+  let unit = 1;
   let size = 1;
+  let sharper = 1;
+  /** In rows: each case's place, on the screen and in the scene */
+  let spots: Spot[] = [];
+  const inScene = (w: number) => w / unit / AWAY;
   const measure = () => {
     if (!stage.clientWidth || !stage.clientHeight) return;
     width = stage.clientWidth;
-    half = width / stage.clientHeight;
-    renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1));
+    const height = stage.clientHeight;
+    // In rows, the eye stands far enough to see the last ones almost from the front
+    unit = (grid ? Math.max(width, height) : height) / 2;
+    half = width / 2 / unit;
+    tall = height / 2 / unit;
+    renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1) * sharper);
     renderer.setSize(width, stage.clientHeight, false);
-    size = (Math.min((2 * 0.76) / CASE.h, (2 * half * 0.8) / CASE.w) * (EYE - DEPTH)) / EYE;
+    if (grid && alone === null) {
+      const corner = stage.getBoundingClientRect();
+      spots = grid.map((cell) => cellSpot(cell.getBoundingClientRect(), corner));
+    }
+    size = inScene((spots[0] ?? stageSpot(width, height)).w) / CASE.w;
   };
   /** The frame stays glued to the edges while the eye moves: a window, not a picture */
   const look = (x: number, y: number) => {
     const near = 0.1;
     const k = near / EYE;
     camera.position.set(x, y, EYE);
-    camera.projectionMatrix.makePerspective((-half - x) * k, (half - x) * k, (1 - y) * k, (-1 - y) * k, near, 40);
+    camera.projectionMatrix.makePerspective((-half - x) * k, (half - x) * k, (tall - y) * k, (-tall - y) * k, near, 40);
     camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert();
     camera.updateMatrixWorld();
   };
@@ -247,26 +289,37 @@ export function createCaseScene(stage: HTMLElement, discs: CaseDisc[], options: 
   /* ---- The hand: pull sideways to pass the discs, touch to turn the case ---- */
   const last = discs.length - 1;
   const listening = new AbortController();
-  const on = <T extends Event>(target: EventTarget, name: string, act: (e: T) => void, passive = true) =>
-    target.addEventListener(name, act as EventListener, { signal: listening.signal, passive });
+  /** Goes on after the screen closed, while the case slides to the next one */
+  const feeling = new AbortController();
+  const pad = stage.parentElement ?? stage;
+  const on = <T extends Event>(target: EventTarget, name: string, act: (e: T) => void, passive = true) => {
+    if (grid && target === pad && name !== 'click') return;
+    target.addEventListener(name, act as EventListener, { signal: (target === window ? feeling : listening).signal, passive });
+  };
   let front = clamp(options.start, 0, last);
   let position = front;
   let speed = 0;
   let goal = front;
   let turn = options.intro && !still ? -2.6 : 0;
+  /** The only case left, when its screen closed */
+  let alone: number | null = null;
   let turnTo = 0;
   let away = false;
   let grab: { x: number; from: number; last: number; time: number; rate: number; moved: boolean } | null = null;
   const goTo = (index: number) => {
     goal = clamp(index, 0, last);
   };
+  const touch = () => {
+    if (options.onOpen) options.onOpen(front);
+    else turnTo += Math.PI;
+  };
 
-  on<PointerEvent>(stage, 'pointerdown', (e) => {
+  on<PointerEvent>(pad, 'pointerdown', (e) => {
     if (e.button) return;
     grab = { x: e.clientX, from: position, last: e.clientX, time: e.timeStamp, rate: 0, moved: false };
-    stage.setPointerCapture(e.pointerId);
+    pad.setPointerCapture(e.pointerId);
   });
-  on<PointerEvent>(stage, 'pointermove', (e) => {
+  on<PointerEvent>(pad, 'pointermove', (e) => {
     if (!grab) return;
     const by = e.clientX - grab.x;
     const step = Math.min(width * 0.62, 420);
@@ -297,14 +350,14 @@ export function createCaseScene(stage: HTMLElement, discs: CaseDisc[], options: 
     const x = (((e.clientX - box.left) / width) * 2 - 1) * half;
     const edge = ((CASE.w / 2) * size * EYE) / (EYE - DEPTH);
     if (Math.abs(x) > edge) goTo(goal + Math.sign(x));
-    else turnTo += Math.PI;
+    else touch();
   };
-  on(stage, 'pointerup', letGo);
-  on(stage, 'pointercancel', letGo);
+  on(pad, 'pointerup', letGo);
+  on(pad, 'pointercancel', letGo);
   let pushed = 0;
   let pushedAt = 0;
   on<WheelEvent>(
-    stage,
+    pad,
     'wheel',
     (e) => {
       if (Math.abs(e.deltaX) <= Math.abs(e.deltaY)) return;
@@ -319,12 +372,12 @@ export function createCaseScene(stage: HTMLElement, discs: CaseDisc[], options: 
     false
   );
   on<KeyboardEvent>(
-    stage,
+    pad,
     'keydown',
     (e) => {
       const by = { ArrowRight: 1, ArrowLeft: -1 }[e.key];
       if (by) goTo(goal + by);
-      else if (e.key === 'Enter' || e.key === ' ') turnTo += Math.PI;
+      else if (e.key === 'Enter' || e.key === ' ') touch();
       else return;
       e.preventDefault();
     },
@@ -332,12 +385,7 @@ export function createCaseScene(stage: HTMLElement, discs: CaseDisc[], options: 
   );
 
   /* ---- The movement: the mouse, or the phone's tilt ---- */
-  let aimX = 0;
-  let aimY = 0;
-  let tiltX = 0;
-  let tiltY = 0;
-  let sensor = false;
-  let level: [x: number, y: number] | null = null;
+  let { aimX, aimY, tiltX, tiltY, sensor, level } = held;
   on<PointerEvent>(window, 'pointermove', (e) => {
     if (e.pointerType !== 'mouse' || sensor) return;
     aimX = (e.clientX / window.innerWidth) * 2 - 1;
@@ -358,7 +406,7 @@ export function createCaseScene(stage: HTMLElement, discs: CaseDisc[], options: 
   const tilt = window.DeviceOrientationEvent as unknown as { requestPermission?: () => Promise<string> } | undefined;
   if (tilt?.requestPermission && !still) {
     let asked = false;
-    on(stage, 'click', () => {
+    on(pad, 'click', () => {
       if (asked) return;
       asked = true;
       tilt.requestPermission?.().catch(() => {});
@@ -370,11 +418,18 @@ export function createCaseScene(stage: HTMLElement, discs: CaseDisc[], options: 
   let before = performance.now();
   let seen = true;
   let bass = 0;
+  let lit = true;
+  let box = stage.getBoundingClientRect();
+  /** Several cases turning together move less than one alone */
+  let sway = grid ? 0.6 : 1;
   const frame = (now: number) => {
+    cancelAnimationFrame(request);
     request = requestAnimationFrame(frame);
     const dt = Math.min((now - before) / 1000, 0.05);
     before = now;
+    box = stage.getBoundingClientRect();
     if (!seen) return;
+    if (alone !== null) sway += (1 - sway) * Math.min(1, dt * 7);
     if (!grab?.moved) {
       speed += ((goal - position) * 95 - speed * 16) * dt;
       position += speed * dt;
@@ -384,22 +439,36 @@ export function createCaseScene(stage: HTMLElement, discs: CaseDisc[], options: 
       }
     }
     const near = clamp(Math.round(position), 0, last);
-    if (near !== front) {
+    if (near !== front && !grid) {
       front = near;
       turnTo = 0;
       options.onFront(near);
     }
-    if (Math.abs(position - near) > 0.22 !== away) options.onAway((away = !away));
+    if (!grid && alone === null && Math.abs(position - near) > 0.22 !== away) options.onAway((away = !away));
     turn = still ? turnTo : turn + (turnTo - turn) * (1 - Math.exp(-5 * dt));
     tiltX += (aimX - tiltX) * Math.min(1, dt * 7);
     tiltY += (aimY - tiltY) * Math.min(1, dt * 7);
+    held = { aimX, aimY, tiltX, tiltY, sensor, level };
     const drift = still || sensor ? 0 : 1;
     const way = sensor ? -1 : 1;
     look(
-      clamp(tiltX * way, -1, 1) * 0.37 + Math.sin(now / 2600) * 0.045 * drift,
-      -tiltY * way * 0.34 + Math.cos(now / 3300) * 0.04 * drift
+      (clamp(tiltX * way, -1, 1) * 0.37 + Math.sin(now / 2600) * 0.045 * drift) * sway,
+      (-tiltY * way * 0.34 + Math.cos(now / 3300) * 0.04 * drift) * sway
     );
     discs.forEach((_, i) => {
+      if (alone !== null && i !== alone) {
+        if (cases[i]) cases[i].visible = false;
+        return;
+      }
+      if (grid) {
+        const o = caseAt(i);
+        const { x, y } = spots[i];
+        o.visible = true;
+        o.position.set(inScene(x - width / 2), inScene(tall * unit - y), DEPTH);
+        o.rotation.set(camera.position.y * 0.55, turn - camera.position.x * 0.75, 0);
+        o.scale.setScalar(size);
+        return;
+      }
       const offset = i - position;
       const far = Math.abs(offset);
       if (far >= 4.5) {
@@ -415,7 +484,7 @@ export function createCaseScene(stage: HTMLElement, discs: CaseDisc[], options: 
       o.rotation.set(camera.position.y * 0.55, -way * side * 1.05 - camera.position.x * 0.75 + (i === near ? turn : 0), 0);
       o.scale.setScalar(size);
     });
-    logoLight.update(camera.position.y * 0.55, -camera.position.x * 0.75);
+    if (lit && arrived) logoLight.update(camera.position.y * 0.55, -camera.position.x * 0.75, grid && alone !== null ? spots[alone] : undefined);
     bass += (options.bass() - bass) * Math.min(1, dt * 14);
     haloMaterial.color.lerp(lights[near], still ? 1 : Math.min(1, dt * 5));
     haloMaterial.opacity = 0.1 + bass * bass * 0.5;
@@ -436,10 +505,31 @@ export function createCaseScene(stage: HTMLElement, discs: CaseDisc[], options: 
       if (!still) turn = -2.6;
       turnTo = 0;
     },
+    ready: () => arrived,
+    box: () => box,
+    spot: (index) => spots[index] ?? stageSpot(width, stage.clientHeight),
+    leave: (index) => {
+      listening.abort();
+      grab = null;
+      alone = index;
+      if (!grid) goal = index;
+      turnTo = Math.round(turn / (2 * Math.PI)) * 2 * Math.PI;
+      frame(performance.now());
+    },
+    sharpen: (grown) => {
+      if (grown <= 1.05) return;
+      sharper = Math.min(grown, 2600 / (width * renderer.getPixelRatio()));
+      measure();
+    },
+    dim: () => {
+      lit = false;
+      logoLight.dispose(true);
+    },
     dispose: () => {
       cancelAnimationFrame(request);
       listening.abort();
-      logoLight.dispose();
+      feeling.abort();
+      if (lit) logoLight.dispose();
       resize.disconnect();
       view.disconnect();
       Object.values(geometry).forEach((g) => g.dispose());

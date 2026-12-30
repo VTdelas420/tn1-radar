@@ -36,6 +36,7 @@ O que mandar para o Claude publicar um CD no app. Copie, preencha e mande junto 
 ## 5. Página do artista (uma vez só, vale para todos os discos)
 
 - [ ] **Foto:** quadrada, JPG, 800 × 800 ou maior, com o rosto no centro (ela aparece em um círculo)
+- [ ] **De onde é:** cidade ou região, e estado
 - [ ] **Sobre o artista:** 2 a 4 linhas
 - [ ] **Links do artista:** Instagram, Spotify, YouTube e outros
 
