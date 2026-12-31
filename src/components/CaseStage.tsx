@@ -14,8 +14,8 @@ interface CaseStageProps {
   onOpen?: (disc: MusicProject) => void;
   /** How strong the music's lows are now (0 to 1), for the light behind the case */
   pulse?: React.RefObject<number>;
-  /** Everything about the disc in front, shown under the cases; `spin` turns its case once */
-  children: (disc: MusicProject, index: number, spin: () => void) => React.ReactNode;
+  /** Everything about the disc in front, shown under the cases */
+  children: (disc: MusicProject, index: number) => React.ReactNode;
 }
 
 type Screen = CaseStageProps['screen'];
@@ -119,7 +119,7 @@ export const CaseStage: React.FC<CaseStageProps> = ({ discs, screen, startId, on
         )}
       </div>
       <div className={`tn1-discs__page transition-opacity duration-200 ${away ? 'opacity-0' : ''}`}>
-        {children(disc, index, () => scene.current?.spin())}
+        {children(disc, index)}
       </div>
     </div>
   );

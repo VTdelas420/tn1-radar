@@ -106,7 +106,7 @@ Em parte trocado no mesmo dia: ver "o recado fica no disco, a música fica na ci
 - **O banco fica no plano grátis para tudo:** login, pedidos, estoque, códigos, músicas (em pedaços) e flyer dos eventos (dentro do próprio evento).
 - **A equipe confere cada Pix à mão.** *Motivo:* o Pix grátis não avisa o app. O aviso automático pede um intermediário, com taxa por venda, e um servidor. O CD só sai do estoque nessa conferência: se dois pagarem a última cópia, um recebe o dinheiro de volta.
 - **Só dá para comprar com conta,** e um pedido aberto por disco de cada vez.
-- **Faixas e Projeto lado a lado em Meus discos,** como no protótipo aprovado em 29/12; abrir Projeto gira a caixinha.
+- **Faixas e Projeto lado a lado em Meus discos,** como no protótipo aprovado em 29/12; ~~abrir Projeto gira a caixinha~~ (30/12: o CD só se mexe pela mão da pessoa).
 - **As vendas só abrem quando a fase de teste acabar e os dados de quem vende estiverem completos** (`src/config`).
 - **A confirmar com o usuário:** prazo de entrega, os pontos de retirada, corrida do Uber Moto paga por quem compra e os textos de termos e privacidade.
 

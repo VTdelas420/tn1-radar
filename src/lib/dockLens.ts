@@ -4,8 +4,8 @@
  * cut out under it: this way the light bends in every browser, iPhones included.
  */
 export interface DockLens {
-  /** Slide to a place, in areas: 0 is the first one */
-  to: (position: number) => void;
+  /** Slide to a place, in areas: 0 is the first one. `arrived` runs once it is there, unless it is sent elsewhere */
+  to: (position: number, arrived?: () => void) => void;
   /** Under the finger it swells a little */
   hold: (held: boolean) => void;
   show: (visible: boolean) => void;
@@ -38,6 +38,8 @@ const BEND = { rest: 12, moving: 34 };
 /** Red, green and blue part by this much of the bend */
 const FRINGE = { rest: 0.02, moving: 0.08 };
 const FULL_SPEED = 8;
+/** What waits for the glass never waits longer than this */
+const PATIENCE_MS = 400;
 const SVG = 'http://www.w3.org/2000/svg';
 
 /** Red shifts sideways and green up and down; grey leaves the picture where it is */
@@ -107,6 +109,15 @@ export function createDockLens({ lens, bend, copy, icons }: DockLensParts, size:
   let visible = true;
   let request = 0;
   let before = 0;
+  let waiting: (() => void) | undefined;
+  let patience = 0;
+  const arrive = () => {
+    if (!waiting) return;
+    clearTimeout(patience);
+    // After this frame is on the screen
+    patience = window.setTimeout(waiting);
+    waiting = undefined;
+  };
 
   const draw = () => {
     const fast = Math.min(1, Math.abs(speed) / FULL_SPEED);
@@ -134,9 +145,10 @@ export function createDockLens({ lens, bend, copy, icons }: DockLensParts, size:
   };
 
   const frame = (now: number) => {
-    let left = Math.min((now - before) / 1000, 0.05);
+    // After a hitch it is where it would have been, instead of going on in slow motion
+    let left = Math.min((now - before) / 1000, 0.3);
     before = now;
-    const [pull, drag] = held ? [900, 48] : [260, 23];
+    const [pull, drag] = held ? [900, 48] : [640, 45];
     for (; left > 0; left -= 0.008) {
       const dt = Math.min(left, 0.008);
       speed += ((goal - at) * pull - speed * drag) * dt;
@@ -150,6 +162,7 @@ export function createDockLens({ lens, bend, copy, icons }: DockLensParts, size:
       swell = held ? 1 : 0;
     }
     draw();
+    if (Math.abs(goal - at) < 0.015) arrive();
     request = resting ? 0 : requestAnimationFrame(frame);
   };
   const wake = () => {
@@ -157,6 +170,7 @@ export function createDockLens({ lens, bend, copy, icons }: DockLensParts, size:
       at = goal;
       speed = swell = 0;
       draw();
+      arrive();
     } else if (!request) {
       before = performance.now();
       request = requestAnimationFrame(frame);
@@ -165,8 +179,11 @@ export function createDockLens({ lens, bend, copy, icons }: DockLensParts, size:
   draw();
 
   return {
-    to(position) {
+    to(position, arrived) {
       goal = position;
+      clearTimeout(patience);
+      waiting = arrived;
+      if (arrived) patience = window.setTimeout(arrive, PATIENCE_MS);
       // Coming back from outside the dock, it is simply there
       if (!visible) {
         at = position;
@@ -185,6 +202,7 @@ export function createDockLens({ lens, bend, copy, icons }: DockLensParts, size:
     },
     dispose() {
       cancelAnimationFrame(request);
+      clearTimeout(patience);
       svg.remove();
       icons.style.clipPath = '';
     },

@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { drawingPace } from '../utils/drawingPace';
 import { CASE, cellSpot, stageSpot, type Spot } from '../utils/caseSpots';
 import { caseGeometry, clearPlastic } from './clearCase';
+import { discPicture } from './discPictures';
 import { createLogoLight } from './logoLight';
 
 /**
@@ -36,8 +37,6 @@ export interface CaseSceneOptions {
 
 export interface CaseScene {
   goTo: (index: number) => void;
-  /** Turns the case in front once, back to its cover */
-  spin: () => void;
   /** The first case could already be seen */
   ready: () => boolean;
   /** Where the scene was on the screen in the last frame, before the page began to change */
@@ -142,7 +141,6 @@ export function createCaseScene(stage: HTMLElement, discs: CaseDisc[], options: 
     return o;
   };
   const lights = discs.map((d) => new THREE.Color(d.tint));
-  const loader = new THREE.TextureLoader();
   const pictures = new Map<string, THREE.MeshStandardMaterial>();
   const printed = (url: string, tint: string) => {
     let paper = pictures.get(url);
@@ -154,16 +152,14 @@ export function createCaseScene(stage: HTMLElement, discs: CaseDisc[], options: 
         arrived = true;
         options.onReady();
       };
-      loader.load(url, (picture) => {
-        picture.colorSpace = THREE.SRGBColorSpace;
-        picture.anisotropy = 8;
+      discPicture(url).then((picture) => {
         made.map = picture;
         made.color.setScalar(PAPER);
         made.needsUpdate = true;
         const light = lightOf(picture.image);
         if (light) discs.forEach((d, i) => d.cover === url && lights[i].copy(light));
         seenNow();
-      }, undefined, seenNow);
+      }, seenNow);
     }
     return paper;
   };
@@ -479,10 +475,6 @@ export function createCaseScene(stage: HTMLElement, discs: CaseDisc[], options: 
 
   return {
     goTo,
-    spin: () => {
-      if (!still) turn = -2.6;
-      turnTo = 0;
-    },
     ready: () => arrived,
     box: () => box,
     spot: (index) => spots[index] ?? stageSpot(width, stage.clientHeight),

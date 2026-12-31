@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { caseGeometry, clearPlastic } from './clearCase';
+import { discPicture } from './discPictures';
 
 /**
  * One jewel case, with its plastic, its light and its printed paper: the same object in the
@@ -80,7 +81,6 @@ export function createCaseKit(renderer: THREE.WebGLRenderer, scene: THREE.Scene,
     blank: new THREE.MeshStandardMaterial({ color: 0x1b1d22, roughness: 0.9 }),
   };
   const mesh = (g: THREE.BufferGeometry, m: THREE.Material) => new THREE.Mesh(g, m);
-  const loader = new THREE.TextureLoader();
   const pictures = new Map<string, THREE.MeshStandardMaterial>();
   const spines = new Map<string, THREE.MeshStandardMaterial>();
   const printed = (url: string, tint: string, roughness: number, spine?: THREE.MeshStandardMaterial, text = '') => {
@@ -88,9 +88,7 @@ export function createCaseKit(renderer: THREE.WebGLRenderer, scene: THREE.Scene,
     if (!paper) {
       const made = (paper = new THREE.MeshStandardMaterial({ color: tint, roughness }));
       pictures.set(url, made);
-      loader.load(url, (picture) => {
-        picture.colorSpace = THREE.SRGBColorSpace;
-        picture.anisotropy = 8;
+      discPicture(url).then((picture) => {
         made.map = picture;
         made.color.set(0xffffff);
         made.needsUpdate = true;
@@ -99,7 +97,7 @@ export function createCaseKit(renderer: THREE.WebGLRenderer, scene: THREE.Scene,
           spine.map = spinePaper(text, picture.image);
         }
         onPicture?.(url, picture.image);
-      }, undefined, () => onPicture?.(url, null));
+      }, () => onPicture?.(url, null));
     }
     return paper;
   };

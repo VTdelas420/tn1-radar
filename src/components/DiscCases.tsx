@@ -44,7 +44,7 @@ export const DiscCases: React.FC<DiscCasesProps> = ({ discs, ownedCd, fromArtist
   return (
     <CaseStage discs={discs} screen="library" startId={startId} pulse={pulse}>
       {/* A new disc starts from silence, hence the key */}
-      {(disc, index, spin) => (
+      {(disc, index) => (
         <OwnedDisc
           key={`${index}-${disc.id}`}
           disc={disc}
@@ -52,7 +52,6 @@ export const DiscCases: React.FC<DiscCasesProps> = ({ discs, ownedCd, fromArtist
           fromArtists={fromArtists}
           justScanned={justScanned === disc.id}
           pulse={pulse}
-          onTurnCase={spin}
         />
       )}
     </CaseStage>
@@ -65,7 +64,6 @@ interface OwnedDiscProps {
   fromArtists: FromArtists;
   justScanned: boolean;
   pulse: React.RefObject<number>;
-  onTurnCase: () => void;
 }
 
 type View = 'songs' | 'project';
@@ -77,7 +75,7 @@ const VIEWS_SIZE = { side: 4, bar: 52, lens: 44, magnify: 1.06 };
 const NOTHING = { note: undefined, music: [] };
 
 /** The player, the artist's note, the songs with the trailer, or the project's information. */
-const OwnedDisc: React.FC<OwnedDiscProps> = ({ disc, cd, fromArtists, justScanned, pulse, onTurnCase }) => {
+const OwnedDisc: React.FC<OwnedDiscProps> = ({ disc, cd, fromArtists, justScanned, pulse }) => {
   const { drops, redeemed, isNew, onSeen, onOpenMusic, onOpenArtist } = fromArtists;
   // Music got in a place is already the end of the way: nothing more hangs on it
   const { note, music } = disc.fromMap ? NOTHING : dropsOfDisc(drops, disc, redeemed);
@@ -100,12 +98,6 @@ const OwnedDisc: React.FC<OwnedDiscProps> = ({ disc, cd, fromArtists, justScanne
       </button>
     </div>
   );
-  const choose = (next: View) => {
-    if (next === view) return;
-    setView(next);
-    // The case shows its back and front as the information opens
-    if (next === 'project') onTurnCase();
-  };
   const frame = (songs: React.ReactNode) => (
     <>
       {note && (
@@ -131,7 +123,7 @@ const OwnedDisc: React.FC<OwnedDiscProps> = ({ disc, cd, fromArtists, justScanne
         </figure>
       )}
       {disc.tracks.length > 0 && (
-        <GlassBar items={VIEWS} current={view} onPick={choose} className="glass-words mt-3 mb-3" label="O que mostrar do disco" size={VIEWS_SIZE} />
+        <GlassBar items={VIEWS} current={view} onPick={setView} className="glass-words mt-3 mb-3" label="O que mostrar do disco" size={VIEWS_SIZE} />
       )}
       {view === 'songs' ? (
         <>
