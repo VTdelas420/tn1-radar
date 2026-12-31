@@ -15,7 +15,7 @@ export const CaseRows: React.FC<{ discs: MusicProject[]; onOpen: (disc: MusicPro
       const cell = cells()[index];
       return cell && rows.current ? cellSpot(cell.getBoundingClientRect(), rows.current.getBoundingClientRect()) : undefined;
     },
-    options: () => ({ start: 0, bass: () => 0, onFront: () => {}, onAway: () => {}, cells: cells() }),
+    options: () => ({ start: 0, onFront: () => {}, onAway: () => {}, cells: cells() }),
   });
 
   return (

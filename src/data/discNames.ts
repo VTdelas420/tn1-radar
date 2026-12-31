@@ -6,6 +6,6 @@
 export const DISC_NAMES = {
   subterraneo: { slug: 'subterraneo', title: 'Subterrâneo', artistName: 'vt2000' },
   braxilia: { slug: 'braxilia', title: 'Braxília', artistName: 'Arbage' },
-  savita1999: { slug: '1999mxtp', title: '1999mxtp', artistName: 'Savita' },
+  savita1999: { slug: '1999', title: '1999.', artistName: 'Savita' },
   piramide: { slug: 'piramide', title: 'Pirâmide', artistName: 'Malcher' },
 } as const;

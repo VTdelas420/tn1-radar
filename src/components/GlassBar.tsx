@@ -14,8 +14,8 @@ interface GlassBarProps<T extends string> {
   onPick: (id: T) => void;
   className: string;
   label: string;
-  /** In px. Without `area`, the items share the width the bar has on the page */
-  size: { area?: number; side: number; bar: number; lens: number; magnify: number };
+  /** In px. Without `area`, the items share the width the bar has on the page; `gap` leaves room between them for something else */
+  size: { area?: number; gap?: number; side: number; bar: number; lens: number; magnify: number };
   /** Areas of the app are pages; otherwise the items are two sides of the same page */
   pages?: boolean;
 }
@@ -30,38 +30,55 @@ export function GlassBar<T extends string>({ items, current, onPick, className, 
   const glass = useRef<DockLens | null>(null);
   const drag = useRef<{ x: number; moved: boolean } | null>(null);
   const [area, setArea] = useState(size.area ?? 0);
-  const at = items.findIndex((item) => item.id === current);
+  /** An area just picked: opening it is heavy, so the glass gets there first */
+  const [next, setNext] = useState<T | null>(null);
+  const shown = next ?? current;
+  const at = items.findIndex((item) => item.id === shown);
   const lastAt = useRef(0);
   if (at >= 0) lastAt.current = at;
 
   const count = items.length;
+  const gap = size.gap ?? 0;
   useLayoutEffect(() => {
     if (size.area) return;
-    const measure = () => setArea(Math.round((bar.current!.clientWidth - 2 * size.side) / count));
+    const measure = () => setArea(Math.round((bar.current!.clientWidth - 2 * size.side - (count - 1) * gap) / count));
     measure();
     const watch = new ResizeObserver(measure);
     watch.observe(bar.current!);
     return () => watch.disconnect();
-  }, [size.area, size.side, count]);
+  }, [size.area, size.side, count, gap]);
 
   useLayoutEffect(() => {
     if (!area) return;
     glass.current = createDockLens(
       { lens: lens.current!, bend: bend.current!, copy: copy.current!, icons: icons.current! },
-      { area, count, side: size.side, bar: size.bar, lens: size.lens, magnify: size.magnify },
+      { area, count, gap, side: size.side, bar: size.bar, lens: size.lens, magnify: size.magnify },
       lastAt.current
     );
     return () => glass.current?.dispose();
-  }, [area, count, size.side, size.bar, size.lens, size.magnify]);
+  }, [area, count, gap, size.side, size.bar, size.lens, size.magnify]);
   useLayoutEffect(() => {
-    if (at >= 0) glass.current?.to(at);
+    const open = next === null ? undefined : () => {
+      setNext(null);
+      picked.current(next);
+    };
+    if (at >= 0) glass.current?.to(at, open);
     glass.current?.show(at >= 0);
-  }, [at]);
+  }, [at, next]);
+  // The page changed some other way, such as the phone's back button
+  useLayoutEffect(() => setNext(null), [current]);
+  const picked = useRef(onPick);
+  picked.current = onPick;
+  const pick = (id: T) => {
+    if (pages && id !== current) return setNext(id);
+    setNext(null);
+    onPick(id);
+  };
 
   /** Where the finger is, in areas: 0 is the middle of the first one */
   const spot = (e: React.PointerEvent) => {
     const box = bar.current!.getBoundingClientRect();
-    const position = ((e.clientX - box.left - size.side) / (box.width - 2 * size.side)) * count - 0.5;
+    const position = (e.clientX - box.left - size.side - area / 2) / (area + gap);
     return Math.min(count - 1, Math.max(0, position));
   };
   const drop = (e: React.PointerEvent, item?: number) => {
@@ -70,11 +87,11 @@ export function GlassBar<T extends string>({ items, current, onPick, className, 
     if (!moved) return;
     glass.current?.hold(false);
     glass.current?.to(item ?? lastAt.current);
-    if (item !== undefined && item !== at) onPick(items[item].id);
+    if (item !== undefined && item !== at) pick(items[item].id);
   };
 
   const drawn = items.map((item) => (
-    <span key={item.id} data-icon={item.id} className={item.id === current ? 'is-current' : undefined}>
+    <span key={item.id} data-icon={item.id} className={item.id === shown ? 'is-current' : undefined}>
       {item.drawn}
     </span>
   ));
@@ -85,7 +102,7 @@ export function GlassBar<T extends string>({ items, current, onPick, className, 
       role={pages ? 'navigation' : 'group'}
       aria-label={label}
       className={`glass-bar ${className}`}
-      style={{ '--area': `${area}px`, '--side': `${size.side}px`, '--bar': `${size.bar}px`, '--lens': `${size.lens}px` } as React.CSSProperties}
+      style={{ '--area': `${area}px`, '--gap': `${gap}px`, '--side': `${size.side}px`, '--bar': `${size.bar}px`, '--lens': `${size.lens}px` } as React.CSSProperties}
       onPointerDown={(e) => {
         if (at >= 0 && e.button === 0) drag.current = { x: e.clientX, moved: false };
       }}
@@ -123,10 +140,10 @@ export function GlassBar<T extends string>({ items, current, onPick, className, 
         <button
           key={item.id}
           data-area={item.id}
-          onClick={() => onPick(item.id)}
+          onClick={() => pick(item.id)}
           aria-label={item.label}
-          aria-current={pages && item.id === current ? 'page' : undefined}
-          aria-pressed={pages ? undefined : item.id === current}
+          aria-current={pages && item.id === shown ? 'page' : undefined}
+          aria-pressed={pages ? undefined : item.id === shown}
         />
       ))}
     </div>

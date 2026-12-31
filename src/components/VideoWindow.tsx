@@ -1,7 +1,8 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { ArrowLeft, ArrowRight, Play } from 'lucide-react';
 import { shownName } from '../data/artists';
-import { useEscape } from '../lib/useEscape';
+import { holdPlayer } from '../lib/player';
+import { useDialog } from '../lib/useDialog';
 import type { MusicProject } from '../types/music';
 
 const seenKey = (id: string) => `tn1-video-visto:${id}`;
@@ -37,12 +38,20 @@ export const VideoWindow: React.FC<{ project: MusicProject; first: boolean; onDo
       if (err.name === 'NotAllowedError') setPaused(true);
     });
   };
+  useEffect(holdPlayer, []);
   useEffect(play, []);
   useEffect(() => markVideoSeen(project.id), [project.id]);
-  useEscape(true, onDone);
+  const box = useDialog(onDone);
 
   return (
-    <div className="fixed inset-0 z-50 bg-black flex items-center justify-center">
+    <div
+      ref={box}
+      tabIndex={-1}
+      role="dialog"
+      aria-modal="true"
+      aria-label={`Trailer de ${shownName(artistName)}`}
+      className="fixed inset-0 z-50 bg-black flex items-center justify-center"
+    >
       {failed ? (
         <p role="status" className="max-w-[72vw] text-center text-muted">
           O trailer não abriu agora. Você pode ver depois, na página do disco.

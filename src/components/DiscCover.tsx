@@ -29,7 +29,7 @@ export const DiscCover: React.FC<{ project: MusicProject }> = ({ project }) => {
           key={src}
           src={src}
           alt={front ? alt : ''}
-          className={`absolute left-0 top-0 h-full aspect-square object-cover rounded-3xl transition-all duration-500 ease-in-out ${
+          className={`absolute left-0 top-0 h-full aspect-square object-cover rounded-3xl transition-[translate,scale,filter] duration-500 ease-[cubic-bezier(0.77,0,0.175,1)] ${
             front ? 'z-10 shadow-[6px_0_24px_rgba(0,0,0,0.6)]' : 'translate-x-[12%] scale-[0.93] brightness-75'
           }`}
         />

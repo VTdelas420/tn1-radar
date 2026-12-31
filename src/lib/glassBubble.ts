@@ -123,7 +123,7 @@ export function createGlassBubble(group: HTMLElement, bubble: HTMLElement): Glas
     speed.x = speed.y = 0;
   };
   const frame = (now: number) => {
-    let left = Math.min((now - before) / 1000, 0.05);
+    let left = Math.min((now - before) / 1000, 0.3);
     before = now;
     for (; left > 0; left -= 0.008) {
       const dt = Math.min(left, 0.008);

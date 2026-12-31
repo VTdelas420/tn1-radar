@@ -23,6 +23,13 @@
       "**/.*",
       "**/node_modules/**"
     ],
+    "redirects": [
+      {
+        "source": "/disco/1999mxtp",
+        "destination": "/disco/1999",
+        "type": 301
+      }
+    ],
     "rewrites": [
       {
         "source": "**",

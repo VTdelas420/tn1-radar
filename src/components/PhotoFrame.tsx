@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { useEscape } from '../lib/useEscape';
+import { useDialog } from '../lib/useDialog';
 import { MAX_ZOOM, dragPhoto, wholePhoto, zoomOf, zoomPhoto, type PhotoCrop } from '../utils/photoCrop';
 
 const ARROWS: Record<string, [number, number]> = { ArrowLeft: [-0.03, 0], ArrowRight: [0.03, 0], ArrowUp: [0, -0.03], ArrowDown: [0, 0.03] };
@@ -20,7 +20,7 @@ export const PhotoFrame: React.FC<PhotoFrameProps> = ({ file, start, onUse, onCa
   const [src, setSrc] = useState<string>();
   const [photo, setPhoto] = useState<{ width: number; height: number }>();
   const [crop, setCrop] = useState<PhotoCrop>();
-  useEscape(true, onCancel);
+  const box = useDialog(onCancel);
 
   useEffect(() => {
     const url = URL.createObjectURL(file);
@@ -68,7 +68,7 @@ export const PhotoFrame: React.FC<PhotoFrameProps> = ({ file, start, onUse, onCa
   const lift = (e: React.PointerEvent) => fingers.current.delete(e.pointerId);
 
   return (
-    <div role="dialog" aria-modal="true" aria-label="Ajustar a foto" className="fixed inset-0 z-50 bg-page overflow-y-auto flex">
+    <div ref={box} tabIndex={-1} role="dialog" aria-modal="true" aria-label="Ajustar a foto" className="fixed inset-0 z-50 bg-page overflow-y-auto flex">
       <div className="m-auto w-[min(86vw,24rem,56dvh)] min-w-64 py-6">
         <div
           ref={frameRef}

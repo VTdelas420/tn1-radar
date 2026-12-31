@@ -37,7 +37,7 @@ export const ModerationPanel: React.FC = () => {
 
   return (
     <div className="space-y-3">
-      {error && <p className="text-red-400">{error}</p>}
+      {error && <p role="alert" className="text-red-400">{error}</p>}
       {reports === null && !error && <p className="text-sm text-muted">Carregando…</p>}
       {reports?.length === 0 && <p className="text-sm text-muted">Nenhuma denúncia pendente.</p>}
       {reports && reports.length > 0 && <GlassGroup>{reports.map((r) => (

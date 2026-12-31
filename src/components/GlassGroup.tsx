@@ -26,7 +26,9 @@ export const GlassGroup: React.FC<{ className?: string; bare?: boolean; children
     busy.current = false;
     touched.current = null;
     glass.current?.hold(false);
-    glass.current?.to(itemsOf(group.current!).find((item) => item.matches(CHOSEN)) ?? null);
+    // The screen may close with the finger still on it
+    if (!group.current) return;
+    glass.current?.to(itemsOf(group.current).find((item) => item.matches(CHOSEN)) ?? null);
   };
   const reach = (item: HTMLElement) => {
     busy.current = true;

@@ -1,0 +1,367 @@
+diff --git a/src/components/RadioLine.tsx b/src/components/RadioLine.tsx
+index d6b6c8f..2b62219 100644
+--- a/src/components/RadioLine.tsx
++++ b/src/components/RadioLine.tsx
+@@ -1,5 +1,6 @@
+ import React, { useEffect, useRef, useState } from 'react';
+ import { formatDuration } from '../utils/duration';
++import { loadCoverLights } from '../utils/coverLight';
+ import { barsAt, loadBars } from '../utils/songBars';
+ import { GROOVES, grooveLight, type GrooveLight } from '../lib/grooveLight';
+ 
+@@ -8,6 +9,8 @@ interface RadioLineProps {
+   clock: () => number;
+   /** File with the song's bars; without it the threads lie still and only the light moves */
+   src?: string;
++  /** The disc's cover, which gives its colours to the waves */
++  cover: string;
+   playing: boolean;
+   /** The person has started listening; before that the display is off */
+   on: boolean;
+@@ -36,11 +39,12 @@ const GOODBYE = 1.4;
+  * The song on a stage: the roof of the bar under it (Faixas, Informações), which never moves, is lit up to where the song is,
+  * with a soft glow there. It is all fine lines, the grooves of the disc; they lie still and rise only with
+  * the peaks of the music, most in the middle, each one passing them on to the next, towards the edges.
+- * Paused, the waves lie down and the stage still shows the place; before the first song it is not lit.
++ * At rest the stage is as dark as the bar; all that lights up has the colours of the cover, each side from its own side.
++ * Paused, the waves lie down and the light goes out, but for a soft glow at the place.
+  * For who asked for less movement, or without the song's bars, only the light of the stage moves.
+- * A hidden slider on top of it takes the finger and the keyboard.
++ * A hidden slider on top of it takes the finger and the keyboard; while the finger pulls, the time is written over it.
+  */
+-export const RadioLine: React.FC<RadioLineProps> = ({ clock, src, playing, on, time, length, onSeek, pulse }) => {
++export const RadioLine: React.FC<RadioLineProps> = ({ clock, src, cover, playing, on, time, length, onSeek, pulse }) => {
+   const host = useRef<HTMLDivElement>(null);
+   const [light, setLight] = useState<GrooveLight | null>(null);
+   /** How many times the phone took the drawing away */
+@@ -55,6 +59,10 @@ export const RadioLine: React.FC<RadioLineProps> = ({ clock, src, playing, on, t
+   /** What the last moments sounded like, at each point */
+   const usual = useRef(new Float32Array(POINTS));
+   const lamp = useRef(0);
++  const mark = useRef(0);
++  const [colours, setColours] = useState<Float32Array | null>(null);
++  /** The finger is pulling the song */
++  const [pulling, setPulling] = useState(false);
+   /** Where the swell is: it only runs with the music */
+   const tide = useRef(0);
+ 
+@@ -77,6 +85,14 @@ export const RadioLine: React.FC<RadioLineProps> = ({ clock, src, playing, on, t
+       current = false;
+     };
+   }, [src, playing]);
++  useEffect(() => {
++    if (!on) return;
++    let current = true;
++    void loadCoverLights(cover).then((read) => current && setColours(read));
++    return () => {
++      current = false;
++    };
++  }, [cover, on]);
+ 
+   useEffect(() => {
+     const el = host.current!;
+@@ -94,7 +110,6 @@ export const RadioLine: React.FC<RadioLineProps> = ({ clock, src, playing, on, t
+   useEffect(() => {
+     if (!light || !width) return;
+     light.size(width, host.current!.clientHeight);
+-    const soft = (t: number) => t * t * (3 - 2 * t);
+     let request = 0;
+     let before = performance.now();
+ 
+@@ -115,21 +130,20 @@ export const RadioLine: React.FC<RadioLineProps> = ({ clock, src, playing, on, t
+     };
+     /** The swell runs along each groove and reaches the ones around it a little later */
+     const rise = (g: number, along: number) => {
+-      // Both ends lie on the stage
+-      const calm = soft(Math.min(1, Math.min(along, 1 - along) / 0.16));
+       const run = along * 7 - tide.current + g * 0.2;
+-      return calm * wave(grooves.current[g], along) * (1 + 0.28 * Math.sin(run) + 0.1 * Math.sin(run * 1.7));
++      return wave(grooves.current[g], along) * (1 + 0.28 * Math.sin(run) + 0.1 * Math.sin(run * 1.7));
+     };
+ 
++    const place = () => (on && colours ? 0.55 + 0.45 * shine.current : 0);
+     const draw = (now: number) => {
+       const dt = Math.min((now - before) / 1000, 0.05);
+       before = now;
+       const at = playing ? clock() : time;
+       // Paused, pulling the song's place only moves the light of the stage
+       const sound = playing && !plain && song.current ? barsAt(song.current, at, POINTS) : undefined;
+-      shine.current = playing || (plain && on) ? Math.min(1, shine.current + dt / 0.4) : Math.max(0, shine.current - dt / GOODBYE);
+-      const lit = on ? 0.55 + 0.45 * shine.current : 0;
+-      lamp.current += Math.max(-dt / 0.4, Math.min(dt / 0.4, lit - lamp.current));
++      shine.current = playing ? Math.min(1, shine.current + dt / 0.4) : Math.max(0, shine.current - dt / GOODBYE);
++      lamp.current = colours ? Math.min(shine.current, lamp.current + dt / 0.6) : 0;
++      mark.current += Math.max(-dt / 0.4, Math.min(dt / 0.4, place() - mark.current));
+       if (!plain) tide.current += dt * SWELL * shine.current;
+       const [first, ...behind] = grooves.current;
+       let lows = 0;
+@@ -144,21 +158,29 @@ export const RadioLine: React.FC<RadioLineProps> = ({ clock, src, playing, on, t
+       behind.forEach((groove, g) => {
+         for (let i = 0; i < POINTS; i++) groove[i] += (grooves.current[g][i] - groove[i]) * (1 - Math.exp(-FLOW * dt));
+       });
+-      light.draw({ rise, played: Math.min(1, Math.max(0, at / (length || 1))), shine: shine.current, lamp: lamp.current });
++      light.draw({
++        rise,
++        played: Math.min(1, Math.max(0, at / (length || 1))),
++        shine: shine.current,
++        lamp: lamp.current,
++        mark: mark.current,
++        cover: colours,
++      });
+       pulse.current = lows;
+       request = requestAnimationFrame(next);
+     };
+     /** At rest there is nothing to draw again: this starts over when something changes */
+     const next = (now: number) => {
+       const settled =
+-        shine.current === (plain && on ? 1 : 0) &&
+-        Math.abs(lamp.current - (on ? 0.55 + 0.45 * shine.current : 0)) < 0.001 && grooves.current[GROOVES - 1].every((level) => level < 0.004);
++        shine.current === 0 &&
++        lamp.current === 0 &&
++        Math.abs(mark.current - place()) < 0.001 && grooves.current[GROOVES - 1].every((level) => level < 0.004);
+       if (playing || !settled) draw(now);
+     };
+     draw(before);
+     return () => cancelAnimationFrame(request);
+     // While it plays the song's own clock moves the light; `time` matters when someone pulls it at rest
+-  }, [clock, light, on, playing, plain, ready, width, length, pulse, playing ? 0 : time]);
++  }, [clock, light, colours, on, playing, plain, ready, width, length, pulse, playing ? 0 : time]);
+ 
+   return (
+     <div ref={host} className="relative z-10 mt-4 h-16 rounded-xl has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-athos-300">
+@@ -170,10 +192,23 @@ export const RadioLine: React.FC<RadioLineProps> = ({ clock, src, playing, on, t
+         value={Math.min(time, length)}
+         disabled={!on}
+         onChange={(e) => onSeek(Number(e.target.value))}
++        onPointerDown={() => setPulling(true)}
++        onPointerUp={() => setPulling(false)}
++        onPointerCancel={() => setPulling(false)}
++        onBlur={() => setPulling(false)}
+         aria-label="Ponto da música"
+         aria-valuetext={`${formatDuration(time)} de ${formatDuration(length)}`}
+         className="tn1-line absolute top-0 inset-x-0 w-full h-[calc(100%-4px)] opacity-0 cursor-pointer disabled:cursor-default"
+       />
++      <span
++        aria-hidden
++        style={{ left: `clamp(1.5rem, ${(time / (length || 1)) * 100}%, 100% - 1.5rem)` }}
++        className={`absolute bottom-full -translate-x-1/2 text-ink font-bold tabular-nums pointer-events-none transition-opacity duration-150 ${
++          pulling ? '' : 'opacity-0'
++        }`}
++      >
++        {formatDuration(time)}
++      </span>
+     </div>
+   );
+ };
+diff --git a/src/lib/grooveLight.ts b/src/lib/grooveLight.ts
+index 6e394a3..0cbf02d 100644
+--- a/src/lib/grooveLight.ts
++++ b/src/lib/grooveLight.ts
+@@ -3,6 +3,8 @@
+  * they took a third of the frames of a weak computer.
+  */
+ 
++import { COVER_LIGHTS } from '../utils/coverLight';
++
+ /** The bar under them (VIEWS_SIZE in DiscCases), and the room the drawing takes around it, in px */
+ const BAR = 52;
+ const ROOM = 6;
+@@ -19,10 +21,12 @@ const STEPS = 4;
+ /** How high the waves go, and how far up the end of the roof lies, in px */
+ const HEIGHT = 50;
+ const DEPTH = 34;
+-/** Room at each side of the stage where the lines never rise, in px; how much the stage narrows towards its end */
+-const WINGS = 58;
++/** How much the stage narrows towards its end */
+ const NARROW = 0.14;
+ const ROUND = BAR / 2;
++/** The lines are held where the bar turns down its side, fading there; from there they are as free as in the middle after this much, in px */
++const LOOSE = 44;
++const FADE = [ROOM + 2, ROOM + ROUND * 1.7];
+ /** Mark the points of the roof, and those of the cloth that rises from it, which are not at any distance from a thread */
+ const ROOF = 99;
+ const VEIL = 50;
+@@ -30,43 +34,52 @@ const SIZE = 5;
+ /** Strips to draw: the roof, its lines, and the cloth between them */
+ const PARTS = STEPS + 2 * LINES + 1;
+ 
++/** The shader only takes a number written with its decimal point */
++const real = (n: number) => n.toFixed(3);
+ const VERTEX = `
+   attribute vec2 place;
+   /** Distance from the middle of the thread, how far back its groove is, and where that groove lies at rest */
+   attribute vec3 kind;
+   uniform vec2 size;
++  /** The colours of the cover, from its left side to its right one */
++  uniform vec3 cover[${COVER_LIGHTS}];
+   varying vec2 spot;
+-  varying vec3 what;
++  varying vec3 what, tone;
+   void main() {
+     spot = place;
+     what = kind;
++    float strip = clamp(place.x / size.x, 0.0, 1.0) * ${real(COVER_LIGHTS)} - 0.5;
++    int left = int(clamp(floor(strip), 0.0, ${real(COVER_LIGHTS - 2)}));
++    tone = mix(cover[left], cover[left + 1], smoothstep(0.0, 1.0, strip - float(left)));
+     gl_Position = vec4(place.x / size.x * 2.0 - 1.0, 1.0 - place.y / size.y * 2.0, 0.0, 1.0);
+   }`;
+-/** The shader only takes a number written with its decimal point */
+-const real = (n: number) => n.toFixed(3);
+ const FRAGMENT = `
+   precision highp float;
+   uniform vec2 size;
+-  /** Top of the bar; where the song is, in px; how lit the waves are, and the stage */
+-  uniform float ground, front, shine, lamp;
++  /** Top of the bar; where the song is, in px; how lit the waves are, the stage behind that place, and the place itself */
++  uniform float ground, front, shine, lamp, mark;
+   varying vec2 spot;
+-  varying vec3 what;
+-  /** --color-action, --color-athos-400 and --color-athos-100 */
+-  const vec3 DEEP = vec3(0.110, 0.110, 0.941);
++  varying vec3 what, tone;
++  /** --color-athos-400: the stage is blue only while it is not lit */
+   const vec3 MIDDLE = vec3(0.420, 0.553, 0.961);
+-  const vec3 LIGHT = vec3(0.863, 0.902, 1.0);
+   float ramp(float a, float b, float t) { return clamp((t - a) / max(b - a, 0.001), 0.0, 1.0); }
+   float soft(float t) { return t * t * (3.0 - 2.0 * t); }
+   vec4 over(vec4 under, vec3 colour, float alpha) { return vec4(colour * alpha, alpha) + under * (1.0 - alpha); }
+   void main() {
+     float back = what.y;
++    // The end of the stage goes out little by little into the black behind it
++    float near = 1.0 - soft(ramp(0.3, 1.0, back));
++    float side = soft(ramp(${real(FADE[0])}, ${real(FADE[1])}, min(spot.x, size.x - spot.x)));
+     // The same place at the edge of the bar: the stage narrows towards its end
+     float x = (spot.x - back * size.x * ${real(NARROW / 2)}) / (1.0 - ${real(NARROW)} * back);
+     float ahead = soft(ramp(front - 16.0, front + 24.0, x));
+     // A soft glow where the song is, with no edge: it opens towards the back
+     float ray = (x - front) / mix(13.0, 20.0, back);
+     float hot = exp(-ray * ray);
+-    vec3 glow = mix(vec3(0.53, 0.63, 1.0), vec3(0.88, 0.92, 1.0), hot);
++    vec3 glow = mix(tone, vec3(1.0), 0.55 * hot);
++    // All that lights up has the colours of the disc, stronger the closer to where the song is
++    vec3 fire = tone * mix(0.6, 1.0, ramp(0.0, front, x));
++    float lit = (1.0 - ahead) * lamp;
+ 
+     vec4 colour;
+     if (what.x > ${real(VEIL - 1)}) {
+@@ -74,40 +87,38 @@ const FRAGMENT = `
+       vec3 band = vec3(0.149, 0.212, 0.486);
+       vec3 far = vec3(0.020, 0.027, 0.063);
+       vec3 roof = back < 0.5 ? mix(vec3(0.039, 0.055, 0.133), band, soft(back * 2.0)) : mix(band, far, soft(back * 2.0 - 1.0));
+-      // Lit up to where the song is, dark ahead
+-      vec3 lit = roof * 0.62 + mix(DEEP, MIDDLE, ramp(0.0, front, x)) * 0.10 * soft(1.0 - abs(back * 2.0 - 1.0));
+-      colour = vec4(mix(roof, mix(lit, roof * 0.30, ahead), lamp), 1.0);
+-      colour = over(colour, glow, hot * 0.13 * lamp * (1.0 - 0.6 * back));
++      // Lit up to where the song is; the rest is as dark as the bar
++      vec3 warm = roof * 0.2 + fire * (0.05 + 0.15 * soft(1.0 - abs(back * 2.0 - 1.0)));
++      colour = vec4(mix(roof * 0.30, warm, lit), 1.0);
++      colour = over(colour, glow, hot * 0.13 * mark * (1.0 - 0.6 * back));
+       if (what.x < ${real(ROOF - 1)}) {
+         // Where the cloth rises it catches some light, and the end of the stage is still seen through it
+         float high = ramp(0.0, ${real(HEIGHT)}, what.z - spot.y);
+-        colour.rgb += vec3(0.10, 0.15, 0.42) * high;
++        colour.rgb = mix(colour.rgb, mix(MIDDLE * 0.35, tone, lit) * (0.12 + 0.4 * high), soft(min(1.0, high * 3.0)));
+         colour *= 0.62 * soft(min(1.0, high * 3.0));
+-      }
++      } else colour *= near;
+     } else if (back > 0.0 && back < 1.0) {
+       // A line tells the song's place while it lies on the stage, and lights up as it rises
+       float high = soft(ramp(0.0, ${real(HEIGHT * 0.6)}, what.z - spot.y));
+       float half_ = 0.75 - 0.25 * back;
+-      vec3 still = mix(MIDDLE, mix(mix(DEEP, MIDDLE, ramp(0.0, front * 0.7, x)), MIDDLE, ahead) + 0.12, lamp);
+-      still = mix(still, glow, hot * 0.6 * lamp);
+-      colour = vec4(mix(still, LIGHT, high * shine), 1.0) * mix(mix(0.3, mix(0.85, 0.2, ahead), lamp) * (1.0 - 0.5 * back), 1.0 - 0.6 * back, high * shine);
++      vec3 still = mix(MIDDLE, fire, lit);
++      still = mix(still, glow, hot * 0.6 * mark);
++      // Ahead of the song the waves rise too, unlit
++      vec3 crest = mix(MIDDLE * 0.45, tone, lit);
++      still = mix(still, crest * 0.8, soft(ramp(1.0, 12.0, what.z - spot.y)));
++      colour = vec4(mix(still, crest, high * shine), 1.0) * mix(mix(0.2, 0.85, lit) * near, 1.0 - 0.6 * back, high * shine);
+       colour *= 1.0 - smoothstep(half_ - 0.4, half_ + 0.6, abs(what.x));
+     } else {
+-      float half_ = (back == 1.0 ? 1.2 : 1.6) * 0.5;
+-      float thread = 1.0 - smoothstep(half_ - 0.4, half_ + 0.6, abs(what.x));
+-      // The rims of the roof catch some light even in silence
+-      colour = over(vec4(0.0), vec3(0.588, 0.686, 1.0), back == 0.0 ? 0.34 : 0.3 + 0.2 * lamp);
+-      // Deep blue where the song began, almost white where it is, faint ahead
+-      vec3 way = mix(mix(DEEP, MIDDLE, ramp(0.0, front * 0.6, x)), LIGHT, ramp(front * 0.6, front, x));
+-      colour = over(colour, way, (1.0 - ahead) * lamp * (1.0 - 0.55 * back));
+-      colour = over(colour, glow, hot * lamp * (0.7 - 0.35 * back));
+-      // The end of the stage fades at its corners
+-      if (back > 0.0) colour *= soft(ramp(0.02, 0.14, 0.5 - abs(spot.x / size.x - 0.5)));
+-      colour *= thread;
++      float thread = 1.0 - smoothstep(0.4, 1.4, abs(what.x));
++      // The rim of the roof catches some light even in silence
++      colour = over(vec4(0.0), vec3(0.588, 0.686, 1.0), 0.34);
++      colour = over(colour, fire, lit);
++      colour = over(colour, glow, hot * mark * 0.7);
++      colour *= thread * near;
+     }
+-    bool stage = what.x > ${real(ROOF - 1)} || back == 1.0;
++    bool stage = what.x > ${real(ROOF - 1)};
+     // The lines fade at the corners
+-    if (!stage && back > 0.0) colour *= soft(ramp(0.02, 0.14, 0.5 - abs(spot.x / size.x - 0.5)));
++    if (!stage && back > 0.0) colour *= side;
+     if (stage || back > 0.0) {
+       // Both sides fall into the shade, and the bar with its buttons stays clear
+       float along = spot.x / size.x;
+@@ -121,13 +132,16 @@ const FRAGMENT = `
+   }`;
+ 
+ export interface GrooveState {
+-  /** How high a groove rises at a place along the stage (0 to 1), from 0 to about 1 */
++  /** How high a groove rises at a place along the top of the bar (0 to 1), from 0 to about 1 */
+   rise: (groove: number, along: number) => number;
+   /** How far the song is, 0 to 1 */
+   played: number;
+-  /** How lit the waves are, and the stage, 0 to 1 */
++  /** How lit the waves are, the stage up to where the song is, and that place, 0 to 1 */
+   shine: number;
+   lamp: number;
++  mark: number;
++  /** The colours of the cover (src/utils/coverLight.ts); nothing is lit before they arrive */
++  cover: Float32Array | null;
+ }
+ 
+ const soft = (t: number) => t * t * (3 - 2 * t);
+@@ -147,7 +161,7 @@ function create() {
+   gl.linkProgram(program);
+   if (!gl.getProgramParameter(program, gl.LINK_STATUS)) throw new Error('no-program');
+   gl.useProgram(program);
+-  const [size, ground, front, shining, lit] = ['size', 'ground', 'front', 'shine', 'lamp'].map((name) => gl.getUniformLocation(program, name));
++  const [size, ground, front, shining, lit, marked, tones] = ['size', 'ground', 'front', 'shine', 'lamp', 'mark', 'cover'].map((name) => gl.getUniformLocation(program, name));
+   gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
+   gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, gl.createBuffer());
+   const [place, kind] = ['place', 'kind'].map((name) => gl.getAttribLocation(program, name));
+@@ -215,7 +229,7 @@ function create() {
+       faces = order.length;
+       gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint16Array(order), gl.STATIC_DRAW);
+     },
+-    draw({ rise, played, shine, lamp }: GrooveState) {
++    draw({ rise, played, shine, lamp, mark, cover }: GrooveState) {
+       if (!width) return;
+       const n = edge.length;
+       const inner = width - 2 * ROOM;
+@@ -233,9 +247,10 @@ function create() {
+         edge.forEach(({ x, y, free }, i) => {
+           line[i * 2] = place(x, free * back);
+           lying[i] = y - free * up;
+-          // It only rises between the wings of the stage
+-          const along = (x - ROOM - WINGS) / (inner - 2 * WINGS);
+-          line[i * 2 + 1] = lying[i] - (!share || along <= 0 || along >= 1 ? 0 : share * rise(g, along) * HEIGHT);
++          // It rises all along the top of the bar, and is held where the sides go down
++          const side = Math.min(x, width - x) - ROOM - ROUND;
++          const loose = share && side > 0 ? soft(Math.min(1, side / LOOSE)) : 0;
++          line[i * 2 + 1] = lying[i] - (loose && loose * share * rise(g, (x - ROOM - ROUND) / (inner - BAR)) * HEIGHT);
+         });
+       };
+       /** The cloth between two lines, seen only where it rises */
+@@ -277,6 +292,8 @@ function create() {
+       gl.uniform1f(front, ROOM + played * inner);
+       gl.uniform1f(shining, shine);
+       gl.uniform1f(lit, lamp);
++      gl.uniform1f(marked, mark);
++      if (cover) gl.uniform3fv(tones, cover);
+       gl.clearColor(0, 0, 0, 0);
+       gl.clear(gl.COLOR_BUFFER_BIT);
+       gl.bufferData(gl.ARRAY_BUFFER, points, gl.DYNAMIC_DRAW);

@@ -1,6 +1,7 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import { X, MapPin } from 'lucide-react';
 import { FieldGroup, FieldRow } from './BoxParts';
+import { useDialog } from '../lib/useDialog';
 import { PinDropMiniMap } from './PinDropMiniMap';
 import { REGION_LOCATIONS, REGION_NAME, findRegionLocation, isInRegion } from '../config/region';
 import { isEventVisible, recurrenceText, type CityEvent, type EventRecurrence } from '../types/events';
@@ -64,13 +65,8 @@ export const NewEventModal: React.FC<NewEventModalProps> = ({ onClose, onSaveEve
 
   const [placeName, placeUf] = placeKey.split('|');
 
-  useEffect(() => {
-    // In the box of the launches there is no window to close, only what was typed to lose
-    if (inline) return;
-    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [onClose, inline]);
+  // In the box of the launches there is no window to close, only what was typed to lose
+  const box = useDialog(onClose, !inline);
 
   const choosePlace = (key: string) => {
     setPlaceKey(key);
@@ -163,8 +159,10 @@ export const NewEventModal: React.FC<NewEventModalProps> = ({ onClose, onSaveEve
   );
 
   return (
-    <div className={inline ? '' : 'fixed inset-0 z-50 flex items-start justify-center p-3 sm:p-4 overflow-y-auto bg-black/70 animate-in fade-in duration-200'}>
+    <div className={inline ? '' : 'fixed inset-0 z-50 flex items-start justify-center p-3 sm:p-4 overflow-y-auto bg-black/70'}>
       <div
+        ref={box}
+        tabIndex={inline ? undefined : -1}
         role={inline ? undefined : 'dialog'}
         aria-modal={inline ? undefined : true}
         aria-label={initial ? 'Editar evento' : 'Novo evento'}

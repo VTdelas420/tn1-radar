@@ -89,9 +89,16 @@ export const CdCodes: React.FC<CdCodesProps> = ({ project, counted, onTestRedeem
     document.body.classList.add('tn1-printing');
     const after = () => setPrintBatch(null);
     window.addEventListener('afterprint', after, { once: true });
-    const t = setTimeout(() => window.print(), 800);
+    // Each QR code is drawn on its own: printing before the last one would leave blank cards
+    const t = setInterval(() => {
+      const cards = document.querySelectorAll('.tn1-print-sheet [data-card]');
+      const drawn = document.querySelectorAll<HTMLImageElement>('.tn1-print-sheet img');
+      if (cards.length === 0 || drawn.length < cards.length || [...drawn].some((img) => !img.complete)) return;
+      clearInterval(t);
+      window.print();
+    }, 200);
     return () => {
-      clearTimeout(t);
+      clearInterval(t);
       window.removeEventListener('afterprint', after);
       document.body.classList.remove('tn1-printing');
     };
@@ -277,7 +284,7 @@ export const CdCodes: React.FC<CdCodesProps> = ({ project, counted, onTestRedeem
           <div className="tn1-print-sheet print-sheet">
             <div className="grid grid-cols-3 gap-3">
               {printing.map((c) => (
-                <div key={c.code} className="break-inside-avoid border border-black/30 rounded p-3 text-center text-black">
+                <div key={c.code} data-card className="break-inside-avoid border border-black/30 rounded p-3 text-center text-black">
                   <QrImage text={redeemLink(c.code, base)} className="mx-auto w-28 h-28" />
                   <p className="mt-2 font-mono text-sm font-bold tracking-wider">{formatCode(c.code)}</p>
                   <p className="text-[10px] leading-tight mt-1">

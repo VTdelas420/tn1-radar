@@ -52,7 +52,7 @@ O próprio artista preenche no app, em Área do artista. Só mande por aqui se e
 
 ## O que falta dos discos que já estão no app
 
-| | Braxília (Arbage) | Pirâmide (Malcher) | 1999mxtp (Savita) | Subterrâneo (vt2000) |
+| | Braxília (Arbage) | Pirâmide (Malcher) | 1999. (Savita) | Subterrâneo (vt2000) |
 |---|---|---|---|---|
 | Cidade | tem | tem | tem | tem |
 | Data exata | falta (só 2026) | falta (só 2025) | 02/02/2027 | 15/11/2026 |

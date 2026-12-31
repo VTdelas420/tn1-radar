@@ -1,4 +1,6 @@
 import * as THREE from 'three';
+import { caseGeometry, clearPlastic } from './clearCase';
+import { discPicture } from './discPictures';
 
 /**
  * One jewel case, with its plastic, its light and its printed paper: the same object in the
@@ -12,33 +14,6 @@ export interface CaseDisc {
   tint: string;
   /** What is printed on the side */
   spine?: string;
-}
-
-/** A jewel case, in the same units as its geometry */
-export const CASE = { w: 1.42, h: 1.25 };
-
-/** A flat box with round corners and a bevelled edge, centred on its thickness */
-function plate(w: number, h: number, depth: number, radius: number, bevel: number) {
-  const x = w / 2 - bevel;
-  const y = h / 2 - bevel;
-  const r = Math.max(0.001, radius - bevel);
-  const shape = new THREE.Shape()
-    .moveTo(-x + r, -y)
-    .lineTo(x - r, -y)
-    .quadraticCurveTo(x, -y, x, -y + r)
-    .lineTo(x, y - r)
-    .quadraticCurveTo(x, y, x - r, y)
-    .lineTo(-x + r, y)
-    .quadraticCurveTo(-x, y, -x, y - r)
-    .lineTo(-x, -y + r)
-    .quadraticCurveTo(-x, -y, -x + r, -y);
-  return new THREE.ExtrudeGeometry(shape, {
-    depth: depth - 2 * bevel,
-    bevelSize: bevel,
-    bevelThickness: bevel,
-    bevelSegments: 3,
-    curveSegments: 6,
-  }).translate(0, 0, bevel - depth / 2);
 }
 
 /** The lamps the plastic reflects; never seen directly */
@@ -99,35 +74,13 @@ export function createCaseKit(renderer: THREE.WebGLRenderer, scene: THREE.Scene,
   sun.position.set(-1.5, 3, 4);
   scene.add(sun);
 
-  const geometry = {
-    tray: plate(1.41, 1.24, 0.05, 0.02, 0.006),
-    glass: plate(CASE.w, CASE.h, 0.032, 0.02, 0.009),
-    cover: new THREE.PlaneGeometry(1.205, 1.205),
-    back: new THREE.PlaneGeometry(1.37, 1.19),
-    well: new THREE.CircleGeometry(0.61, 64),
-    hub: new THREE.CylinderGeometry(0.07, 0.075, 0.012, 32).rotateX(Math.PI / 2),
-    spine: new THREE.PlaneGeometry(1.2, 0.086).rotateZ(-Math.PI / 2).rotateY(-Math.PI / 2),
-    rib: new THREE.BoxGeometry(0.008, 1.2, 0.012),
-  };
+  const geometry = caseGeometry();
   const material = {
-    tray: new THREE.MeshStandardMaterial({ color: 0x1b1d22, roughness: 0.4 }),
-    well: new THREE.MeshStandardMaterial({ color: 0x0d0e10, roughness: 0.3 }),
-    // Clear plastic: a black surface added over the picture leaves only its reflections
-    glass: new THREE.MeshStandardMaterial({
-      color: 0,
-      roughness: 0.06,
-      envMapIntensity: 0.55,
-      transparent: true,
-      blending: THREE.AdditiveBlending,
-      depthWrite: false,
-    }),
+    glass: clearPlastic(),
+    /** The other side of the cover, for a disc with no back cover */
+    blank: new THREE.MeshStandardMaterial({ color: 0x1b1d22, roughness: 0.9 }),
   };
-  const mesh = (g: THREE.BufferGeometry, m: THREE.Material, x = 0, y = 0, z = 0) => {
-    const o = new THREE.Mesh(g, m);
-    o.position.set(x, y, z);
-    return o;
-  };
-  const loader = new THREE.TextureLoader();
+  const mesh = (g: THREE.BufferGeometry, m: THREE.Material) => new THREE.Mesh(g, m);
   const pictures = new Map<string, THREE.MeshStandardMaterial>();
   const spines = new Map<string, THREE.MeshStandardMaterial>();
   const printed = (url: string, tint: string, roughness: number, spine?: THREE.MeshStandardMaterial, text = '') => {
@@ -135,9 +88,7 @@ export function createCaseKit(renderer: THREE.WebGLRenderer, scene: THREE.Scene,
     if (!paper) {
       const made = (paper = new THREE.MeshStandardMaterial({ color: tint, roughness }));
       pictures.set(url, made);
-      loader.load(url, (picture) => {
-        picture.colorSpace = THREE.SRGBColorSpace;
-        picture.anisotropy = 8;
+      discPicture(url).then((picture) => {
         made.map = picture;
         made.color.set(0xffffff);
         made.needsUpdate = true;
@@ -146,7 +97,7 @@ export function createCaseKit(renderer: THREE.WebGLRenderer, scene: THREE.Scene,
           spine.map = spinePaper(text, picture.image);
         }
         onPicture?.(url, picture.image);
-      }, undefined, () => onPicture?.(url, null));
+      }, () => onPicture?.(url, null));
     }
     return paper;
   };
@@ -154,24 +105,16 @@ export function createCaseKit(renderer: THREE.WebGLRenderer, scene: THREE.Scene,
   return {
     make({ cover, back, tint, spine }: CaseDisc) {
       const o = new THREE.Group();
-      o.add(
-        mesh(geometry.tray, material.tray, 0, 0, -0.022),
-        mesh(geometry.well, material.well, 0.07, 0, 0.0035),
-        mesh(geometry.hub, material.tray, 0.07, 0, 0.009),
-        ...Array.from({ length: 5 }, (_, n) => mesh(geometry.rib, material.tray, -0.675 + n * 0.022, 0, 0.004)),
-        mesh(geometry.glass, material.glass, 0, 0, 0.038),
-        mesh(geometry.glass, material.glass, 0, 0, -0.052)
-      );
+      o.add(mesh(geometry.plastic, material.glass));
       let side: THREE.MeshStandardMaterial | undefined;
       if (spine) {
         side = spines.get(spine) ?? new THREE.MeshStandardMaterial({ map: spinePaper(spine), roughness: 0.5 });
         spines.set(spine, side);
-        o.add(mesh(geometry.spine, side, -0.712, 0, -0.007));
+        o.add(mesh(geometry.spine, side));
       }
-      if (cover) o.add(mesh(geometry.cover, printed(cover, tint, 0.5, side, spine), 0.09, 0, 0.024));
-      const behind = mesh(geometry.back, back ? printed(back, tint, 0.6) : material.tray, 0.01, 0, -0.049);
-      behind.rotation.y = Math.PI;
-      o.add(behind);
+      if (cover) o.add(mesh(geometry.cover, printed(cover, tint, 0.5, side, spine)));
+      if (back) o.add(mesh(geometry.back, printed(back, tint, 0.6)));
+      else if (cover) o.add(mesh(geometry.blank, material.blank));
       return o;
     },
     dispose() {

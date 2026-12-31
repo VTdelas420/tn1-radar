@@ -1,4 +1,3 @@
-import { useEffect, useState } from 'react';
 import { OPEN_TEST } from '../config/phase';
 import type { MusicProject } from '../types/music';
 import { PLACE_PREFIX, readPlaceSong } from './dropsStore';
@@ -18,6 +17,7 @@ export function withOwnedSongs(disc: MusicProject, owned: boolean): MusicProject
 }
 
 const loaded = new Map<string, Promise<string>>();
+const ready = new Map<string, string>();
 
 async function download(address: string): Promise<string> {
   if (address.startsWith(PLACE_PREFIX)) return URL.createObjectURL(await readPlaceSong(address));
@@ -37,31 +37,19 @@ export function prepareSong(address: string): Promise<string> {
       throw err;
     });
     loaded.set(address, song);
+    const mine = song;
+    song.then((url) => loaded.get(address) === mine && ready.set(address, url)).catch(() => {});
   }
   return song;
 }
 
-/** The address the <audio> can play; undefined while it loads or until `wanted`. A new `attempt` tries again. */
-export function useSong(address: string, wanted: boolean, attempt: number, onError: () => void): string | undefined {
-  const direct = !isStored(address);
-  const [ready, setReady] = useState<{ address: string; url: string } | null>(null);
-  useEffect(() => {
-    if (direct || !wanted) return;
-    let current = true;
-    prepareSong(address)
-      .then((url) => current && setReady({ address, url }))
-      .catch(() => current && onError());
-    return () => {
-      current = false;
-    };
-  }, [address, direct, wanted, attempt]);
-  if (direct) return address;
-  return ready?.address === address ? ready.url : undefined;
-}
+/** The address the <audio> can play right now, without waiting; undefined while the song still has to come */
+export const readySong = (address: string): string | undefined => (isStored(address) ? ready.get(address) : address);
 
 /** Signing out takes the songs off this phone. */
 export async function forgetSongs(): Promise<void> {
   for (const song of loaded.values()) song.then((url) => URL.revokeObjectURL(url)).catch(() => {});
   loaded.clear();
+  ready.clear();
   await forgetFiles();
 }

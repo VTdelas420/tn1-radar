@@ -16,6 +16,7 @@ import { cloudDeleteAccountData } from './ordersCloud';
 import { insist } from '../utils/insist';
 import { isCurrentUserAdmin } from './persistence';
 import { cloudFindSeller } from './sellersCloud';
+import { stopPlayer } from './player';
 import { forgetSongs } from './songs';
 
 /** Why the login window was opened — shown as its subtitle. */
@@ -167,6 +168,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       signOut: async () => {
         setPending(null);
         await fbSignOut(auth!);
+        stopPlayer();
         await forgetSongs();
       },
       deleteAccount: async () => {
@@ -178,6 +180,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         const result = await cloudDeleteAccountData(db!, user.uid, sellsFor ? { email: user.email!.toLowerCase(), name: sellsFor } : undefined);
         if (result === 'ok') {
           await deleteUser(user);
+          stopPlayer();
           await forgetSongs();
         }
         return result;

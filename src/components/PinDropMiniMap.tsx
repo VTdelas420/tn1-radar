@@ -1,6 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
 import maplibregl from 'maplibre-gl';
-import 'maplibre-gl/dist/maplibre-gl.css';
 import { cityMapStyle, neighbourhoodPoints, type Neighbourhood } from '../utils/cityMapStyle';
 import { groundMarkup, pin3dMarkup } from '../utils/pin3d';
 import { REGION_CAMERA_BOUNDS, isInRegion } from '../config/region';

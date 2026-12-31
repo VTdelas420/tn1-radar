@@ -70,6 +70,9 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
         )}
       </PageBar>
 
+      <h1 className="sr-only">
+        {project.title}, de {shownName(project.artistName)}
+      </h1>
       <CaseStage discs={[project]} screen="disc">
         {() => (
           <>
@@ -101,7 +104,7 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
                     maxLength={1000}
                     className="w-full p-4 rounded-2xl bg-control text-ink"
                   />
-                  {reportState === 'error' && <p className="text-sm text-red-400">Não deu para enviar. Tente de novo.</p>}
+                  {reportState === 'error' && <p role="alert" className="text-sm text-red-400">Não deu para enviar. Tente de novo.</p>}
                   <div className="flex gap-2">
                     <button
                       type="submit"

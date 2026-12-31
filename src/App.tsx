@@ -1,39 +1,31 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { Suspense, lazy, useEffect, useMemo, useRef, useState } from 'react';
 import { isFirebaseEnabled, isUsingEmulators } from './lib/firebase';
 import { deleteEvent, loadEvents, saveEvent } from './lib/persistence';
 import { ArtistPageView } from './components/ArtistPageView';
 import { bringToFront } from './components/CaseStage';
 import { useAuth } from './lib/auth';
 import { AccountModals } from './components/AccountModals';
-import { ModerationPanel } from './components/ModerationPanel';
 import type { MusicProject } from './types/music';
 import { LIBRARY_SAMPLE_IDS, TN1_DISCS } from './data/tn1Discs';
 import { artistKey, resolveActiveReleases } from './utils/activeReleases';
 import { discSlug, findDisc, routePath, type AppTab } from './utils/routes';
 import { useRoute } from './lib/useRoute';
 import { AreaDock } from './components/AreaDock';
+import { MiniPlayer } from './components/MiniPlayer';
 import { LibraryView } from './components/LibraryView';
 import { TopNav } from './components/TopNav';
 import { ProjectDetailView } from './components/ProjectDetailView';
-import { RegionalMapSearch, type MapSection } from './components/RegionalMapSearch';
+import type { MapSection } from './components/RegionalMapSearch';
 import { ShopView } from './components/ShopView';
 import { UserProfileView } from './components/UserProfileView';
 import { CheckoutView } from './components/CheckoutView';
 import { DropSheet } from './components/DropSheet';
-import { ForFansView } from './components/ForFansView';
-import { OrderView } from './components/OrderView';
-import { HandSaleView } from './components/HandSaleView';
-import { SalesView } from './components/SalesView';
 import { StockControl } from './components/StockControl';
 import { InShop, Releases } from './components/ShopTools';
-import { PrivacyView } from './components/PrivacyView';
-import { TermsView } from './components/TermsView';
-import { NewEventModal } from './components/NewEventModal';
 import { EventDetailModal } from './components/EventDetailModal';
 import { isPlaceMusic, unseenDrops, type PlaceMusic } from './types/artistDrops';
 import type { CityEvent } from './types/events';
 import { useIsTeam } from './lib/team';
-import { CdScanView } from './components/CdScanView';
 import { listOwned, type OwnedCd } from './lib/cdStore';
 import { listStock } from './lib/ordersStore';
 import { autoPix, salesReady } from './lib/sales';
@@ -44,6 +36,20 @@ import { NO_DROPS, loadDrops, placeDiscId, redeemMusic, type DropsView } from '.
 import { keepSeen, readSeen } from './lib/seenDrops';
 import type { Stock } from './utils/orders';
 
+// What not everyone opens comes only when it is opened: the shop starts sooner
+const loadMap = () => import('./components/RegionalMapSearch');
+const loadScanner = () => import('./components/CdScanView');
+const RegionalMapSearch = lazy(() => loadMap().then((m) => ({ default: m.RegionalMapSearch })));
+const CdScanView = lazy(() => loadScanner().then((m) => ({ default: m.CdScanView })));
+const ForFansView = lazy(() => import('./components/ForFansView').then((m) => ({ default: m.ForFansView })));
+const OrderView = lazy(() => import('./components/OrderView').then((m) => ({ default: m.OrderView })));
+const HandSaleView = lazy(() => import('./components/HandSaleView').then((m) => ({ default: m.HandSaleView })));
+const SalesView = lazy(() => import('./components/SalesView').then((m) => ({ default: m.SalesView })));
+const PrivacyView = lazy(() => import('./components/PrivacyView').then((m) => ({ default: m.PrivacyView })));
+const TermsView = lazy(() => import('./components/TermsView').then((m) => ({ default: m.TermsView })));
+const NewEventModal = lazy(() => import('./components/NewEventModal').then((m) => ({ default: m.NewEventModal })));
+const ModerationPanel = lazy(() => import('./components/ModerationPanel').then((m) => ({ default: m.ModerationPanel })));
+
 /** The QR code of each CD opens …/resgatar?codigo=…, which goes straight to "Escanear CD". */
 const opensRedeemLink = () => location.pathname === '/resgatar';
 
@@ -53,6 +59,11 @@ export default function App() {
   useArtistProfiles();
   useEffect(() => {
     loadArtistProfiles().catch((err) => console.error('Falha ao ler os perfis dos artistas:', err));
+  }, []);
+  // Once the first screen is there, the map and the scanner come too, so that they open at once
+  useEffect(() => {
+    const t = setTimeout(() => void loadScanner().then(loadMap).catch(() => {}), 4000);
+    return () => clearTimeout(t);
   }, []);
   // The screen, the disc, the artist and the event that are open, all in the address
   const { route, go, back } = useRoute();
@@ -306,6 +317,13 @@ export default function App() {
     }
   };
 
+  /** From the small player to the disc that is playing */
+  const openPlaying = (discId: string) => {
+    bringToFront('library', discId);
+    openArea('profile');
+    window.scrollTo({ top: 0 });
+  };
+
   return (
     <div className="min-h-dvh bg-page text-ink flex flex-col font-sans selection:bg-action selection:text-white">
       {!isInnerPage && <TopNav activeTab={activeTab} setActiveTab={openArea} isTeam={isTeam} />}
@@ -313,9 +331,10 @@ export default function App() {
       {/* Main Container */}
       <main
         className={`flex-1 max-w-6xl w-full mx-auto ${
-          activeTab === 'map' && !isInnerPage ? '' : 'px-6 pb-32'
+          activeTab === 'map' && !isInnerPage ? '' : 'px-6 pb-[calc(8rem+var(--mini))]'
         }`}
       >
+        <Suspense fallback={<p className="py-20 text-center text-muted">Carregando…</p>}>
         {route.order ? (
           <OrderView id={route.order} onBack={() => back({ tab: 'account' })} />
         ) : buyingProject ? (
@@ -477,15 +496,19 @@ export default function App() {
             onOpenScanner={() => openScanner()}
           />
         )}
+        </Suspense>
       </main>
 
       {/* A disc or an artist stays in the area it was opened from */}
-      <AreaDock current={activeTab} onPick={openArea} hasNews={hasNews} isTeam={isTeam} />
+      <div className="foot quiet">
+        <MiniPlayer onOpen={openPlaying} />
+        <AreaDock current={activeTab} onPick={openArea} hasNews={hasNews} isTeam={isTeam} />
+      </div>
 
       {syncStatus && (
         <div
           role="status"
-          className={`fixed bottom-[calc(env(safe-area-inset-bottom,0px)+6rem)] left-1/2 -translate-x-1/2 z-[60] w-max max-w-[calc(100%-2rem)] px-5 py-3 rounded-2xl text-white text-[15px] flex items-center gap-3 ${
+          className={`fixed bottom-[calc(env(safe-area-inset-bottom,0px)+6rem+var(--mini))] left-1/2 -translate-x-1/2 z-[60] w-max max-w-[calc(100%-2rem)] px-5 py-3 rounded-2xl text-white text-[15px] flex items-center gap-3 ${
             syncStatus.kind === 'error'
               ? 'bg-red-700'
               : 'bg-action'
@@ -505,7 +528,7 @@ export default function App() {
       )}
 
       <AccountModals />
-
+      <Suspense fallback={null}>
       {selectedEvent && (
         <EventDetailModal
           event={selectedEvent}
@@ -542,7 +565,7 @@ export default function App() {
       {isTeam && editingEvent && (
         <NewEventModal initial={editingEvent} onClose={() => setEditingEvent(null)} onSaveEvent={keepEvent} />
       )}
-
+      </Suspense>
     </div>
   );
 }

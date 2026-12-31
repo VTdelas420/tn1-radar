@@ -7,7 +7,7 @@
  * Niemeyer's concrete, the ipê and the cerrado earth. Helvetica, as on the
  * city's road signs (Arial where the device has no Helvetica).
  */
-/* `static`: some colours are only read by the code (RadioLine), and without it they would be left out of the site */
+/* `static`: some colours are only read by the code (the map and the player), and without it they would be left out of the site */
 @theme static {
   --font-sans: "Helvetica Neue", Helvetica, Arial, "Nimbus Sans", sans-serif;
 
@@ -70,6 +70,8 @@
   }
 }
 
+/* A dialog takes the focus when it opens, but it is not something to press */
+[role='dialog']:focus { outline: none; }
 @keyframes tn1-wave {
   0% { transform: scale(0.95); opacity: 0.85; }
   75%, 100% { transform: scale(2.2); opacity: 0; }
@@ -197,6 +199,106 @@ body:has(header [aria-expanded="true"]) .tn1-light { display: none; }
   margin-inline: auto;
   padding-top: 0.75rem;
 }
+/* Meus discos: the case in front stands over still water (water.ts), drawn on under the stage, behind the disc's name */
+.has-water {
+  --stage: min(100vw, 50dvh);
+  /** From the foot of the case to the foot of the stage (stageSpot in caseSpots.ts) */
+  --shore: calc((var(--stage) - min(var(--stage) * 0.76, 70.4vw)) / 2);
+  --gap: clamp(56px, 35dvh - 177px, 128px);
+  /* The last 94px are only seen while the disc is alone (HIDDEN in water.ts) */
+  --water: calc(var(--gap) + 150px);
+}
+.has-water .tn1-stage__scene {
+  bottom: calc(-1 * var(--water));
+  mask-image: linear-gradient(transparent, #000 calc(var(--stage) * 0.14));
+}
+.has-water .tn1-discs__page { position: relative; z-index: 1; padding-top: 0; pointer-events: none; }
+/* The disc's name stands on the water: the hand goes through it, but not through what can be pressed */
+:root:not([data-quiet]) .has-water .tn1-discs__page :is(.disc-rest, .disc-name button, [role='dialog']) { pointer-events: auto; }
+.water-line {
+  position: relative;
+  height: calc(var(--shore) + var(--gap) - 12px);
+  margin-top: calc(12px - var(--shore));
+  margin-inline: calc(50% - 50vw);
+}
+/* All the water takes the hand, from side to side and as far down as it is seen: beside the case and under the name too */
+.water-pad {
+  position: absolute;
+  inset: -8px 0 -56px;
+  touch-action: pan-y;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+:root[data-quiet] .water-pad { bottom: -150px; }
+.water-line__way { position: absolute; inset: 8px 1.5rem 56px; border-radius: 12px; }
+.water-line__way:has(:focus-visible) { outline: 2px solid var(--color-athos-300); }
+.water-line__time {
+  position: absolute;
+  top: 10px;
+  translate: -50% 0;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  text-shadow: 0 0 8px #000, 0 0 3px #000;
+  pointer-events: none;
+  transition: opacity 0.15s;
+}
+/* No 3D: the song's place is a plain line */
+.water-line__plain { display: none; position: absolute; inset: auto 0 14px; height: 2px; background: rgb(255 255 255 / 0.16); }
+.water-line__plain > span { display: block; height: 100%; background: var(--color-ink); transform-origin: left; }
+.has-water:not(:has(.tn1-stage)) .water-line { height: 64px; margin-top: 0; }
+.has-water:not(:has(.tn1-stage)) .water-pad { inset: 0; }
+.has-water:not(:has(.tn1-stage)) .water-line__way { inset-block: 0; }
+.has-water:not(:has(.tn1-stage)) .water-line__plain { display: block; }
+
+/* On a computer: the cases on the left, over their water, and the songs on the right, starting where the case does */
+@media (min-width: 1024px) and (min-height: 481px) {
+  .has-water {
+    --stage: min(60dvh, 34rem);
+    --shore: calc(var(--stage) * 0.12);
+    display: grid;
+    grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+    column-gap: 5rem;
+    /* Only listening, the disc and the song's name go to the middle of the screen, never over the logo */
+    --lift: max(4px - var(--stage) * 0.12, 50dvh - 98px - var(--stage) * 0.715);
+    align-items: start;
+  }
+  .has-water .tn1-discs__top { position: sticky; top: 72px; transition: translate 0.55s cubic-bezier(0.23, 1, 0.32, 1); }
+  .has-water .tn1-stage { height: var(--stage); margin-inline: -4rem; }
+  /* The cases beside the one in front melt away before they reach the songs */
+  .has-water .tn1-stage__scene {
+    mask-image: linear-gradient(transparent, #000 calc(var(--stage) * 0.14)), linear-gradient(90deg, transparent, #000 22%, #000 78%, transparent);
+    mask-composite: intersect;
+  }
+  /* As wide as the case in front */
+  .has-water .water-line { margin-inline: -4rem; }
+  .has-water .water-line__way { inset-inline: calc(50% - var(--stage) * 0.4315); }
+  .has-water .tn1-discs__page { max-width: none; width: 100%; padding-top: calc(var(--shore) - 6px); }
+  .has-water .disc-name { flex-direction: column; align-items: flex-start; text-align: left; font-size: 2.25rem; }
+  .has-water .disc-name button { font-size: 1.125rem; text-align: left; }
+}
+
+/* Only listening (useQuiet.ts): the disc stays alone. It leaves slowly and comes back at once */
+.quiet { transition: opacity 0.2s; }
+:root[data-quiet] .quiet { opacity: 0; pointer-events: none; transition: opacity 1.4s; }
+.only-quiet { opacity: 0; translate: 0 84px; pointer-events: none; transition: opacity 0.2s; }
+:root[data-quiet] .only-quiet { opacity: 1; transition: opacity 1.4s 0.5s; }
+:root[data-quiet], :root[data-quiet] * { cursor: none !important; }
+/* On a computer the disc also goes to the middle of the screen, once the songs beside it are leaving, and comes back at once */
+@media (min-width: 1024px) and (min-height: 481px) {
+  :root[data-quiet] { scrollbar-color: transparent transparent; }
+  /* From the middle of its column to the middle of the page: the column is 1.15 of 2.15 parts, less the gap */
+  :root[data-quiet] .has-water .tn1-discs__top {
+    translate: calc(43.478% + 2.5rem) var(--lift);
+    transition: translate 1.5s 0.35s cubic-bezier(0.77, 0, 0.175, 1);
+  }
+  .has-water .quiet { transition: opacity 0.25s 0.12s; }
+  :root[data-quiet] .has-water .quiet { transition: opacity 0.8s; }
+  .has-water .only-quiet { position: fixed; top: calc(72px + var(--stage) * 1.31 + var(--lift)); translate: none; }
+  :root[data-quiet] .has-water .only-quiet { transition: opacity 1.2s 1.4s; }
+}
+@media (prefers-reduced-motion: reduce) { .has-water .tn1-discs__top { transition: none !important; } }
+
 /* A phone held sideways: the case stays on the left while the page moves on the right */
 @media (max-height: 480px) and (orientation: landscape) {
   .tn1-discs {
@@ -207,11 +309,67 @@ body:has(header [aria-expanded="true"]) .tn1-light { display: none; }
   }
   .tn1-discs__top { position: sticky; top: 4.5rem; }
   .tn1-stage { height: calc(100dvh - 7rem); margin-inline: 0; }
+  .has-water { --water: 0px; }
+  .has-water .water-line { height: 64px; margin: 0; }
+  .has-water .water-pad { inset: 0; }
+  .has-water .water-line__way { inset: 0; }
+  .has-water .water-line__plain { display: block; }
 }
-/* The hidden slider over the song's line (RadioLine) */
-.tn1-line { appearance: none; }
-.tn1-line::-webkit-slider-thumb { appearance: none; width: 14px; height: 44px; }
-.tn1-line::-moz-range-thumb { width: 14px; height: 44px; border: 0; }
+/* The foot of every page is one piece of glass: the dock and, while the person is away from the disc that plays, the music on
+   top of it (MiniPlayer). The icons stay where they are and the glass opens around them. What stands at the foot of the
+   screens steps up by --mini */
+:root { --mini: 0px; }
+:root:has(.mini-player) { --mini: 58px; }
+.foot {
+  position: fixed;
+  z-index: 40;
+  left: 50%;
+  bottom: calc(20px + env(safe-area-inset-bottom));
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 210px;
+  transform: translateX(-50%);
+  transition: width 0.32s cubic-bezier(0.23, 1, 0.32, 1), opacity 0.2s;
+}
+.foot:has(.mini-player) { width: min(100% - 2rem, 304px); }
+.foot::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 29px;
+  background: rgb(13 19 42 / 0.94);
+  box-shadow: 0 8px 24px rgb(0 0 0 / 0.4);
+}
+.foot .dock-glass { display: none; }
+.mini-player {
+  position: relative;
+  width: 100%;
+  height: 58px;
+  display: flex;
+  align-items: center;
+  overflow: hidden;
+  transition: opacity 0.24s ease, height 0.32s cubic-bezier(0.23, 1, 0.32, 1);
+}
+.mini-player button { touch-action: manipulation; }
+.mini-player button:first-child { padding-left: 12px; }
+.mini-player button:focus-visible { outline-offset: -4px; border-radius: 28px; }
+.mini-player button:active svg, .mini-player button:active img { scale: 0.94; }
+.mini-player :is(svg, img) { transition: scale 0.16s cubic-bezier(0.23, 1, 0.32, 1); }
+.mini-thread { position: absolute; left: 20px; right: 20px; bottom: 0; height: 1px; background: rgb(150 175 255 / 0.16); }
+.mini-thread > span {
+  position: absolute;
+  inset: 0;
+  transform-origin: 0 50%;
+  background: linear-gradient(90deg, rgb(70 90 255 / 0.5), rgb(190 208 255));
+  transition: scale 1s linear;
+}
+@starting-style { .mini-player { opacity: 0; height: 0; } }
+@media (prefers-reduced-motion: reduce) {
+  .foot, .mini-thread > span { transition: none; }
+  .mini-player { transition-property: opacity; }
+  @starting-style { .mini-player { height: 58px; } }
+}
 
 /* The logo at the top, softly lit in the blue of the brand. The light has to die out inside the bar (28px around the logo,
    three times the blur): past its edge it is cut in a straight line */
@@ -222,15 +380,10 @@ body:has(header [aria-expanded="true"]) .tn1-light { display: none; }
 
 /* The glass bars (GlassBar), the floating dock and the switch of the map: blurred night-blue glass, and a clear lens that
    slides to what is chosen and bends the icons on its way (src/lib/dockLens.ts) */
-.dock {
-  position: fixed;
-  z-index: 40;
-  left: 50%;
-  bottom: calc(20px + env(safe-area-inset-bottom));
-  transform: translateX(-50%);
-}
+.dock { position: relative; }
 .glass-bar {
   display: flex;
+  gap: var(--gap);
   padding: 0 var(--side);
   touch-action: none;
   user-select: none;
@@ -243,7 +396,7 @@ body:has(header [aria-expanded="true"]) .tn1-light { display: none; }
   box-shadow: 0 8px 24px rgb(0 0 0 / 0.4);
 }
 @supports (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px)) {
-  .dock-glass {
+  .dock-glass, .foot::before {
     background: rgb(16 24 54 / 0.62);
     -webkit-backdrop-filter: blur(10px) saturate(170%);
     backdrop-filter: blur(10px) saturate(170%);
@@ -254,6 +407,7 @@ body:has(header [aria-expanded="true"]) .tn1-light { display: none; }
   left: 0;
   top: 0;
   display: flex;
+  gap: var(--gap);
   padding: 0 var(--side);
   transform-origin: 0 0;
   pointer-events: none;
@@ -354,7 +508,7 @@ body:has(header [aria-expanded="true"]) .tn1-light { display: none; }
   .dock .is-current svg { animation: none; }
 }
 @media (prefers-reduced-transparency: reduce) {
-  .dock-glass {
+  .dock-glass, .foot::before {
     background: var(--color-panel);
     -webkit-backdrop-filter: none;
     backdrop-filter: none;
@@ -575,6 +729,24 @@ body:has(header [aria-expanded="true"]) .tn1-light { display: none; }
 .glass-words { position: relative; font-weight: 700; }
 .glass-words .is-current { color: #fff; text-shadow: 0 0 14px rgb(120 155 255 / 0.55); }
 .glass-words .dock-glass { box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
+/* The play button lives in the bar itself, between the two words (DiscPlayer): only the sign, with no outline and no light of its own */
+@media (max-width: 359px) { .glass-words { font-size: 14px; } }
+.bar-play {
+  position: absolute;
+  z-index: 20;
+  top: 0;
+  left: calc(50% - 28px);
+  width: 56px;
+  height: 52px;
+  display: grid;
+  place-items: center;
+  border-radius: 26px;
+  color: #fff;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.bar-play svg { transition: scale 0.16s cubic-bezier(0.23, 1, 0.32, 1); }
+.bar-play:active svg { scale: 0.9; }
 
 /* The 3D map (RegionalMapSearch). Artists | Events, over the map */
 /* One piece of glass holds them and the search */
@@ -654,7 +826,7 @@ body:has(header [aria-expanded="true"]) .tn1-light { display: none; }
   position: absolute;
   z-index: 20;
   right: 12px;
-  bottom: calc(100px + env(safe-area-inset-bottom));
+  bottom: calc(100px + var(--mini) + env(safe-area-inset-bottom));
   display: grid;
   gap: 8px;
   transition: translate 0.24s cubic-bezier(0.23, 1, 0.32, 1);
@@ -673,7 +845,7 @@ body:has(header [aria-expanded="true"]) .tn1-light { display: none; }
   position: absolute;
   z-index: 20;
   left: 50%;
-  bottom: calc(88px + env(safe-area-inset-bottom));
+  bottom: calc(88px + var(--mini) + env(safe-area-inset-bottom));
   width: 210px;
   margin-left: -105px;
   display: flex;

@@ -4,6 +4,7 @@ import { shownName } from '../data/artists';
 import type { OwnedCd } from '../lib/cdStore';
 import { withOwnedSongs } from '../lib/songs';
 import { dropsOfDisc, noteParts, songCount, type ArtistDrop, type PlaceMusic } from '../types/artistDrops';
+import { stillWater, type WaterState } from '../lib/water';
 import type { MusicProject } from '../types/music';
 import { playableTracks } from '../utils/discExtras';
 import { ArtistFace } from './ArtistFace';
@@ -40,19 +41,19 @@ interface DiscCasesProps {
 
 /** The person's CDs in their cases, and under them everything about the one in front. */
 export const DiscCases: React.FC<DiscCasesProps> = ({ discs, ownedCd, fromArtists, startId, justScanned }) => {
-  const pulse = useRef(0);
+  const water = useRef(stillWater());
   return (
-    <CaseStage discs={discs} screen="library" startId={startId} pulse={pulse}>
-      {/* A new disc starts from silence, hence the key */}
-      {(disc, index, spin) => (
+    <CaseStage discs={discs} screen="library" startId={startId} water={water}>
+      {/* Each disc has its own page, hence the key; the music does not stop with it (src/lib/player.ts) */}
+      {(disc, index, shore) => (
         <OwnedDisc
           key={`${index}-${disc.id}`}
           disc={disc}
           cd={ownedCd(disc)}
           fromArtists={fromArtists}
           justScanned={justScanned === disc.id}
-          pulse={pulse}
-          onTurnCase={spin}
+          water={water}
+          shore={shore}
         />
       )}
     </CaseStage>
@@ -64,8 +65,8 @@ interface OwnedDiscProps {
   cd?: OwnedCd;
   fromArtists: FromArtists;
   justScanned: boolean;
-  pulse: React.RefObject<number>;
-  onTurnCase: () => void;
+  water: React.RefObject<WaterState>;
+  shore: HTMLElement | null;
 }
 
 type View = 'songs' | 'project';
@@ -74,10 +75,12 @@ const VIEWS: GlassItem<View>[] = [
   { id: 'project', label: 'Informações', drawn: 'Informações' },
 ];
 const VIEWS_SIZE = { side: 4, bar: 52, lens: 44, magnify: 1.06 };
+/** With room for the play button */
+const VIEWS_AROUND = { ...VIEWS_SIZE, gap: 56 };
 const NOTHING = { note: undefined, music: [] };
 
 /** The player, the artist's note, the songs with the trailer, or the project's information. */
-const OwnedDisc: React.FC<OwnedDiscProps> = ({ disc, cd, fromArtists, justScanned, pulse, onTurnCase }) => {
+const OwnedDisc: React.FC<OwnedDiscProps> = ({ disc, cd, fromArtists, justScanned, water, shore }) => {
   const { drops, redeemed, isNew, onSeen, onOpenMusic, onOpenArtist } = fromArtists;
   // Music got in a place is already the end of the way: nothing more hangs on it
   const { note, music } = disc.fromMap ? NOTHING : dropsOfDisc(drops, disc, redeemed);
@@ -93,45 +96,42 @@ const OwnedDisc: React.FC<OwnedDiscProps> = ({ disc, cd, fromArtists, justScanne
   const newDot = <span className="ml-2 inline-block w-2 h-2 rounded-full bg-athos-300 align-middle"><span className="sr-only">novo</span></span>;
   const tracks = playableTracks(withOwnedSongs(disc, cd !== undefined));
   const name = (
-    <div aria-live="polite">
-      <h2 className="text-3xl md:text-4xl leading-tight font-bold text-ink break-words">{disc.title}</h2>
-      <button onClick={() => onOpenArtist(disc.artistName)} className="min-h-[44px] -mt-1 text-lg text-muted hover:text-ink">
+    <div aria-live="polite" className="disc-name flex flex-wrap items-baseline justify-center gap-x-3 text-center text-[22px] md:text-2xl leading-tight">
+      <h2 className="min-w-0 font-bold text-ink break-words text-balance">{disc.title}</h2>
+      <button onClick={() => onOpenArtist(disc.artistName)} className="min-h-[44px] min-w-[44px] text-muted hover:text-ink break-words">
         {shownName(disc.artistName)}
       </button>
     </div>
   );
-  const choose = (next: View) => {
-    if (next === view) return;
-    setView(next);
-    // The case shows its back and front as the information opens
-    if (next === 'project') onTurnCase();
-  };
-  const frame = (songs: React.ReactNode) => (
-    <>
+  const frame = (songs: React.ReactNode, play?: React.ReactNode) => (
+    <div className="disc-rest quiet">
       {note && (
-        <figure className="mt-4 mb-3 p-5 glass-panel">
-          <figcaption className="flex items-center gap-3 font-bold text-ink">
-            <ArtistFace name={disc.artistName} className="w-8 h-8 text-sm" />
-            <span>
+        <figure className="mt-2 mb-3 px-4 py-2.5 flex items-start gap-3 glass-panel">
+          <ArtistFace name={disc.artistName} className="mt-0.5 w-9 h-9 text-sm shrink-0" />
+          <div className="min-w-0">
+            <figcaption className="text-[13px] leading-[18px] text-muted">
               Recado
               {isNew(note.id) && newDot}
-            </span>
-          </figcaption>
-          <blockquote className="mt-3 text-ink leading-relaxed whitespace-pre-line break-words">
-            {noteParts(note.text).map((part, i) =>
-              part.url ? (
-                <a key={i} href={part.url} target="_blank" rel="noreferrer" className="py-2 break-all underline underline-offset-4">
-                  {part.text}
-                </a>
-              ) : (
-                part.text
-              )
-            )}
-          </blockquote>
+            </figcaption>
+            <blockquote className="text-ink leading-snug whitespace-pre-line break-words">
+              {noteParts(note.text).map((part, i) =>
+                part.url ? (
+                  <a key={i} href={part.url} target="_blank" rel="noreferrer" className="py-2 break-all underline underline-offset-4">
+                    {part.text}
+                  </a>
+                ) : (
+                  part.text
+                )
+              )}
+            </blockquote>
+          </div>
         </figure>
       )}
       {disc.tracks.length > 0 && (
-        <GlassBar items={VIEWS} current={view} onPick={choose} className="glass-words mt-3 mb-3" label="O que mostrar do disco" size={VIEWS_SIZE} />
+        <div className="relative mt-3 mb-3">
+          <GlassBar items={VIEWS} current={view} onPick={setView} className="glass-words" label="O que mostrar do disco" size={play ? VIEWS_AROUND : VIEWS_SIZE} />
+          {play}
+        </div>
       )}
       {view === 'songs' ? (
         <>
@@ -148,13 +148,13 @@ const OwnedDisc: React.FC<OwnedDiscProps> = ({ disc, cd, fromArtists, justScanne
       ) : (
         <DiscProject disc={disc} cd={cd} />
       )}
-    </>
+    </div>
   );
 
   return (
     <>
       {tracks.length > 0 ? (
-        <DiscPlayer project={disc} tracks={tracks} held={video !== null} pulse={pulse} frame={frame}>
+        <DiscPlayer project={disc} tracks={tracks} water={water} shore={shore} frame={frame}>
           {name}
         </DiscPlayer>
       ) : (
@@ -164,7 +164,7 @@ const OwnedDisc: React.FC<OwnedDiscProps> = ({ disc, cd, fromArtists, justScanne
         </>
       )}
       {music.length > 0 && (
-        <section aria-labelledby="waiting-music" className="mt-8">
+        <section aria-labelledby="waiting-music" className="disc-rest quiet mt-8">
           <h3 id="waiting-music" className="font-bold text-ink">
             Esperando você no mapa
           </h3>

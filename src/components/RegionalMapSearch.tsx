@@ -2,7 +2,6 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { flushSync } from 'react-dom';
 import { CalendarDays, ChevronRight, Disc3, LocateFixed, MapPin, Minus, Plus, Search, User as UserIcon, X } from 'lucide-react';
 import maplibregl from 'maplibre-gl';
-import 'maplibre-gl/dist/maplibre-gl.css';
 import { artistInfo, shownName } from '../data/artists';
 import { useArtistProfiles } from '../lib/artistProfiles';
 import { songCount, type PlaceMusic } from '../types/artistDrops';
@@ -1070,7 +1069,7 @@ export const RegionalMapSearch: React.FC<RegionalMapSearchProps> = ({
       )}
 
       {failed && (
-        <ul className="absolute inset-x-6 top-[208px] bottom-24 overflow-y-auto">
+        <ul className="absolute inset-x-6 top-[208px] bottom-[calc(6rem+var(--mini))] overflow-y-auto">
           {pins.map((p) => (
             <li key={p.id}>
               <button onClick={p.onPick} className="w-full min-h-[56px] text-left text-lg font-bold text-ink">
@@ -1089,7 +1088,7 @@ export const RegionalMapSearch: React.FC<RegionalMapSearchProps> = ({
 
       {/* The open pin: an artist (with the current disc), an event or music left in a place */}
       {card && (
-        <div className="absolute z-30 bottom-[calc(env(safe-area-inset-bottom,0px)+6rem)] left-3 right-3 sm:left-6 sm:right-auto sm:w-96 flex items-center rounded-3xl bg-panel">
+        <div className="absolute z-30 bottom-[calc(env(safe-area-inset-bottom,0px)+6rem+var(--mini))] left-3 right-3 sm:left-6 sm:right-auto sm:w-96 flex items-center rounded-3xl bg-panel">
           <button onClick={card.open} className="flex-1 min-w-0 p-3 flex items-center gap-4 text-left">
             {card.face && <ArtistFace name={card.face} className="w-16 h-16 text-2xl" />}
             {card.date && <span aria-hidden="true" className="pl-1 text-[15px]" dangerouslySetInnerHTML={{ __html: dateCaseMarkup(card.date) }} />}

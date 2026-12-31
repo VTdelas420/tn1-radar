@@ -1,6 +1,7 @@
 import { useLayoutEffect, useRef, useState } from 'react';
 import type { MusicProject } from '../types/music';
 import type { Spot } from '../utils/caseSpots';
+import type { Wear } from '../utils/caseMarks';
 import { leaveCases, takeCase } from './caseFlight';
 import type { CaseScene, CaseSceneOptions } from './caseScene';
 
@@ -12,12 +13,14 @@ interface Cases {
   seen: () => string[];
   /** Where a disc's case stands in the pad; the pad is on the screen */
   spot: (index: number) => Spot | undefined;
+  /** How used the person's own case is */
+  wear?: (disc: MusicProject) => Wear | undefined;
   /** Read when the scene is made */
   options: () => Omit<CaseSceneOptions, 'intro' | 'onReady' | 'start'> & { start: number };
 }
 
 /** Puts the discs' 3D cases over an element, receiving the one that comes from the page before (caseFlight.ts). */
-export function useCases({ discs, pad, seen, spot, options }: Cases) {
+export function useCases({ discs, pad, seen, spot, wear, options }: Cases) {
   const scene = useRef<CaseScene | null>(null);
   /** The plain cover holds the place until the 3D is ready, and stays when the device has none */
   const [state, setState] = useState<'loading' | 'ready' | 'flat'>('loading');
@@ -45,7 +48,7 @@ export function useCases({ discs, pad, seen, spot, options }: Cases) {
       pad.current.append(host);
       scene.current = createCaseScene(
         host,
-        discs.map((d) => ({ cover: d.coverArt, back: d.artwork?.backCover, tint: d.accentColor })),
+        discs.map((d) => ({ cover: d.coverArt, back: d.artwork?.backCover, tint: d.accentColor, wear: wear?.(d) })),
         {
           ...rest,
           start: flight ? lands : start,
