@@ -60,7 +60,7 @@ export const LibraryView: React.FC<LibraryViewProps> = ({
         />
       )}
       {missing.length > 0 && (
-        <ul className="space-y-3">
+        <ul className="quiet space-y-3">
           {missing.map(({ cd }) => (
             <li key={cd.projectId}>
               <p className="text-lg font-bold text-ink">{cd.projectTitle}</p>
@@ -83,7 +83,7 @@ export const LibraryView: React.FC<LibraryViewProps> = ({
       )}
 
       {enabled && !loading && !user && (
-        <div className="max-w-lg mx-auto p-5 glass-panel">
+        <div className="quiet max-w-lg mx-auto p-5 glass-panel">
           <p className="text-ink">Entre para guardar seus discos e ver todos eles em qualquer celular.</p>
           <button
             onClick={() => openAuth('generic')}
