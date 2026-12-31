@@ -33,7 +33,7 @@ export const TopNav: React.FC<TopNavProps> = ({ activeTab, setActiveTab }) => (
       </button>
 
       {/* The person icon has air around it: pulled out so it ends where the page does */}
-      <div className="flex items-center gap-2 -mr-2.5">
+      <div className="quiet flex items-center gap-2 -mr-2.5">
         <button
           onClick={() => setActiveTab('cd')}
           aria-label="Escanear CD"

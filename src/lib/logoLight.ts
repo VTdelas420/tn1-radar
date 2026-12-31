@@ -47,7 +47,9 @@ export function createLogoLight(
   scene: THREE.Scene,
   CASE: { w: number; h: number },
   /** The cases stand in rows */
-  rows: boolean
+  rows: boolean,
+  /** How many pixels of the stage, at its foot, are water and not the window the cases are in */
+  below: () => number
 ): LogoLight {
   const lamp = new THREE.PointLight(0xf1f5ff, 0, 0, 2);
   scene.add(lamp);
@@ -197,18 +199,19 @@ export function createLogoLight(
       const { x, y, wide } = source;
       if (!box.width) return;
       const grown = box.width / stage.clientWidth;
+      const tall = box.height - below() * grown;
       const toX = box.left + (only ? only.x * grown : box.width / 2) - x;
-      const toY = box.top + (only ? only.y * grown : box.height / 2) - y;
+      const toY = box.top + (only ? only.y * grown : tall / 2) - y;
       const length = Math.hypot(toX, toY);
       if (length < 1) return;
-      const half = only ? only.w * grown * 0.48 : Math.max(box.height * 0.42, rows ? box.width * 0.2 : 0);
+      const half = only ? only.w * grown * 0.48 : Math.max(tall * 0.42, rows ? box.width * 0.2 : 0);
 
       // How many pixels one unit of the scene takes (caseScene.ts)
-      const unit = (rows ? Math.max(box.width, box.height) : box.height) / 2;
+      const unit = (rows ? Math.max(box.width, tall) : tall) / 2;
       const away = length / unit;
       // A case near the logo gets the lamp from farther in front, so that no corner burns
       const front = LAMP.front + Math.max(0, 1.75 - away);
-      lamp.position.set((x - box.left - box.width / 2) / unit, (box.top + box.height / 2 - y) / unit, front);
+      lamp.position.set((x - box.left - box.width / 2) / unit, (box.top + tall / 2 - y) / unit, front);
       lamp.intensity = LAMP.light * (away ** 2 + (front + 0.35) ** 2);
 
       // The rays cross a little behind the logo, so that they leave from all of it and not from a point

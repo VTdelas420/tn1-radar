@@ -190,6 +190,13 @@ export function seekSong(to: number) {
   tell();
   phonePlace();
 }
+/** To the next song, playing; false on the last one */
+export function skipSong(): boolean {
+  if (!now || now.index >= now.tracks.length - 1) return false;
+  keepHeard();
+  open(now.index + 1, true);
+  return true;
+}
 const nextSong = () => now && now.index < now.tracks.length - 1 && open(now.index + 1, now.playing);
 const previousSong = () => now && (songClock() > 3 || now.index === 0 ? seekSong(0) : open(now.index - 1, now.playing));
 

@@ -4,6 +4,7 @@ import { shownName } from '../data/artists';
 import type { OwnedCd } from '../lib/cdStore';
 import { withOwnedSongs } from '../lib/songs';
 import { dropsOfDisc, noteParts, songCount, type ArtistDrop, type PlaceMusic } from '../types/artistDrops';
+import { stillWater, type WaterState } from '../lib/water';
 import type { MusicProject } from '../types/music';
 import { playableTracks } from '../utils/discExtras';
 import { ArtistFace } from './ArtistFace';
@@ -40,18 +41,19 @@ interface DiscCasesProps {
 
 /** The person's CDs in their cases, and under them everything about the one in front. */
 export const DiscCases: React.FC<DiscCasesProps> = ({ discs, ownedCd, fromArtists, startId, justScanned }) => {
-  const pulse = useRef(0);
+  const water = useRef(stillWater());
   return (
-    <CaseStage discs={discs} screen="library" startId={startId} pulse={pulse}>
+    <CaseStage discs={discs} screen="library" startId={startId} water={water}>
       {/* Each disc has its own page, hence the key; the music does not stop with it (src/lib/player.ts) */}
-      {(disc, index) => (
+      {(disc, index, shore) => (
         <OwnedDisc
           key={`${index}-${disc.id}`}
           disc={disc}
           cd={ownedCd(disc)}
           fromArtists={fromArtists}
           justScanned={justScanned === disc.id}
-          pulse={pulse}
+          water={water}
+          shore={shore}
         />
       )}
     </CaseStage>
@@ -63,7 +65,8 @@ interface OwnedDiscProps {
   cd?: OwnedCd;
   fromArtists: FromArtists;
   justScanned: boolean;
-  pulse: React.RefObject<number>;
+  water: React.RefObject<WaterState>;
+  shore: HTMLElement | null;
 }
 
 type View = 'songs' | 'project';
@@ -77,7 +80,7 @@ const VIEWS_AROUND = { ...VIEWS_SIZE, gap: 56 };
 const NOTHING = { note: undefined, music: [] };
 
 /** The player, the artist's note, the songs with the trailer, or the project's information. */
-const OwnedDisc: React.FC<OwnedDiscProps> = ({ disc, cd, fromArtists, justScanned, pulse }) => {
+const OwnedDisc: React.FC<OwnedDiscProps> = ({ disc, cd, fromArtists, justScanned, water, shore }) => {
   const { drops, redeemed, isNew, onSeen, onOpenMusic, onOpenArtist } = fromArtists;
   // Music got in a place is already the end of the way: nothing more hangs on it
   const { note, music } = disc.fromMap ? NOTHING : dropsOfDisc(drops, disc, redeemed);
@@ -93,15 +96,15 @@ const OwnedDisc: React.FC<OwnedDiscProps> = ({ disc, cd, fromArtists, justScanne
   const newDot = <span className="ml-2 inline-block w-2 h-2 rounded-full bg-athos-300 align-middle"><span className="sr-only">novo</span></span>;
   const tracks = playableTracks(withOwnedSongs(disc, cd !== undefined));
   const name = (
-    <div aria-live="polite" className="flex flex-wrap items-baseline justify-center gap-x-3 text-center text-[22px] md:text-2xl leading-tight">
-      <h2 className="min-w-0 font-bold text-ink break-words">{disc.title}</h2>
+    <div aria-live="polite" className="disc-name flex flex-wrap items-baseline justify-center gap-x-3 text-center text-[22px] md:text-2xl leading-tight">
+      <h2 className="min-w-0 font-bold text-ink break-words text-balance">{disc.title}</h2>
       <button onClick={() => onOpenArtist(disc.artistName)} className="min-h-[44px] min-w-[44px] text-muted hover:text-ink break-words">
         {shownName(disc.artistName)}
       </button>
     </div>
   );
-  const frame = (songs: React.ReactNode, stage?: React.ReactNode, play?: React.ReactNode) => (
-    <>
+  const frame = (songs: React.ReactNode, play?: React.ReactNode) => (
+    <div className="disc-rest quiet">
       {note && (
         <figure className="mt-2 mb-3 px-4 py-2.5 flex items-start gap-3 glass-panel">
           <ArtistFace name={disc.artistName} className="mt-0.5 w-9 h-9 text-sm shrink-0" />
@@ -124,9 +127,8 @@ const OwnedDisc: React.FC<OwnedDiscProps> = ({ disc, cd, fromArtists, justScanne
           </div>
         </figure>
       )}
-      {stage}
       {disc.tracks.length > 0 && (
-        <div className={`relative mb-3 ${stage ? '' : 'mt-3'}`}>
+        <div className="relative mt-3 mb-3">
           <GlassBar items={VIEWS} current={view} onPick={setView} className="glass-words" label="O que mostrar do disco" size={play ? VIEWS_AROUND : VIEWS_SIZE} />
           {play}
         </div>
@@ -146,13 +148,13 @@ const OwnedDisc: React.FC<OwnedDiscProps> = ({ disc, cd, fromArtists, justScanne
       ) : (
         <DiscProject disc={disc} cd={cd} />
       )}
-    </>
+    </div>
   );
 
   return (
     <>
       {tracks.length > 0 ? (
-        <DiscPlayer project={disc} tracks={tracks} pulse={pulse} frame={frame}>
+        <DiscPlayer project={disc} tracks={tracks} water={water} shore={shore} frame={frame}>
           {name}
         </DiscPlayer>
       ) : (
@@ -162,7 +164,7 @@ const OwnedDisc: React.FC<OwnedDiscProps> = ({ disc, cd, fromArtists, justScanne
         </>
       )}
       {music.length > 0 && (
-        <section aria-labelledby="waiting-music" className="mt-8">
+        <section aria-labelledby="waiting-music" className="disc-rest quiet mt-8">
           <h3 id="waiting-music" className="font-bold text-ink">
             Esperando você no mapa
           </h3>

@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { useCases } from '../lib/useCases';
+import type { WaterState } from '../lib/water';
 import { turned, wearOf } from '../lib/wear';
 import type { MusicProject } from '../types/music';
 import { stageSpot } from '../utils/caseSpots';
@@ -13,10 +14,10 @@ interface CaseStageProps {
   startId?: string;
   /** Touching the case in front opens the disc somewhere else, instead of turning it */
   onOpen?: (disc: MusicProject) => void;
-  /** How strong the music's lows are now (0 to 1), for the light behind the case */
-  pulse?: React.RefObject<number>;
-  /** Everything about the disc in front, shown under the cases */
-  children: (disc: MusicProject, index: number) => React.ReactNode;
+  /** The cases stand over water, which follows this (the page's part of it is WaterLine) */
+  water?: React.RefObject<WaterState>;
+  /** Everything about the disc in front, shown under the cases, or beside them on a computer; `shore` is the place in front of the case, where the water is */
+  children: (disc: MusicProject, index: number, shore: HTMLElement | null) => React.ReactNode;
 }
 
 type Screen = CaseStageProps['screen'];
@@ -31,11 +32,12 @@ export const bringToFront = (screen: Screen, discId: string) => {
 };
 
 /** CDs in their acrylic cases, in 3D: pull sideways to pass them, touch one to turn it (or to open it, with `onOpen`). */
-export const CaseStage: React.FC<CaseStageProps> = ({ discs, screen, startId, onOpen, pulse, children }) => {
+export const CaseStage: React.FC<CaseStageProps> = ({ discs, screen, startId, onOpen, water, children }) => {
   const stage = useRef<HTMLDivElement>(null);
   const [wanted] = useState(() => asked[screen] ?? startId);
   const [front, setFront] = useState(() => Math.max(0, discs.findIndex((d) => d.id === (wanted ?? lastSeen[screen]))));
   const [away, setAway] = useState(false);
+  const [shore, setShore] = useState<HTMLElement | null>(null);
   const index = Math.min(front, discs.length - 1);
   const disc = discs[index];
 
@@ -73,7 +75,7 @@ export const CaseStage: React.FC<CaseStageProps> = ({ discs, screen, startId, on
       setFront(start);
       return {
         start,
-        bass: () => pulse?.current ?? 0,
+        water: water && (() => water.current),
         onFront: setFront,
         onAway: setAway,
         onTurn: screen === 'library' ? (i) => turned(discs[i].id) : undefined,
@@ -98,7 +100,7 @@ export const CaseStage: React.FC<CaseStageProps> = ({ discs, screen, startId, on
   }, [screen]);
 
   return (
-    <div className="tn1-discs">
+    <div className={`tn1-discs ${water ? 'has-water' : ''}`}>
       <div className="tn1-discs__top">
         {/* The next case peeking from the side says there are more; only screen readers need the count */}
         {discs.length > 1 && (
@@ -139,9 +141,10 @@ export const CaseStage: React.FC<CaseStageProps> = ({ discs, screen, startId, on
             <img src={disc.coverArt} alt="" className="tn1-stage__cover" />
           </div>
         )}
+        {water && <div ref={setShore} className="water-line" />}
       </div>
       <div className={`tn1-discs__page transition-opacity duration-200 ${away ? 'opacity-0' : ''}`}>
-        {children(disc, index)}
+        {children(disc, index, shore)}
       </div>
     </div>
   );

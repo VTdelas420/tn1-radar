@@ -443,7 +443,7 @@ export default function App() {
       </main>
 
       {/* A disc or an artist stays in the area it was opened from */}
-      <div className="foot">
+      <div className="foot quiet">
         <MiniPlayer onOpen={openPlaying} />
         <AreaDock current={activeTab} onPick={openArea} hasNews={hasNews} />
       </div>

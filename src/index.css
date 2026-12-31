@@ -7,7 +7,7 @@
  * Niemeyer's concrete, the ipê and the cerrado earth. Helvetica, as on the
  * city's road signs (Arial where the device has no Helvetica).
  */
-/* `static`: some colours are only read by the code (RadioLine), and without it they would be left out of the site */
+/* `static`: some colours are only read by the code (the map and the player), and without it they would be left out of the site */
 @theme static {
   --font-sans: "Helvetica Neue", Helvetica, Arial, "Nimbus Sans", sans-serif;
 
@@ -351,6 +351,106 @@ body:has(header [aria-expanded="true"]) .tn1-light { display: none; }
   margin-inline: auto;
   padding-top: 0.75rem;
 }
+/* Meus discos: the case in front stands over still water (water.ts), drawn on under the stage, behind the disc's name */
+.has-water {
+  --stage: min(100vw, 50dvh);
+  /** From the foot of the case to the foot of the stage (stageSpot in caseSpots.ts) */
+  --shore: calc((var(--stage) - min(var(--stage) * 0.76, 70.4vw)) / 2);
+  --gap: clamp(56px, 35dvh - 177px, 128px);
+  /* The last 94px are only seen while the disc is alone (HIDDEN in water.ts) */
+  --water: calc(var(--gap) + 150px);
+}
+.has-water .tn1-stage__scene {
+  bottom: calc(-1 * var(--water));
+  mask-image: linear-gradient(transparent, #000 calc(var(--stage) * 0.14));
+}
+.has-water .tn1-discs__page { position: relative; z-index: 1; padding-top: 0; pointer-events: none; }
+/* The disc's name stands on the water: the hand goes through it, but not through what can be pressed */
+:root:not([data-quiet]) .has-water .tn1-discs__page :is(.disc-rest, .disc-name button, [role='dialog']) { pointer-events: auto; }
+.water-line {
+  position: relative;
+  height: calc(var(--shore) + var(--gap) - 12px);
+  margin-top: calc(12px - var(--shore));
+  margin-inline: calc(50% - 50vw);
+}
+/* All the water takes the hand, from side to side and as far down as it is seen: beside the case and under the name too */
+.water-pad {
+  position: absolute;
+  inset: -8px 0 -56px;
+  touch-action: pan-y;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+:root[data-quiet] .water-pad { bottom: -150px; }
+.water-line__way { position: absolute; inset: 8px 1.5rem 56px; border-radius: 12px; }
+.water-line__way:has(:focus-visible) { outline: 2px solid var(--color-athos-300); }
+.water-line__time {
+  position: absolute;
+  top: 10px;
+  translate: -50% 0;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  text-shadow: 0 0 8px #000, 0 0 3px #000;
+  pointer-events: none;
+  transition: opacity 0.15s;
+}
+/* No 3D: the song's place is a plain line */
+.water-line__plain { display: none; position: absolute; inset: auto 0 14px; height: 2px; background: rgb(255 255 255 / 0.16); }
+.water-line__plain > span { display: block; height: 100%; background: var(--color-ink); transform-origin: left; }
+.has-water:not(:has(.tn1-stage)) .water-line { height: 64px; margin-top: 0; }
+.has-water:not(:has(.tn1-stage)) .water-pad { inset: 0; }
+.has-water:not(:has(.tn1-stage)) .water-line__way { inset-block: 0; }
+.has-water:not(:has(.tn1-stage)) .water-line__plain { display: block; }
+
+/* On a computer: the cases on the left, over their water, and the songs on the right, starting where the case does */
+@media (min-width: 1024px) and (min-height: 481px) {
+  .has-water {
+    --stage: min(60dvh, 34rem);
+    --shore: calc(var(--stage) * 0.12);
+    display: grid;
+    grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+    column-gap: 5rem;
+    /* Only listening, the disc and the song's name go to the middle of the screen, never over the logo */
+    --lift: max(4px - var(--stage) * 0.12, 50dvh - 98px - var(--stage) * 0.715);
+    align-items: start;
+  }
+  .has-water .tn1-discs__top { position: sticky; top: 72px; transition: translate 0.55s cubic-bezier(0.23, 1, 0.32, 1); }
+  .has-water .tn1-stage { height: var(--stage); margin-inline: -4rem; }
+  /* The cases beside the one in front melt away before they reach the songs */
+  .has-water .tn1-stage__scene {
+    mask-image: linear-gradient(transparent, #000 calc(var(--stage) * 0.14)), linear-gradient(90deg, transparent, #000 22%, #000 78%, transparent);
+    mask-composite: intersect;
+  }
+  /* As wide as the case in front */
+  .has-water .water-line { margin-inline: -4rem; }
+  .has-water .water-line__way { inset-inline: calc(50% - var(--stage) * 0.4315); }
+  .has-water .tn1-discs__page { max-width: none; width: 100%; padding-top: calc(var(--shore) - 6px); }
+  .has-water .disc-name { flex-direction: column; align-items: flex-start; text-align: left; font-size: 2.25rem; }
+  .has-water .disc-name button { font-size: 1.125rem; text-align: left; }
+}
+
+/* Only listening (useQuiet.ts): the disc stays alone. It leaves slowly and comes back at once */
+.quiet { transition: opacity 0.2s; }
+:root[data-quiet] .quiet { opacity: 0; pointer-events: none; transition: opacity 1.4s; }
+.only-quiet { opacity: 0; translate: 0 84px; pointer-events: none; transition: opacity 0.2s; }
+:root[data-quiet] .only-quiet { opacity: 1; transition: opacity 1.4s 0.5s; }
+:root[data-quiet], :root[data-quiet] * { cursor: none !important; }
+/* On a computer the disc also goes to the middle of the screen, once the songs beside it are leaving, and comes back at once */
+@media (min-width: 1024px) and (min-height: 481px) {
+  :root[data-quiet] { scrollbar-color: transparent transparent; }
+  /* From the middle of its column to the middle of the page: the column is 1.15 of 2.15 parts, less the gap */
+  :root[data-quiet] .has-water .tn1-discs__top {
+    translate: calc(43.478% + 2.5rem) var(--lift);
+    transition: translate 1.5s 0.35s cubic-bezier(0.77, 0, 0.175, 1);
+  }
+  .has-water .quiet { transition: opacity 0.25s 0.12s; }
+  :root[data-quiet] .has-water .quiet { transition: opacity 0.8s; }
+  .has-water .only-quiet { position: fixed; top: calc(72px + var(--stage) * 1.31 + var(--lift)); translate: none; }
+  :root[data-quiet] .has-water .only-quiet { transition: opacity 1.2s 1.4s; }
+}
+@media (prefers-reduced-motion: reduce) { .has-water .tn1-discs__top { transition: none !important; } }
+
 /* A phone held sideways: the case stays on the left while the page moves on the right */
 @media (max-height: 480px) and (orientation: landscape) {
   .tn1-discs {
@@ -361,6 +461,11 @@ body:has(header [aria-expanded="true"]) .tn1-light { display: none; }
   }
   .tn1-discs__top { position: sticky; top: 4.5rem; }
   .tn1-stage { height: calc(100dvh - 7rem); margin-inline: 0; }
+  .has-water { --water: 0px; }
+  .has-water .water-line { height: 64px; margin: 0; }
+  .has-water .water-pad { inset: 0; }
+  .has-water .water-line__way { inset: 0; }
+  .has-water .water-line__plain { display: block; }
 }
 /* The foot of every page is one piece of glass: the dock and, while the person is away from the disc that plays, the music on
    top of it (MiniPlayer). The icons stay where they are and the glass opens around them. What stands at the foot of the
@@ -377,7 +482,7 @@ body:has(header [aria-expanded="true"]) .tn1-light { display: none; }
   align-items: center;
   width: 210px;
   transform: translateX(-50%);
-  transition: width 0.32s cubic-bezier(0.23, 1, 0.32, 1);
+  transition: width 0.32s cubic-bezier(0.23, 1, 0.32, 1), opacity 0.2s;
 }
 .foot:has(.mini-player) { width: min(100% - 2rem, 304px); }
 .foot::before {
@@ -417,10 +522,6 @@ body:has(header [aria-expanded="true"]) .tn1-light { display: none; }
   .mini-player { transition-property: opacity; }
   @starting-style { .mini-player { height: 58px; } }
 }
-/* The hidden slider over the song's line (RadioLine) */
-.tn1-line { appearance: none; }
-.tn1-line::-webkit-slider-thumb { appearance: none; width: 14px; height: 44px; }
-.tn1-line::-moz-range-thumb { width: 14px; height: 44px; border: 0; }
 
 /* The logo at the top, softly lit in the blue of the brand. The light has to die out inside the bar (28px around the logo,
    three times the blur): past its edge it is cut in a straight line */

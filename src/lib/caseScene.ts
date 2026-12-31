@@ -7,6 +7,7 @@ import { discPicture } from './discPictures';
 import { createLogoLight } from './logoLight';
 import { markPicture, noMarks } from './markPicture';
 import { cloudAfter, type Wear } from '../utils/caseMarks';
+import { createWater, isRippling, type WaterState } from './water';
 
 /**
  * "Meus discos" in 3D: the person's CDs in their acrylic cases, on black, with one soft light
@@ -28,8 +29,8 @@ export interface CaseSceneOptions {
   intro: boolean;
   /** The discs stand in rows, each in its element, instead of passing by */
   cells?: HTMLElement[];
-  /** How strong the music's lows are now, 0 to 1 */
-  bass: () => number;
+  /** The case in front stands over water that hears the music; without it there is only the black */
+  water?: () => WaterState;
   /** Another disc came to the front */
   onFront: (index: number) => void;
   /** True while the discs are between one and the next */
@@ -66,6 +67,8 @@ const DEPTH = -0.35;
 const AWAY = EYE / (EYE - DEPTH);
 /** How much of the light the paper takes: with all of it, white art burns and its letters are lost */
 const PAPER = 0.45;
+/** The corners a case stands on, a hair under it, so its lower border is mirrored too */
+const FEET = [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([x, z]) => new THREE.Vector3((x * CASE.w) / 2, -CASE.h / 2 - 0.004, z * 0.05));
 /** How the person was holding the phone: the next scene goes on from here */
 let held = { aimX: 0, aimY: 0, tiltX: 0, tiltY: 0, sensor: false, level: null as [x: number, y: number] | null };
 
@@ -140,7 +143,7 @@ export function createCaseScene(stage: HTMLElement, discs: CaseDisc[], options: 
     /** The other side of the cover, for a disc with no back cover */
     blank: new THREE.MeshStandardMaterial({ color: 0x1b1d22, roughness: 0.9 }),
   };
-  const logoLight = createLogoLight(stage, scene, CASE, options.cells !== undefined);
+  const logoLight = createLogoLight(stage, scene, CASE, options.cells !== undefined, () => below);
   const mesh = (g: THREE.BufferGeometry, m: THREE.Material, x = 0, y = 0, z = 0) => {
     const o = new THREE.Mesh(g, m);
     o.position.set(x, y, z);
@@ -219,6 +222,10 @@ export function createCaseScene(stage: HTMLElement, discs: CaseDisc[], options: 
   scene.add(halo);
 
   /* ---- The window ---- */
+  const water = options.water && createWater(renderer, options.water, still);
+  const corner = new THREE.Vector3();
+  /** How far the drawing goes on under the window, for the water */
+  let below = 0;
   const grid = options.cells;
   let width = 1;
   /** Half the window, in the scene's units, and one unit in pixels */
@@ -235,7 +242,8 @@ export function createCaseScene(stage: HTMLElement, discs: CaseDisc[], options: 
   const measure = () => {
     if (!stage.clientWidth || !stage.clientHeight) return;
     width = stage.clientWidth;
-    const height = stage.clientHeight;
+    if (water && alone === null) below = Math.max(0, stage.clientHeight - (stage.parentElement?.clientHeight ?? 0));
+    const height = stage.clientHeight - below;
     // In rows, the eye stands far enough to see the last ones almost from the front
     unit = (grid ? Math.max(width, height) : height) / 2;
     half = width / 2 / unit;
@@ -246,14 +254,17 @@ export function createCaseScene(stage: HTMLElement, discs: CaseDisc[], options: 
       const corner = stage.getBoundingClientRect();
       spots = grid.map((cell) => cellSpot(cell.getBoundingClientRect(), corner));
     }
-    size = inScene((spots[0] ?? stageSpot(width, height)).w) / CASE.w;
+    const { y, w } = spots[0] ?? stageSpot(width, height);
+    size = inScene(w) / CASE.w;
+    const high = (w * CASE.h) / CASE.w;
+    if (below) water?.size(width, below + height, y + high / 2, y + high * 0.3, renderer.getPixelRatio());
   };
-  /** The frame stays glued to the edges while the eye moves: a window, not a picture */
+  /** The frame stays glued to the edges while the eye moves: a window, not a picture. It goes on down to the end of the water, or the light behind the case would be cut there */
   const look = (x: number, y: number) => {
     const near = 0.1;
     const k = near / EYE;
     camera.position.set(x, y, EYE);
-    camera.projectionMatrix.makePerspective((-half - x) * k, (half - x) * k, (tall - y) * k, (-tall - y) * k, near, 40);
+    camera.projectionMatrix.makePerspective((-half - x) * k, (half - x) * k, (tall - y) * k, (-tall - below / unit - y) * k, near, 40);
     camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert();
     camera.updateMatrixWorld();
   };
@@ -401,7 +412,7 @@ export function createCaseScene(stage: HTMLElement, discs: CaseDisc[], options: 
   const settled = before + 2000;
   /** Nothing moves but the slow drift: no hand, no turn, no music, no scrolling */
   const calm = (now: number, scrolled: boolean) =>
-    now > settled && arrived && alone === null && !grab && !scrolled && bass < 0.01 && options.bass() < 0.01 &&
+    now > settled && arrived && alone === null && !grab && !scrolled && bass < 0.01 && !(options.water && isRippling(options.water(), now)) &&
     Math.abs(goal - position) + Math.abs(speed) < 0.002 &&
     Math.abs(turnTo - turn) < 0.002 &&
     Math.abs(aimX - tiltX) + Math.abs(aimY - tiltY) < 0.004;
@@ -482,11 +493,19 @@ export function createCaseScene(stage: HTMLElement, discs: CaseDisc[], options: 
       o.scale.setScalar(size);
     });
     if (lit && arrived) logoLight.update(camera.position.y * 0.55, -camera.position.x * 0.75, grid && alone !== null ? spots[alone] : undefined);
-    bass += (options.bass() - bass) * Math.min(1, dt * 14);
+    bass += ((options.water?.().bass ?? 0) - bass) * Math.min(1, dt * 14);
     haloMaterial.color.lerp(lights[near], still ? 1 : Math.min(1, dt * 5));
     haloMaterial.opacity = 0.1 + bass * bass * 0.5;
     halo.scale.set(size * 2.9, size * 2.7, 1).multiplyScalar(1 + bass * 0.12);
     renderer.render(scene, camera);
+    if (water && below && alone === null) {
+      const feet = cases.flatMap((o) => (o?.visible ? [FEET.flatMap((f) => {
+        const { x, y } = corner.copy(f).applyMatrix4(o.matrixWorld).project(camera);
+        const over = corner.set(f.x, -f.y, f.z).applyMatrix4(o.matrixWorld).project(camera).y;
+        return [((x + 1) / 2) * width, ((1 - y) / 2) * (2 * tall * unit + below), ((1 - over) / 2) * (2 * tall * unit + below)];
+      })] : []));
+      water.draw(now, dt, box, { x: width / 2, w: size * CASE.w * unit * AWAY }, feet);
+    }
   };
   const resize = new ResizeObserver(measure);
   resize.observe(stage);
@@ -500,7 +519,7 @@ export function createCaseScene(stage: HTMLElement, discs: CaseDisc[], options: 
     goTo,
     ready: () => arrived,
     box: () => box,
-    spot: (index) => spots[index] ?? stageSpot(width, stage.clientHeight),
+    spot: (index) => spots[index] ?? stageSpot(width, stage.clientHeight - below),
     leave: (index) => {
       listening.abort();
       grab = null;
@@ -524,6 +543,7 @@ export function createCaseScene(stage: HTMLElement, discs: CaseDisc[], options: 
       feeling.abort();
       if (lit) logoLight.dispose();
       resize.disconnect();
+      water?.dispose();
       view.disconnect();
       Object.values(geometry).forEach((g) => g.dispose());
       room.traverse((o) => {

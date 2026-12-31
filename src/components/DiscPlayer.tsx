@@ -1,20 +1,25 @@
 import React, { useLayoutEffect } from 'react';
 import { Pause, Play } from 'lucide-react';
+import { shownName } from '../data/artists';
 import type { MusicProject, Track } from '../types/music';
-import { playDisc, playTrack, seekSong, showDisc, songClock, togglePlayer, usePlayer, useSongTime } from '../lib/player';
+import { playDisc, playTrack, seekSong, showDisc, skipSong, songClock, togglePlayer, usePlayer, useSongTime } from '../lib/player';
 import { formatDuration } from '../utils/duration';
+import { useQuiet } from '../lib/useQuiet';
+import type { WaterState } from '../lib/water';
 import { GlassGroup } from './GlassGroup';
-import { RadioLine } from './RadioLine';
+import { WaterLine } from './WaterLine';
 
 interface DiscPlayerProps {
   project: MusicProject;
   /** Songs with a file, in the artist's order */
   tracks: Track[];
-  pulse: React.RefObject<number>;
+  water: React.RefObject<WaterState>;
+  /** Where the water is on the page */
+  shore: HTMLElement | null;
   /** The disc's name */
   children: React.ReactNode;
-  /** The rest of the page, around the list of songs: the stage stands on the bar over them, and the play button is in the middle of it */
-  frame: (songs: React.ReactNode, stage?: React.ReactNode, play?: React.ReactNode) => React.ReactNode;
+  /** The rest of the page, around the list of songs; the play button is in the middle of the bar over them */
+  frame: (songs: React.ReactNode, play?: React.ReactNode) => React.ReactNode;
 }
 
 const silent = () => 0;
@@ -23,7 +28,7 @@ const silent = () => 0;
  * The player of the disc in front (the sound itself is in src/lib/player.ts). When another disc is playing this one
  * stays off, and the music goes on until the person plays something here.
  */
-export const DiscPlayer: React.FC<DiscPlayerProps> = ({ project, tracks, pulse, children, frame }) => {
+export const DiscPlayer: React.FC<DiscPlayerProps> = ({ project, tracks, water, shore, children, frame }) => {
   const now = usePlayer();
   const mine = now?.disc.id === project.id ? now : null;
   const time = useSongTime(mine !== null);
@@ -31,19 +36,24 @@ export const DiscPlayer: React.FC<DiscPlayerProps> = ({ project, tracks, pulse, 
   const playing = mine?.playing ?? false;
   const loading = mine?.loading ?? false;
   useLayoutEffect(() => showDisc(project.id), [project.id]);
+  useQuiet(playing);
   const toggle = () => (mine ? togglePlayer() : playDisc(project, tracks));
   const pick = (index: number) => (mine ? playTrack(index) : playDisc(project, tracks, index));
 
   const line = (
-    <RadioLine
+    <WaterLine
       clock={mine ? songClock : silent}
       src={current.bars}
+      cover={project.coverArt}
       playing={playing}
       on={mine !== null}
       time={time}
       length={mine?.length ?? current.durationSec}
       onSeek={seekSong}
-      pulse={pulse}
+      onToggle={togglePlayer}
+      onNext={skipSong}
+      water={water}
+      shore={shore}
     />
   );
   const play = (
@@ -59,9 +69,19 @@ export const DiscPlayer: React.FC<DiscPlayerProps> = ({ project, tracks, pulse, 
 
   return (
     <section aria-label="Player">
-      {children}
+      {line}
+      <div className="relative">
+        <div className="quiet">{children}</div>
+        {/* Only listening, the name is the song's */}
+        <p aria-hidden className="only-quiet absolute inset-x-0 top-0 text-center text-[22px] md:text-2xl leading-tight font-bold text-ink">
+          {current.title}
+          <span className="block mt-1.5 text-[15px] font-normal text-muted">
+            {project.title} · {shownName(project.artistName)}
+          </span>
+        </p>
+      </div>
       {mine?.failed && (
-        <p role="alert" className="mt-2 text-amber-300">
+        <p role="alert" className="quiet mt-2 text-amber-300">
           Não deu para tocar esta música. Veja a internet e tente de novo.
         </p>
       )}
@@ -85,7 +105,7 @@ export const DiscPlayer: React.FC<DiscPlayerProps> = ({ project, tracks, pulse, 
             );
           })}
         </ol>
-      </GlassGroup>, line, play)}
+      </GlassGroup>, play)}
     </section>
   );
 };
