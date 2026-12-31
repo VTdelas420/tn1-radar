@@ -46,9 +46,9 @@ export const ArtistCopies: React.FC<{ copies: CdCopyCode[]; onChanged: () => Pro
       <FieldGroup>
         <div role="group" aria-label="Cópias para o artista" className="min-h-[52px] pl-5 pr-3 flex items-center gap-1 text-[15px] text-muted">
           <span className="flex-1">Ao artista, cópias</span>
-          <input type="number" min={1} value={from} onChange={(e) => setFrom(e.target.value)} aria-label="Da cópia" className="count w-12! px-0! text-center! font-bold tabular-nums" />
+          <input type="number" min={1} value={from} onChange={(e) => setFrom(e.target.value)} aria-label="Da cópia" className="count text-base w-12! px-0! text-center! font-bold tabular-nums" />
           <span>a</span>
-          <input type="number" min={1} value={to} onChange={(e) => setTo(e.target.value)} aria-label="Até a cópia" className="count w-12! px-0! text-center! font-bold tabular-nums" />
+          <input type="number" min={1} value={to} onChange={(e) => setTo(e.target.value)} aria-label="Até a cópia" className="count text-base w-12! px-0! text-center! font-bold tabular-nums" />
         </div>
       </FieldGroup>
       <div className="grid grid-cols-2 gap-2">

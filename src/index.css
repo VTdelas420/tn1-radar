@@ -335,6 +335,8 @@ body:has(header [aria-expanded="true"]) .tn1-light { display: none; }
   transform: translateX(-50%);
   transition: width 0.32s cubic-bezier(0.23, 1, 0.32, 1), opacity 0.2s;
 }
+/* The team's dock has a fourth area */
+.foot:has([data-area='account']) { width: 274px; }
 .foot:has(.mini-player) { width: min(100% - 2rem, 304px); }
 .foot::before {
   content: '';
@@ -610,10 +612,12 @@ body:has(header [aria-expanded="true"]) .tn1-light { display: none; }
 /* Fields together in one panel (BoxParts), the day and the hours of an event among them */
 .tile-inside .field-group, .glass-sheet .field-group { border-radius: 26px; }
 .tile-inside .field-group :is(input:where(:not(.switch)), select):not([multiple]), .glass-sheet .field-group :is(input:where(:not(.switch)), select):not([multiple]) { width: 100%; min-width: 0; min-height: 52px; border-radius: 0; background: transparent; color: var(--color-ink); padding-inline: 20px 12px; }
-.tile-inside .field-group select:not([multiple]), .glass-sheet .field-group select:not([multiple]) { padding-inline: 10px 0; border-right: 8px solid transparent; font-size: 15px; }
+.tile-inside .field-group select:not([multiple]), .glass-sheet .field-group select:not([multiple]) { padding-inline: 10px 0; border-right: 8px solid transparent; }
 .field-group label { display: flex; align-items: center; padding-left: 20px; color: var(--color-muted); white-space: nowrap; }
 .tile-inside .field-group label input:not([multiple]), .glass-sheet .field-group label input:not([multiple]) { padding-left: 10px; }
-.tile-inside .field-group label select:not([multiple]), .glass-sheet .field-group label select:not([multiple]) { padding-left: 6px; font-size: 16px; }
+.tile-inside .field-group label select:not([multiple]), .glass-sheet .field-group label select:not([multiple]) { padding-left: 6px; }
+/* The hour whole, on the narrowest phone too */
+.field-group input[type='time']::-webkit-calendar-picker-indicator { margin-left: 0; }
 .field-group .field-key { flex: 0 0 auto; min-width: 4.75rem; }
 /* On a panel that is as light as it */
 .tile-inside .disc-codes .field-group { background: rgb(8 12 30 / 0.45); }

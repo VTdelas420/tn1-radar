@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { CalendarPlus, Disc3, Package, QrCode, ReceiptText, UserPlus } from 'lucide-react';
 import { moveIcon } from '../utils/moveIcon';
+import { InPlace } from './BoxParts';
 import { GlassBar, type GlassItem } from './GlassBar';
 
 export interface Topic<K extends string> {
@@ -73,7 +74,7 @@ export function TopicBox<K extends string>({ topics, current: kind, onPick, insi
       </div>}
       {seen.map((id) => (
         <div key={id} hidden={id !== kind}>
-          {inside[id]}
+          <InPlace>{inside[id]}</InPlace>
         </div>
       ))}
     </>

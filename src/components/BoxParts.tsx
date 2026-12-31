@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { Suspense } from 'react';
 
 /** What every box of the team screen is made of (TeamTools): fields together in one panel, each with its name at the left, and switches. */
 export const FieldGroup: React.FC<{ className?: string; children: React.ReactNode }> = ({ className = '', children }) => (
@@ -11,6 +11,11 @@ export const FieldRow: React.FC<{ name: string; children: React.ReactNode }> = (
     <span className="field-key">{name}</span>
     {children}
   </label>
+);
+
+/** What opens in the page and may still be on its way: it waits in its own place, already tall, instead of blanking the whole screen and losing where the person was. */
+export const InPlace: React.FC<{ children: React.ReactNode }> = ({ children }) => (
+  <Suspense fallback={<p className="min-h-[60dvh] text-muted">Carregando…</p>}>{children}</Suspense>
 );
 
 /** On or off, right away. */

@@ -6,6 +6,7 @@ import { isFirebaseEnabled } from '../lib/firebase';
 import { moveIcon } from '../utils/moveIcon';
 import type { MusicProject } from '../types/music';
 import { routePath, type AppTab } from '../utils/routes';
+import { InPlace } from './BoxParts';
 import { CdCodes } from './CdCodes';
 import { GlassGroup } from './GlassGroup';
 import { SellersSection } from './SellersSection';
@@ -242,7 +243,7 @@ export const TeamTools: React.FC<TeamToolsProps & { account: React.ReactNode }> 
         </li>
         {isOpen && (
           <li ref={beside ? touched : undefined} className="tile-inside col-span-full min-w-0 p-4 sm:p-5 scroll-mt-[84px]" aria-label={label}>
-            {inside}
+            <InPlace>{inside}</InPlace>
           </li>
         )}
       </React.Fragment>

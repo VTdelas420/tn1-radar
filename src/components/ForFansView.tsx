@@ -189,7 +189,7 @@ export const ForFansView: React.FC<ForFansViewProps> = ({ artists, editing, onOp
         ))}
         {onSellInPerson && (
           <button data-glass onClick={onSellInPerson} className={choice}>
-            <Choice Icon={HandCoins} title="Vender em mãos" about="Escaneie, mostre o Pix e entregue" />
+            <Choice Icon={HandCoins} title="Vender em mãos" about="O código, o Pix e a entrega" />
           </button>
         )}
         <button data-glass onClick={() => onOpenPage(name)} className={choice}>
