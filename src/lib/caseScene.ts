@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { drawingPace } from '../utils/drawingPace';
 import { CASE, cellSpot, stageSpot, type Spot } from '../utils/caseSpots';
+import { caseGeometry, clearPlastic } from './clearCase';
 import { createLogoLight } from './logoLight';
 
 /**
@@ -57,6 +58,8 @@ const EYE = 2.5;
 const DEPTH = -0.35;
 /** How much smaller things look that far behind the window */
 const AWAY = EYE / (EYE - DEPTH);
+/** How much of the light the paper takes: with all of it, white art burns and its letters are lost */
+const PAPER = 0.45;
 /** How the person was holding the phone: the next scene goes on from here */
 let held = { aimX: 0, aimY: 0, tiltX: 0, tiltY: 0, sensor: false, level: null as [x: number, y: number] | null };
 
@@ -65,30 +68,6 @@ const smooth = (v: number) => {
   const t = clamp(v, 0, 1);
   return t * t * (3 - 2 * t);
 };
-
-/** A flat box with round corners and a bevelled edge, centred on its thickness */
-function plate(w: number, h: number, depth: number, radius: number, bevel: number) {
-  const x = w / 2 - bevel;
-  const y = h / 2 - bevel;
-  const r = Math.max(0.001, radius - bevel);
-  const shape = new THREE.Shape()
-    .moveTo(-x + r, -y)
-    .lineTo(x - r, -y)
-    .quadraticCurveTo(x, -y, x, -y + r)
-    .lineTo(x, y - r)
-    .quadraticCurveTo(x, y, x - r, y)
-    .lineTo(-x + r, y)
-    .quadraticCurveTo(-x, y, -x, y - r)
-    .lineTo(-x, -y + r)
-    .quadraticCurveTo(-x, -y, -x + r, -y);
-  return new THREE.ExtrudeGeometry(shape, {
-    depth: depth - 2 * bevel,
-    bevelSize: bevel,
-    bevelThickness: bevel,
-    bevelSegments: 3,
-    curveSegments: 6,
-  }).translate(0, 0, bevel - depth / 2);
-}
 
 /** The lamps the plastic reflects; never seen directly */
 function lamps() {
@@ -150,30 +129,11 @@ export function createCaseScene(stage: HTMLElement, discs: CaseDisc[], options: 
   scene.add(sun);
 
   /* ---- The cases ---- */
-  const geometry = {
-    tray: plate(1.41, 1.24, 0.05, 0.02, 0.006),
-    glass: plate(CASE.w, CASE.h, 0.032, 0.02, 0.009),
-    // The lid reaches the tray: with a gap between them its edge would float on the black
-    lid: plate(CASE.w, CASE.h, 0.054, 0.02, 0.009),
-    cover: new THREE.PlaneGeometry(1.205, 1.205),
-    back: new THREE.PlaneGeometry(1.37, 1.19),
-    well: new THREE.CircleGeometry(0.61, 64),
-    hub: new THREE.CylinderGeometry(0.07, 0.075, 0.012, 32).rotateX(Math.PI / 2),
-    rib: new THREE.BoxGeometry(0.011, 1.2, 0.012),
-    halo: new THREE.PlaneGeometry(1, 1),
-  };
+  const geometry = { ...caseGeometry(), halo: new THREE.PlaneGeometry(1, 1) };
   const material = {
-    tray: new THREE.MeshStandardMaterial({ color: 0x1b1d22, roughness: 0.75 }),
-    well: new THREE.MeshStandardMaterial({ color: 0x0d0e10, roughness: 0.3 }),
-    // Clear plastic: a black surface added over the picture leaves only its reflections
-    glass: new THREE.MeshStandardMaterial({
-      color: 0,
-      roughness: 0.06,
-      envMapIntensity: 0.55,
-      transparent: true,
-      blending: THREE.AdditiveBlending,
-      depthWrite: false,
-    }),
+    glass: clearPlastic(),
+    /** The other side of the cover, for a disc with no back cover */
+    blank: new THREE.MeshStandardMaterial({ color: 0x1b1d22, roughness: 0.9 }),
   };
   const logoLight = createLogoLight(stage, scene, material.glass, CASE, options.cells !== undefined);
   const mesh = (g: THREE.BufferGeometry, m: THREE.Material, x = 0, y = 0, z = 0) => {
@@ -198,7 +158,7 @@ export function createCaseScene(stage: HTMLElement, discs: CaseDisc[], options: 
         picture.colorSpace = THREE.SRGBColorSpace;
         picture.anisotropy = 8;
         made.map = picture;
-        made.color.set(0xffffff);
+        made.color.setScalar(PAPER);
         made.needsUpdate = true;
         const light = lightOf(picture.image);
         if (light) discs.forEach((d, i) => d.cover === url && lights[i].copy(light));
@@ -216,17 +176,10 @@ export function createCaseScene(stage: HTMLElement, discs: CaseDisc[], options: 
     const { cover, back, tint } = discs[i];
     const o = new THREE.Group();
     o.add(
-      mesh(geometry.tray, material.tray, 0, 0, -0.022),
-      mesh(geometry.well, material.well, 0.07, 0, 0.0035),
-      mesh(geometry.hub, material.tray, 0.07, 0, 0.009),
-      ...Array.from({ length: 5 }, (_, n) => mesh(geometry.rib, material.tray, -0.675 + n * 0.022, 0, 0.004)),
-      mesh(geometry.cover, printed(cover, tint), 0.09, 0, 0.024),
-      mesh(geometry.lid, material.glass, 0, 0, 0.027),
-      mesh(geometry.glass, material.glass, 0, 0, -0.052)
+      mesh(geometry.cover, printed(cover, tint)),
+      back ? mesh(geometry.back, printed(back, tint)) : mesh(geometry.blank, material.blank),
+      mesh(geometry.plastic, material.glass)
     );
-    const behind = mesh(geometry.back, back ? printed(back, tint) : material.tray, 0.01, 0, -0.049);
-    behind.rotation.y = Math.PI;
-    o.add(behind);
     scene.add(o);
     return (cases[i] = o);
   };

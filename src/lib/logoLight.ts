@@ -18,7 +18,8 @@ const HAZE = [
 const HAZE_LIGHT = 0.14;
 /** The lamp's strength at the case, and how far in front of the screen it stands */
 const LAMP = { light: 2.9, front: 1.35 };
-const SHEEN = 0.17;
+/** Soft: a stronger band of light washes the letters away */
+const SHEEN = 0.03;
 const RIM = 0.085;
 /** How far the case's turn slides the sheen, sideways and up or down */
 const SLIDE = [2.4, -1.7] as const;
@@ -55,7 +56,9 @@ export function createLogoLight(
     /** Half the angle the front case fills, seen from there */
     lightSpread: { value: 0.5 },
   };
-  plastic.onBeforeCompile = (shader) => {
+  const clear = plastic.onBeforeCompile;
+  plastic.onBeforeCompile = (shader, renderer) => {
+    clear.call(plastic, shader, renderer);
     Object.assign(shader.uniforms, uniforms);
     shader.vertexShader = shader.vertexShader
       .replace('#include <common>', '#include <common>\nvarying float vFace;\nvarying vec2 vAt;')

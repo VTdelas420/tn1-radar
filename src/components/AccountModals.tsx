@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { useEscape } from '../lib/useEscape';
+import { useDialog } from '../lib/useDialog';
 import { X, Mail } from 'lucide-react';
 import { isUsingEmulators } from '../lib/firebase';
 import { authErrorMessage, useAuth, type AuthReason } from '../lib/auth';
@@ -19,7 +19,7 @@ const REASON_TEXT: Record<AuthReason, string> = {
 const EMAIL_LOGIN = isUsingEmulators;
 
 const inputClass =
-  'w-full min-h-[44px] px-3.5 py-2 bg-control border border-line rounded-2xl text-ink text-sm placeholder-muted focus:outline-none focus:border-athos-400';
+  'w-full min-h-[44px] px-3.5 py-2 bg-control border border-line rounded-2xl text-ink placeholder-muted focus:outline-none focus:border-athos-400';
 
 const Shell: React.FC<{ title: string; subtitle?: string; onClose: () => void; children: React.ReactNode }> = ({
   title,
@@ -27,10 +27,12 @@ const Shell: React.FC<{ title: string; subtitle?: string; onClose: () => void; c
   onClose,
   children,
 }) => {
-  useEscape(true, onClose);
+  const box = useDialog(onClose);
   return (
-  <div className="fixed inset-0 z-[70] flex items-start justify-center p-3 sm:p-4 overflow-y-auto bg-black/70 ">
+  <div className="fixed inset-0 z-[70] flex items-start justify-center p-3 sm:p-4 overflow-y-auto overscroll-contain bg-black/70">
     <div
+      ref={box}
+      tabIndex={-1}
       role="dialog"
       aria-modal="true"
       aria-label={title}
@@ -128,8 +130,8 @@ const LoginModal: React.FC<{ reason: AuthReason }> = ({ reason }) => {
           aria-label="Senha"
           className={inputClass}
         />
-        {error && <p className="text-xs text-red-400">{error}</p>}
-        {info && <p className="text-xs text-emerald-400">{info}</p>}
+        {error && <p role="alert" className="text-sm text-red-400">{error}</p>}
+        {info && <p role="status" className="text-sm text-emerald-400">{info}</p>}
         <button
           type="submit"
           disabled={busy}

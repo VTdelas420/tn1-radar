@@ -1,6 +1,7 @@
-import React, { useEffect, useState } from 'react';
+import React, { useState } from 'react';
 import { X, CalendarDays, MapPin, Flag, ExternalLink } from 'lucide-react';
 import { useAuth } from '../lib/auth';
+import { useDialog } from '../lib/useDialog';
 import { reportContent } from '../lib/persistence';
 import { pinMarkup } from '../utils/pin';
 import { directionsUrl, eventWhen, isEventHappening, type CityEvent } from '../types/events';
@@ -24,11 +25,7 @@ export const EventDetailModal: React.FC<EventDetailModalProps> = ({ event, onClo
   const [reportState, setReportState] = useState<'idle' | 'sending' | 'sent' | 'error'>('idle');
   const happening = isEventHappening(event);
 
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [onClose]);
+  const box = useDialog(onClose);
 
   const sendReport = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -43,8 +40,10 @@ export const EventDetailModal: React.FC<EventDetailModalProps> = ({ event, onClo
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-start justify-center p-3 sm:p-4 overflow-y-auto bg-black/70 animate-in fade-in duration-200">
+    <div className="fixed inset-0 z-50 flex items-start justify-center p-3 sm:p-4 overflow-y-auto overscroll-contain bg-black/70">
       <div
+        ref={box}
+        tabIndex={-1}
         role="dialog"
         aria-modal="true"
         aria-label={event.title}
@@ -137,7 +136,7 @@ export const EventDetailModal: React.FC<EventDetailModalProps> = ({ event, onClo
                 <Flag className="w-4 h-4" /> Denunciar este evento
               </button>
             ) : reportState === 'sent' ? (
-              <p role="status" className="text-sm text-ink">Denúncia enviada. A moderação vai olhar.</p>
+              <p role="status" className="text-sm text-ink">Denúncia enviada. A equipe vai olhar.</p>
             ) : (
               <form onSubmit={sendReport} className="space-y-2">
                 <label htmlFor="ev-report" className="block text-xs font-semibold text-ink">
@@ -149,9 +148,9 @@ export const EventDetailModal: React.FC<EventDetailModalProps> = ({ event, onClo
                   value={reason}
                   onChange={(e) => setReason(e.target.value)}
                   maxLength={1000}
-                  className="w-full px-3.5 py-2 bg-control border border-line rounded-2xl text-ink text-sm focus:outline-none focus:border-athos-400"
+                  className="w-full px-3.5 py-2 bg-control border border-line rounded-2xl text-ink focus:outline-none focus:border-athos-400"
                 />
-                {reportState === 'error' && <p className="text-xs text-red-400">Não deu para enviar. Tente de novo.</p>}
+                {reportState === 'error' && <p role="alert" className="text-sm text-red-400">Não deu para enviar. Tente de novo.</p>}
                 <div className="flex justify-end gap-2">
                   <button type="button" onClick={() => setReportOpen(false)} className="min-h-[44px] px-3 text-xs text-muted hover:text-ink">
                     Cancelar

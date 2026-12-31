@@ -7,7 +7,7 @@ import { isFirebaseEnabled } from '../lib/firebase';
 import { formatCode, isLocked, redeemLink } from '../utils/cdCodes';
 import { ArtistCopies } from './ArtistCopies';
 import { DiscSongs } from './DiscSongs';
-import { useEscape } from '../lib/useEscape';
+import { useDialog } from '../lib/useDialog';
 import type { MusicProject } from '../types/music';
 
 /** Address printed in the QR codes. Set VITE_PUBLIC_URL to the real one before sending codes to print. */
@@ -41,7 +41,7 @@ interface CdCodesModalProps {
 
 /** The CD codes of a release: one per copy, to print in the booklet or on a card inside the CD. */
 export const CdCodesModal: React.FC<CdCodesModalProps> = ({ project, onClose, onTestRedeem, onChanged }) => {
-  useEscape(true, onClose);
+  const box = useDialog(onClose);
   const [codes, setCodes] = useState<CdCopyCode[] | null>(null);
   const [count, setCount] = useState(String(project.cd ? project.cd.copies || '' : 100));
   const [busy, setBusy] = useState(false);
@@ -73,9 +73,16 @@ export const CdCodesModal: React.FC<CdCodesModalProps> = ({ project, onClose, on
     document.body.classList.add('tn1-printing');
     const after = () => setPrintBatch(null);
     window.addEventListener('afterprint', after, { once: true });
-    const t = setTimeout(() => window.print(), 800);
+    // Each QR code is drawn on its own: printing before the last one would leave blank cards
+    const t = setInterval(() => {
+      const cards = document.querySelectorAll('.tn1-print-sheet [data-card]');
+      const drawn = document.querySelectorAll<HTMLImageElement>('.tn1-print-sheet img');
+      if (cards.length === 0 || drawn.length < cards.length || [...drawn].some((img) => !img.complete)) return;
+      clearInterval(t);
+      window.print();
+    }, 200);
     return () => {
-      clearTimeout(t);
+      clearInterval(t);
       window.removeEventListener('afterprint', after);
       document.body.classList.remove('tn1-printing');
     };
@@ -84,15 +91,14 @@ export const CdCodesModal: React.FC<CdCodesModalProps> = ({ project, onClose, on
   const n = Math.floor(Number(count));
   const validCount = Number.isFinite(n) && n >= 1 && n <= 5000;
 
-  const generate = async () => {
-    if (!validCount) return;
+  const change = async (step: () => Promise<unknown>) => {
     setBusy(true);
     setFailed(false);
     try {
-      await createPressing(project, n);
+      await step();
       await reload();
     } catch (err) {
-      console.error('Falha ao gerar os códigos:', err);
+      console.error('Falha ao mudar os códigos:', err);
       setFailed(true);
     } finally {
       setBusy(false);
@@ -116,13 +122,13 @@ export const CdCodesModal: React.FC<CdCodesModalProps> = ({ project, onClose, on
       : 'Imprima os códigos e coloque um em cada CD, num adesivo ou num cartão dentro da caixa.';
 
   return (
-    <div className="fixed inset-0 z-50 flex items-start justify-center p-3 sm:p-4 overflow-y-auto bg-black/70 " role="dialog" aria-modal="true" aria-label="Códigos do CD">
+    <div className="fixed inset-0 z-50 flex items-start justify-center p-3 sm:p-4 overflow-y-auto overscroll-contain bg-black/70" ref={box} tabIndex={-1} role="dialog" aria-modal="true" aria-label="Códigos do CD">
       <div className="relative w-full max-w-2xl bg-panel border border-line rounded-3xl shadow-xl my-auto">
         <div className="p-4 sm:p-5 border-b border-line flex items-center gap-4">
           <img src={project.coverArt} alt="" className="w-14 h-14 rounded-2xl object-cover border border-line shrink-0" />
           <div className="min-w-0 flex-1">
             <p className="text-xs font-semibold text-athos-300 flex items-center gap-1.5">
-              <Disc3 className="w-3.5 h-3.5" /> CÓDIGOS DO CD
+              <Disc3 className="w-3.5 h-3.5" /> Códigos do CD
             </p>
             <h3 className="text-base font-bold text-ink truncate">{project.title}</h3>
             <p className="text-xs text-muted truncate">
@@ -162,11 +168,11 @@ export const CdCodesModal: React.FC<CdCodesModalProps> = ({ project, onClose, on
                   max={5000}
                   value={count}
                   onChange={(e) => setCount(e.target.value)}
-                  className="w-full min-h-[44px] px-3 bg-panel border border-line rounded-2xl text-ink text-sm focus:outline-none focus:border-athos-400"
+                  className="w-full min-h-[44px] px-3 bg-panel border border-line rounded-2xl text-ink focus:outline-none focus:border-athos-400"
                 />
               </div>
               <button
-                onClick={generate}
+                onClick={() => validCount && change(() => createPressing(project, n))}
                 disabled={busy || !validCount}
                 className="min-h-[44px] px-5 rounded-2xl bg-action hover:bg-action-hover disabled:opacity-50 text-white font-bold text-sm"
               >
@@ -219,8 +225,7 @@ export const CdCodesModal: React.FC<CdCodesModalProps> = ({ project, onClose, on
                       <button
                         onClick={async () => {
                           if (!confirm(`Apagar a ${batch}ª tiragem e os ${list.length} códigos?`)) return;
-                          await deletePressing(project.id, batch);
-                          reload();
+                          await change(() => deletePressing(project.id, batch));
                         }}
                         className="min-h-[44px] px-3 rounded-2xl border border-red-900 text-red-400 hover:bg-red-950 text-xs font-semibold flex items-center gap-1.5"
                       >
@@ -259,10 +264,9 @@ export const CdCodesModal: React.FC<CdCodesModalProps> = ({ project, onClose, on
                           <td className="px-3 py-2 text-right whitespace-nowrap">
                             {c.redeemedAt ? (
                               <button
-                                className="inline-flex items-center gap-1 text-xs text-muted hover:text-ink"
+                                className="min-h-[44px] inline-flex items-center gap-1 text-xs text-muted hover:text-ink"
                                 onClick={async () => {
-                                  await undoRedeem(c.code);
-                                  await reload();
+                                  await change(() => undoRedeem(c.code));
                                   onChanged?.();
                                 }}
                                 title="Só para testes: libera o código de novo e tira o disco de quem usou"
@@ -270,7 +274,7 @@ export const CdCodesModal: React.FC<CdCodesModalProps> = ({ project, onClose, on
                                 <RotateCcw className="w-3.5 h-3.5" /> Liberar de novo
                               </button>
                             ) : (
-                              <button onClick={() => onTestRedeem(c.code)} className="text-xs text-athos-300 hover:underline">
+                              <button onClick={() => onTestRedeem(c.code)} className="min-h-[44px] text-xs text-athos-300 hover:underline">
                                 Testar resgate
                               </button>
                             )}
@@ -292,7 +296,7 @@ export const CdCodesModal: React.FC<CdCodesModalProps> = ({ project, onClose, on
           <div className="tn1-print-sheet print-sheet">
             <div className="grid grid-cols-3 gap-3">
               {printing.map((c) => (
-                <div key={c.code} className="break-inside-avoid border border-black/30 rounded p-3 text-center text-black">
+                <div key={c.code} data-card className="break-inside-avoid border border-black/30 rounded p-3 text-center text-black">
                   <QrImage text={redeemLink(c.code, base)} className="mx-auto w-28 h-28" />
                   <p className="mt-2 font-mono text-sm font-bold tracking-wider">{formatCode(c.code)}</p>
                   <p className="text-[10px] leading-tight mt-1">

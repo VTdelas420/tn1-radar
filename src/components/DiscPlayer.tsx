@@ -49,6 +49,8 @@ export const DiscPlayer: React.FC<DiscPlayerProps> = ({ project, tracks, held, p
       if (failed) setAttempt((n) => n + 1);
       return;
     }
+    // After a failure the same file has to be asked for again
+    if (audioRef.current?.error) audioRef.current.load();
     audioRef.current?.play().catch((err: DOMException) => {
       // AbortError: another track was chosen before this one loaded.
       // NotAllowedError: the song took long to arrive and the phone wants another tap
@@ -141,7 +143,8 @@ export const DiscPlayer: React.FC<DiscPlayerProps> = ({ project, tracks, held, p
         onTimeUpdate={(e) => setTime(e.currentTarget.currentTime)}
         onLoadedMetadata={(e) => Number.isFinite(e.currentTarget.duration) && setLength(e.currentTarget.duration)}
         onEnded={ended}
-        onError={() => setFailed(true)}
+        // Before the person taps play there is nothing to complain about: playing tries again
+        onError={() => begun && setFailed(true)}
       />
       <div className="flex items-center gap-5">
         <div className="flex-1 min-w-0">{children}</div>

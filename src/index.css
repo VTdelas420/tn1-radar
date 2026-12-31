@@ -70,6 +70,9 @@
   }
 }
 
+/* A dialog takes the focus when it opens, but it is not something to press */
+[role='dialog']:focus { outline: none; }
+
 /* Map */
 .leaflet-container {
   background-color: #000000 !important;

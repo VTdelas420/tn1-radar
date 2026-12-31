@@ -1,5 +1,6 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import { X, MapPin } from 'lucide-react';
+import { useDialog } from '../lib/useDialog';
 import { PinDropMiniMap } from './PinDropMiniMap';
 import { REGION_LOCATIONS, REGION_NAME, findRegionLocation, isInRegion } from '../config/region';
 import { isEventVisible, recurrenceText, type CityEvent, type EventRecurrence } from '../types/events';
@@ -14,7 +15,7 @@ interface NewEventModalProps {
 const HOUR = 3_600_000;
 
 const inputClass =
-  'w-full min-h-[44px] px-3.5 py-2 bg-control border border-line rounded-2xl text-ink text-sm placeholder-muted focus:outline-none focus:border-athos-400';
+  'w-full min-h-[44px] px-3.5 py-2 bg-control border border-line rounded-2xl text-ink placeholder-muted focus:outline-none focus:border-athos-400';
 const labelClass = 'block text-xs font-semibold text-ink mb-1.5';
 
 function todayIso() {
@@ -63,11 +64,7 @@ export const NewEventModal: React.FC<NewEventModalProps> = ({ onClose, onSaveEve
 
   const [placeName, placeUf] = placeKey.split('|');
 
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [onClose]);
+  const box = useDialog(onClose);
 
   const choosePlace = (key: string) => {
     setPlaceKey(key);
@@ -127,8 +124,10 @@ export const NewEventModal: React.FC<NewEventModalProps> = ({ onClose, onSaveEve
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-start justify-center p-3 sm:p-4 overflow-y-auto bg-black/70 animate-in fade-in duration-200">
+    <div className="fixed inset-0 z-50 flex items-start justify-center p-3 sm:p-4 overflow-y-auto bg-black/70">
       <div
+        ref={box}
+        tabIndex={-1}
         role="dialog"
         aria-modal="true"
         aria-label={initial ? 'Editar evento' : 'Novo evento'}

@@ -1,11 +1,10 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { Suspense, lazy, useEffect, useState } from 'react';
 import { isFirebaseEnabled, isUsingEmulators } from './lib/firebase';
 import { deleteEvent, loadEvents, saveEvent } from './lib/persistence';
 import { ArtistPageView } from './components/ArtistPageView';
 import { bringToFront } from './components/CaseStage';
 import { useAuth } from './lib/auth';
 import { AccountModals } from './components/AccountModals';
-import { ModerationPanel } from './components/ModerationPanel';
 import type { MusicProject } from './types/music';
 import { LIBRARY_SAMPLE_IDS, TN1_DISCS } from './data/tn1Discs';
 import { artistKey, resolveActiveReleases } from './utils/activeReleases';
@@ -15,24 +14,15 @@ import { AreaDock } from './components/AreaDock';
 import { LibraryView } from './components/LibraryView';
 import { TopNav } from './components/TopNav';
 import { ProjectDetailView } from './components/ProjectDetailView';
-import { RegionalMapSearch, type MapSection } from './components/RegionalMapSearch';
+import type { MapSection } from './components/RegionalMapSearch';
 import { ShopView } from './components/ShopView';
 import { UserProfileView } from './components/UserProfileView';
 import { CheckoutView } from './components/CheckoutView';
 import { DropSheet } from './components/DropSheet';
-import { ForFansView } from './components/ForFansView';
-import { OrderView } from './components/OrderView';
-import { HandSaleView } from './components/HandSaleView';
-import { SalesView } from './components/SalesView';
-import { PrivacyView } from './components/PrivacyView';
-import { TermsView } from './components/TermsView';
-import { NewEventModal } from './components/NewEventModal';
 import { EventDetailModal } from './components/EventDetailModal';
 import { isPlaceMusic, unseenDrops, type PlaceMusic } from './types/artistDrops';
 import type { CityEvent } from './types/events';
 import { useIsTeam } from './lib/team';
-import { CdScanView } from './components/CdScanView';
-import { CdCodesModal } from './components/CdCodesModal';
 import { listOwned, type OwnedCd } from './lib/cdStore';
 import { listStock } from './lib/ordersStore';
 import { salesReady } from './lib/sales';
@@ -40,6 +30,21 @@ import { loadArtistProfiles, useArtistProfiles } from './lib/artistProfiles';
 import { NO_DROPS, loadDrops, placeDiscId, redeemMusic, type DropsView } from './lib/dropsStore';
 import { keepSeen, readSeen } from './lib/seenDrops';
 import type { Stock } from './utils/orders';
+
+// What not everyone opens comes only when it is opened: the shop starts sooner
+const loadMap = () => import('./components/RegionalMapSearch');
+const loadScanner = () => import('./components/CdScanView');
+const RegionalMapSearch = lazy(() => loadMap().then((m) => ({ default: m.RegionalMapSearch })));
+const CdScanView = lazy(() => loadScanner().then((m) => ({ default: m.CdScanView })));
+const ForFansView = lazy(() => import('./components/ForFansView').then((m) => ({ default: m.ForFansView })));
+const OrderView = lazy(() => import('./components/OrderView').then((m) => ({ default: m.OrderView })));
+const HandSaleView = lazy(() => import('./components/HandSaleView').then((m) => ({ default: m.HandSaleView })));
+const SalesView = lazy(() => import('./components/SalesView').then((m) => ({ default: m.SalesView })));
+const PrivacyView = lazy(() => import('./components/PrivacyView').then((m) => ({ default: m.PrivacyView })));
+const TermsView = lazy(() => import('./components/TermsView').then((m) => ({ default: m.TermsView })));
+const NewEventModal = lazy(() => import('./components/NewEventModal').then((m) => ({ default: m.NewEventModal })));
+const CdCodesModal = lazy(() => import('./components/CdCodesModal').then((m) => ({ default: m.CdCodesModal })));
+const ModerationPanel = lazy(() => import('./components/ModerationPanel').then((m) => ({ default: m.ModerationPanel })));
 
 /** The discs come with the app (src/data/tn1Discs.ts): there is no screen to publish one. */
 const projects = resolveActiveReleases(TN1_DISCS);
@@ -56,6 +61,11 @@ export default function App() {
   useArtistProfiles();
   useEffect(() => {
     loadArtistProfiles().catch((err) => console.error('Falha ao ler os perfis dos artistas:', err));
+  }, []);
+  // Once the first screen is there, the map and the scanner come too, so that they open at once
+  useEffect(() => {
+    const t = setTimeout(() => void loadScanner().then(loadMap).catch(() => {}), 4000);
+    return () => clearTimeout(t);
   }, []);
   // The screen, the disc, the artist and the event that are open, all in the address
   const { route, go, back } = useRoute();
@@ -263,6 +273,7 @@ export default function App() {
           activeTab === 'map' && !isInnerPage ? '' : 'px-6 pb-32'
         }`}
       >
+        <Suspense fallback={<p className="py-20 text-center text-muted">Carregando…</p>}>
         {route.order ? (
           <OrderView id={route.order} onBack={() => back({ tab: 'account' })} />
         ) : buyingProject ? (
@@ -420,6 +431,7 @@ export default function App() {
             onOpenScanner={() => openScanner()}
           />
         )}
+        </Suspense>
       </main>
 
       {/* A disc or an artist stays in the area it was opened from */}
@@ -448,6 +460,7 @@ export default function App() {
       )}
 
       <AccountModals />
+      <Suspense fallback={null}>
       {isTeam && isModerationOpen && <ModerationPanel onClose={() => setIsModerationOpen(false)} />}
 
       {isTeam && cdCodesProject && (
@@ -543,7 +556,7 @@ export default function App() {
           }}
         />
       )}
-
+      </Suspense>
     </div>
   );
 }

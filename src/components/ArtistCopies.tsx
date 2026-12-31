@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { handToArtist, type CdCopyCode } from '../lib/cdStore';
 
-const field = 'w-20 min-h-[44px] px-3 bg-panel border border-line rounded-2xl text-ink text-sm text-center';
+const field = 'w-20 min-h-[44px] px-3 bg-panel border border-line rounded-2xl text-ink text-base text-center';
 
 /** For the team: which copies of a pressing went to the artist. Their codes stay locked until sold in the app. */
 export const ArtistCopies: React.FC<{ copies: CdCopyCode[]; onChanged: () => Promise<void> }> = ({ copies, onChanged }) => {

@@ -76,9 +76,12 @@ export const ForFansView: React.FC<ForFansViewProps> = ({ artists, editing, onOp
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
 
+  const shown = useRef(name);
+  shown.current = name;
   const load = () =>
     listSent([name])
-      .then(setSent)
+      // The team may have gone on to another artist meanwhile
+      .then((list) => shown.current === name && setSent(list))
       .catch((err) => {
         console.error('Falha ao ler o que o artista mandou:', err);
         setMessage('Não deu para ver o que você já mandou. Veja a internet e abra de novo.');
@@ -88,7 +91,7 @@ export const ForFansView: React.FC<ForFansViewProps> = ({ artists, editing, onOp
     setRegions([]);
     void load();
     listRegionSales(name)
-      .then(setRegions)
+      .then((list) => shown.current === name && setRegions(list))
       .catch((err) => console.error('Falha ao ler as regiões:', err));
   }, [name]);
 

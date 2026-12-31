@@ -21,7 +21,9 @@ export const GlassGroup: React.FC<{ className?: string; children: React.ReactNod
   const rest = () => {
     busy.current = false;
     glass.current?.hold(false);
-    glass.current?.to(group.current!.querySelector<HTMLElement>('[data-glass][aria-current="true"]'));
+    // The screen may close with the finger still on it
+    if (!group.current) return;
+    glass.current?.to(group.current.querySelector<HTMLElement>('[data-glass][aria-current="true"]'));
   };
   const reach = (item: HTMLElement) => {
     busy.current = true;

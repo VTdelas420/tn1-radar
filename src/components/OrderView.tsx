@@ -54,9 +54,9 @@ export const OrderView: React.FC<{ id: string; onBack: () => void }> = ({ id, on
           </button>
         </>
       ) : order === undefined ? (
-        <p className="py-20 text-center text-muted">Abrindo o pedido…</p>
+        <h1 className="py-20 text-center text-muted">Abrindo o pedido…</h1>
       ) : order === null ? (
-        <p className="py-20 text-center text-muted">Não achamos este pedido na sua conta.</p>
+        <h1 className="py-20 text-center text-muted">Não achamos este pedido na sua conta.</h1>
       ) : (
         <>
           <h1 className="text-3xl font-bold text-ink" aria-live="polite">

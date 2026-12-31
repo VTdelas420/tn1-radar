@@ -89,6 +89,8 @@ export function noteParts(text: string): { text: string; url?: string }[] {
 
 /** Music left in a place opens this close to it (phones are often wrong by some tens of meters) */
 export const OPEN_METERS = 100;
+/** ...as long as the phone knows where it is within this much */
+export const SURE_METERS = 100;
 
 export function metersBetween(a: { lat: number; lng: number }, b: { lat: number; lng: number }): number {
   const rad = Math.PI / 180;

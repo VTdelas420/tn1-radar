@@ -51,7 +51,12 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({ project, stock, onBa
     e.preventDefault();
     const form = { buyerName: name.trim(), phone, delivery: DELIVERY[0].id, region, place: place.trim() };
     const problem = formError(form);
-    if (problem) return setError(problem);
+    if (problem) {
+      // Straight to what is missing
+      const missing = [form.buyerName.length < 2, !cleanPhone(phone), !region, true].indexOf(true);
+      (e.currentTarget as HTMLFormElement).querySelectorAll<HTMLElement>('input, select')[missing]?.focus();
+      return setError(problem);
+    }
     setError(null);
     setBusy(true);
     try {

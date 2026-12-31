@@ -23,6 +23,13 @@
       "**/.*",
       "**/node_modules/**"
     ],
+    "redirects": [
+      {
+        "source": "/disco/1999mxtp",
+        "destination": "/disco/1999",
+        "type": 301
+      }
+    ],
     "rewrites": [
       {
         "source": "**",
@@ -49,7 +56,7 @@
         ]
       },
       {
-        "source": "/@(mapa|escanear|meus-discos|resgatar|vendas|vender|para-os-fas|privacidade|termos)",
+        "source": "/@(mapa|escanear|meus-discos|perfil|resgatar|vendas|vender|para-os-fas|privacidade|termos)",
         "headers": [
           {
             "key": "Cache-Control",

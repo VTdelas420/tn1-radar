@@ -1,6 +1,5 @@
 import L from 'leaflet';
 import type { StyleSpecification, LayerSpecification, ExpressionSpecification } from 'maplibre-gl';
-import 'maplibre-gl/dist/maplibre-gl.css';
 import { maplibreGL } from '@maplibre/maplibre-gl-leaflet';
 import { createTacticalUrbanCanvasLayer } from './tacticalUrbanLayer';
 

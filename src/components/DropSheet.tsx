@@ -5,8 +5,8 @@ import { decideDrop, usePlaceCovers } from '../lib/dropsStore';
 import { isFirebaseEnabled } from '../lib/firebase';
 import { reportContent } from '../lib/persistence';
 import { useDistance } from '../lib/useDistance';
-import { useEscape } from '../lib/useEscape';
-import { OPEN_METERS, distanceText, songCount, type PlaceMusic } from '../types/artistDrops';
+import { useDialog } from '../lib/useDialog';
+import { OPEN_METERS, SURE_METERS, distanceText, songCount, type PlaceMusic } from '../types/artistDrops';
 
 interface DropSheetProps {
   drop: PlaceMusic;
@@ -28,7 +28,7 @@ const quiet = 'mt-3 w-full min-h-[48px] text-muted hover:text-ink';
 
 /** Music an artist left in a place of the city: what it is, how far it is, and getting it there. */
 export const DropSheet: React.FC<DropSheetProps> = ({ drop, redeemed, isTeam, canReport, onRedeem, onListen, onHidden, onClose }) => {
-  useEscape(true, onClose);
+  const box = useDialog(onClose);
   const [problem, setProblem] = useState<string | null>(null);
   const [reason, setReason] = useState<string>();
   const [reported, setReported] = useState(false);
@@ -57,11 +57,13 @@ export const DropSheet: React.FC<DropSheetProps> = ({ drop, redeemed, isTeam, ca
   return (
     <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/70" onClick={onClose}>
       <div
+        ref={box}
+        tabIndex={-1}
         role="dialog"
         aria-modal="true"
         aria-labelledby="drop-title"
         onClick={(e) => e.stopPropagation()}
-        className="w-full sm:max-w-md max-h-[88dvh] overflow-y-auto p-6 pb-14 sm:pb-6 bg-panel rounded-t-3xl sm:rounded-3xl"
+        className="w-full sm:max-w-md max-h-[88dvh] overflow-y-auto overscroll-contain p-6 pb-14 sm:pb-6 bg-panel rounded-t-3xl sm:rounded-3xl"
       >
         <div className="flex items-center gap-4">
           {cover ? (
@@ -145,12 +147,14 @@ const WayThere: React.FC<{ drop: PlaceMusic; onRedeem: () => Promise<void> }> = 
   const [asked, setAsked] = useState(false);
   const [busy, setBusy] = useState(false);
   const distance = useDistance(drop.coordinates, asked);
-  const arrived = distance.state === 'found' && distance.meters <= OPEN_METERS;
+  const near = distance.state === 'found' && distance.meters <= OPEN_METERS;
+  // With a weak signal the phone may only think it is here
+  const arrived = near && distance.accuracy <= SURE_METERS;
 
   return (
     <>
       <p aria-live="polite" className="mt-5 text-3xl font-bold text-ink">
-        {distance.state === 'found' && (arrived ? 'Você chegou' : distanceText(distance.meters - OPEN_METERS))}
+        {distance.state === 'found' && (arrived ? 'Você chegou' : near ? 'O sinal está fraco' : distanceText(distance.meters - OPEN_METERS))}
         {distance.state === 'looking' && 'Procurando onde você está…'}
       </p>
       <p className="mt-2 text-ink leading-relaxed">
@@ -160,7 +164,9 @@ const WayThere: React.FC<{ drop: PlaceMusic; onRedeem: () => Promise<void> }> = 
             ? 'Não deu para achar sua localização. Tente num lugar aberto.'
             : arrived
               ? 'Resgate e a música fica em Meus discos para sempre.'
-              : 'Esta música só abre no lugar. Chegue perto para resgatar.'}
+              : near
+                ? 'O celular ainda não sabe direito onde você está. Vá para um lugar aberto e veja se a localização exata está ligada.'
+                : 'Esta música só abre no lugar. Chegue perto para resgatar.'}
       </p>
       {!arrived && (
         <p className="mt-4 p-4 rounded-2xl bg-control text-[15px] text-ink">

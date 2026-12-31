@@ -1,11 +1,11 @@
 import React, { useEffect, useState } from 'react';
-import { useEscape } from '../lib/useEscape';
+import { useDialog } from '../lib/useDialog';
 import { X, EyeOff, Check, Shield } from 'lucide-react';
 import { dismissReport, hideReportedContent, listReports, type ContentReport } from '../lib/persistence';
 
 /** Admin-only list of reports: hide the content for everyone, or dismiss the report. */
 export const ModerationPanel: React.FC<{ onClose: () => void }> = ({ onClose }) => {
-  useEscape(true, onClose);
+  const box = useDialog(onClose);
   const [reports, setReports] = useState<ContentReport[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
@@ -37,18 +37,18 @@ export const ModerationPanel: React.FC<{ onClose: () => void }> = ({ onClose }) 
   };
 
   return (
-    <div className="fixed inset-0 z-[70] flex items-start justify-center p-3 sm:p-4 overflow-y-auto bg-black/70 ">
-      <div role="dialog" aria-modal="true" aria-label="Moderação" className="w-full max-w-2xl bg-panel border border-line rounded-3xl shadow-xl my-auto">
+    <div className="fixed inset-0 z-[70] flex items-start justify-center p-3 sm:p-4 overflow-y-auto overscroll-contain bg-black/70">
+      <div ref={box} tabIndex={-1} role="dialog" aria-modal="true" aria-label="Denúncias" className="w-full max-w-2xl bg-panel border border-line rounded-3xl shadow-xl my-auto">
         <div className="p-5 border-b border-line flex items-center justify-between">
           <h2 className="text-lg font-bold text-ink flex items-center gap-2">
-            <Shield className="w-5 h-5 text-amber-300" /> Moderação
+            <Shield className="w-5 h-5 text-amber-300" aria-hidden="true" /> Denúncias
           </h2>
-          <button onClick={onClose} aria-label="Fechar" className="p-2 -m-2 text-muted hover:text-ink">
+          <button onClick={onClose} aria-label="Fechar" className="w-11 h-11 -m-2 shrink-0 flex items-center justify-center text-muted hover:text-ink">
             <X className="w-5 h-5" />
           </button>
         </div>
         <div className="p-5 space-y-3">
-          {error && <p className="text-xs text-red-400">{error}</p>}
+          {error && <p role="alert" className="text-sm text-red-400">{error}</p>}
           {reports === null && !error && <p className="text-sm text-muted">Carregando…</p>}
           {reports?.length === 0 && <p className="text-sm text-muted">Nenhuma denúncia pendente.</p>}
           {reports?.map((r) => (
