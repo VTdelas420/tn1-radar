@@ -19,7 +19,7 @@ interface TopNavProps {
 /** The top of the app: the logo, the scanner and the person's account. The areas are in the dock (AreaDock). */
 export const TopNav: React.FC<TopNavProps> = ({ activeTab, setActiveTab }) => (
   // The map fills the whole screen, so the bar floats over it
-  <header className={`sticky top-0 z-40 ${activeTab === 'map' ? '' : 'bg-page/90 backdrop-blur'}`}>
+  <header className={`sticky top-0 z-40 ${activeTab === 'map' ? '' : 'top-bar bg-page/90 backdrop-blur'}`}>
     <div className="max-w-6xl mx-auto px-6 h-[72px] flex items-center justify-between">
       <button
         onClick={() => setActiveTab('shop')}
