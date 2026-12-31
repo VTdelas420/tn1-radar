@@ -8,7 +8,7 @@ interface LegalPageProps {
   sections: [heading: string, ...paragraphs: string[]][];
 }
 
-/** A page of plain text: the privacy notice and the terms of sale. */
+/** A page of plain text, opened in another tab: the privacy notice and the terms of sale. */
 export const LegalPage: React.FC<LegalPageProps> = ({ title, updated, onBack, sections }) => (
   <article className="max-w-xl mx-auto">
     <PageBar onBack={onBack} />

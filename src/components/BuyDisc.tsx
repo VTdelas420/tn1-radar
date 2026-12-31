@@ -45,7 +45,7 @@ export const BuyDisc: React.FC<BuyDiscProps> = ({ project, ownedCd, stock, hasMu
       </div>
 
       {forSale &&
-        (stock?.available === 0 ? (
+        ((stock?.available ?? 1) < 1 ? (
           <p className="mt-3 min-h-[56px] glass-panel text-muted font-bold flex items-center justify-center">Esgotado</p>
         ) : askedToBuy && !stock ? (
           <p role="status" className="mt-3 p-5 glass-panel text-ink">

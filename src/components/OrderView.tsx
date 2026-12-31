@@ -1,8 +1,8 @@
 import React, { useEffect, useState } from 'react';
 import { shownName } from '../data/artists';
 import { useAuth } from '../lib/auth';
-import { cancelOrder, informPaid, watchOrder } from '../lib/ordersStore';
-import { seller, whatsappLink } from '../lib/sales';
+import { cancelOrder, informPaid, pretendPixArrived, watchOrder } from '../lib/ordersStore';
+import { autoPix, seller, whatsappLink } from '../lib/sales';
 import { formatBrl } from '../utils/monetization';
 import { deliveryLabel, statusText, type Order } from '../utils/orders';
 import { PageBar } from './PageBar';
@@ -70,12 +70,13 @@ export const OrderView: React.FC<{ id: string; onBack: () => void }> = ({ id, on
             {order.status === 'waiting' && !order.informedAt && (
               <>
                 <PixToPay order={order} />
+                {autoPix && <p className="mt-6 text-center text-ink">Quando o Pix cair, esta tela muda sozinha.</p>}
                 <button
-                  onClick={() => act(informPaid, { informedAt: Date.now() })}
+                  onClick={() => (autoPix ? act(pretendPixArrived, { status: 'paid', paidAt: Date.now() }) : act(informPaid, { informedAt: Date.now() }))}
                   disabled={busy}
                   className="mt-6 w-full min-h-[56px] rounded-2xl bg-action hover:bg-action-hover text-white font-bold disabled:opacity-40"
                 >
-                  Já paguei
+                  {autoPix ? 'Teste: simular o Pix' : 'Já paguei'}
                 </button>
                 <button
                   onClick={() => confirm('Cancelar este pedido?') && act(cancelOrder, { status: 'cancelled' })}
@@ -116,7 +117,7 @@ export const OrderView: React.FC<{ id: string; onBack: () => void }> = ({ id, on
                 ['Pedido', order.number],
                 ['Feito em', day(order.createdAt)],
                 ['Entrega', deliveryLabel(order.delivery)],
-                ['Onde', [order.place, order.region].filter(Boolean).join(', ')],
+                ['Onde', (order.delivery === 'retirada' ? [order.place] : [order.place, order.region]).filter(Boolean).join(', ')],
                 ['Pago em', order.paidAt && day(order.paidAt)],
                 ['Entregue em', order.deliveredAt && day(order.deliveredAt)],
               ] as const

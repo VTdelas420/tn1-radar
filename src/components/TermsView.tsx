@@ -1,5 +1,5 @@
 import React from 'react';
-import { DELIVERY } from '../config/sales';
+import { DELIVERY, PICKUP_POINTS } from '../config/sales';
 import { salesReady, seller } from '../lib/sales';
 import { formatPhone } from '../utils/orders';
 import { TN1_SHARE_BRL, formatBrl } from '../utils/monetization';
@@ -31,7 +31,7 @@ export const TermsView: React.FC<{ onBack: () => void }> = ({ onBack }) => (
       ],
       [
         'Entrega',
-        `Entregamos no Distrito Federal e Entorno. A entrega é por ${DELIVERY[0].label}, e a corrida é por conta de quem compra, com o valor combinado antes.`,
+        `Entregamos no Distrito Federal e Entorno. A entrega é por ${DELIVERY[0].label}, e a corrida é por conta de quem compra, com o valor combinado antes.${PICKUP_POINTS.length ? ' Também dá para buscar em um ponto de retirada, escolhido na compra, sem pagar corrida.' : ''}`,
         seller.deliveryDays > 0
           ? `Combinamos o dia e o lugar pelo WhatsApp. A entrega acontece em até ${seller.deliveryDays} dias depois do Pix confirmado. Se passar disso, você pode desistir e receber o dinheiro de volta.`
           : 'Combinamos o dia e o lugar pelo WhatsApp. O prazo aparece aqui quando as vendas abrirem.',

@@ -14,10 +14,12 @@ const followMouse = (e: React.PointerEvent<HTMLElement>) => {
 interface TopNavProps {
   activeTab: AppTab;
   setActiveTab: (tab: AppTab) => void;
+  /** The team has its profile in the dock, with all it runs */
+  isTeam: boolean;
 }
 
 /** The top of the app: the logo, the scanner and the person's account. The areas are in the dock (AreaDock). */
-export const TopNav: React.FC<TopNavProps> = ({ activeTab, setActiveTab }) => (
+export const TopNav: React.FC<TopNavProps> = ({ activeTab, setActiveTab, isTeam }) => (
   // The map fills the whole screen, so the bar floats over it
   <header className={`sticky top-0 z-40 ${activeTab === 'map' ? '' : 'top-bar bg-page/90 backdrop-blur'}`}>
     <div className="max-w-6xl mx-auto px-6 h-[72px] flex items-center justify-between">
@@ -33,7 +35,7 @@ export const TopNav: React.FC<TopNavProps> = ({ activeTab, setActiveTab }) => (
       </button>
 
       {/* The person icon has air around it: pulled out so it ends where the page does */}
-      <div className="quiet flex items-center gap-2 -mr-2.5">
+      <div className={`quiet flex items-center gap-2 ${isTeam ? '' : '-mr-2.5'}`}>
         <button
           onClick={() => setActiveTab('cd')}
           aria-label="Escanear CD"
@@ -42,15 +44,17 @@ export const TopNav: React.FC<TopNavProps> = ({ activeTab, setActiveTab }) => (
         >
           <ScanLine className="w-5 h-5" />
         </button>
-        <button
-          onClick={() => setActiveTab('account')}
-          onPointerMove={followMouse}
-          aria-label="Meu perfil"
-          aria-current={activeTab === 'account' ? 'page' : undefined}
-          className={`${iconButton} glow ${activeTab === 'account' ? 'bg-control' : ''}`}
-        >
-          <User className="w-6 h-6" />
-        </button>
+        {!isTeam && (
+          <button
+            onClick={() => setActiveTab('account')}
+            onPointerMove={followMouse}
+            aria-label="Meu perfil"
+            aria-current={activeTab === 'account' ? 'page' : undefined}
+            className={`${iconButton} glow ${activeTab === 'account' ? 'bg-control' : ''}`}
+          >
+            <User className="w-6 h-6" />
+          </button>
+        )}
       </div>
     </div>
   </header>

@@ -21,8 +21,9 @@ function freePage() {
 /**
  * What every dialog does: Esc closes the one in front, Tab goes around inside it, the page behind
  * does not scroll, and closing gives the focus back. The ref goes on the dialog, with `tabIndex={-1}`.
+ * `on` is false for what is part of the page this time, and not a dialog.
  */
-export function useDialog<T extends HTMLElement = HTMLDivElement>(onClose: () => void) {
+export function useDialog<T extends HTMLElement = HTMLDivElement>(onClose: () => void, on = true) {
   const box = useRef<T>(null);
   const close = useRef(onClose);
   close.current = onClose;
@@ -30,6 +31,7 @@ export function useDialog<T extends HTMLElement = HTMLDivElement>(onClose: () =>
   const [before] = useState(() => document.activeElement);
 
   useEffect(() => {
+    if (!on) return;
     const me = {};
     if (open.length === 0) holdPage();
     open.push(me);
@@ -57,6 +59,6 @@ export function useDialog<T extends HTMLElement = HTMLDivElement>(onClose: () =>
       if (open.length === 0) freePage();
       if (before instanceof HTMLElement && before.isConnected) before.focus({ preventScroll: true });
     };
-  }, [before]);
+  }, [before, on]);
   return box;
 }

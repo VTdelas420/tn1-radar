@@ -1,4 +1,4 @@
-import React, { Suspense, lazy, useEffect, useState } from 'react';
+import React, { Suspense, lazy, useEffect, useMemo, useRef, useState } from 'react';
 import { isFirebaseEnabled, isUsingEmulators } from './lib/firebase';
 import { deleteEvent, loadEvents, saveEvent } from './lib/persistence';
 import { ArtistPageView } from './components/ArtistPageView';
@@ -20,14 +20,18 @@ import { ShopView } from './components/ShopView';
 import { UserProfileView } from './components/UserProfileView';
 import { CheckoutView } from './components/CheckoutView';
 import { DropSheet } from './components/DropSheet';
+import { StockControl } from './components/StockControl';
+import { InShop, Releases } from './components/ShopTools';
 import { EventDetailModal } from './components/EventDetailModal';
 import { isPlaceMusic, unseenDrops, type PlaceMusic } from './types/artistDrops';
 import type { CityEvent } from './types/events';
 import { useIsTeam } from './lib/team';
 import { listOwned, type OwnedCd } from './lib/cdStore';
 import { listStock } from './lib/ordersStore';
-import { salesReady } from './lib/sales';
+import { autoPix, salesReady } from './lib/sales';
 import { loadArtistProfiles, useArtistProfiles } from './lib/artistProfiles';
+import { loadShop, useShopState } from './lib/releasesStore';
+import { isInShop, releaseDisc } from './types/releases';
 import { NO_DROPS, loadDrops, placeDiscId, redeemMusic, type DropsView } from './lib/dropsStore';
 import { keepSeen, readSeen } from './lib/seenDrops';
 import type { Stock } from './utils/orders';
@@ -44,14 +48,7 @@ const SalesView = lazy(() => import('./components/SalesView').then((m) => ({ def
 const PrivacyView = lazy(() => import('./components/PrivacyView').then((m) => ({ default: m.PrivacyView })));
 const TermsView = lazy(() => import('./components/TermsView').then((m) => ({ default: m.TermsView })));
 const NewEventModal = lazy(() => import('./components/NewEventModal').then((m) => ({ default: m.NewEventModal })));
-const CdCodesModal = lazy(() => import('./components/CdCodesModal').then((m) => ({ default: m.CdCodesModal })));
 const ModerationPanel = lazy(() => import('./components/ModerationPanel').then((m) => ({ default: m.ModerationPanel })));
-
-/** The discs come with the app (src/data/tn1Discs.ts): there is no screen to publish one. */
-const projects = resolveActiveReleases(TN1_DISCS);
-
-/** Whose discs are in the app: they can send things to who has them */
-const discArtists = [...new Set(projects.filter((p) => p.cd).map((p) => p.artistName))];
 
 /** The QR code of each CD opens …/resgatar?codigo=…, which goes straight to "Escanear CD". */
 const opensRedeemLink = () => location.pathname === '/resgatar';
@@ -71,12 +68,21 @@ export default function App() {
   // The screen, the disc, the artist and the event that are open, all in the address
   const { route, go, back } = useRoute();
   const activeTab = route.tab;
+  // These open inside the profile, under their tile (TeamTools), with an address of their own
+  const area = activeTab === 'sales' || activeTab === 'hand' || activeTab === 'fans' ? 'account' : activeTab;
   // Only the TN1 team posts events, sees the orders and makes CD codes
   const isTeam = useIsTeam();
-  const [isModerationOpen, setIsModerationOpen] = useState(false);
+  // The discs that come with the app and the ones the team put in the shop. One taken out of it stays for who has it.
+  const shop = useShopState();
+  const projects = useMemo(() => resolveActiveReleases([...TN1_DISCS, ...shop.releases.filter((r) => r.published).map(releaseDisc)]), [shop.releases]);
+  const inShop = useMemo(() => projects.filter((p) => isInShop(p.id, shop)), [projects, shop]);
+  /** Whose discs are in the app: they can send things to who has them */
+  const discArtists = useMemo(() => [...new Set(projects.filter((p) => p.cd).map((p) => p.artistName))], [projects]);
+  useEffect(() => {
+    if (!account.loading) loadShop(isTeam).catch((err) => console.error('Falha ao ler a Loja:', err));
+  }, [isTeam, account.loading]);
   // Events in the city (triangles on the map), posted by the team
   const [events, setEvents] = useState<CityEvent[]>([]);
-  const [isNewEventOpen, setIsNewEventOpen] = useState(false);
   const [editingEvent, setEditingEvent] = useState<CityEvent | null>(null);
   const openArtist = (name: string) => go({ tab: route.tab, artist: artistKey(name) });
   const openEvent = (ev: CityEvent) => go({ ...route, event: ev.id });
@@ -98,7 +104,6 @@ export default function App() {
     }
   };
   const [focusedEventId, setFocusedEventId] = useState<string | null>(null);
-  const openNewEvent = () => setIsNewEventOpen(true);
 
   useEffect(() => {
     let cancelled = false;
@@ -127,11 +132,11 @@ export default function App() {
   const [initialCdCode, setInitialCdCode] = useState<string | undefined>(() =>
     opensRedeemLink() ? new URLSearchParams(location.search).get('codigo') ?? undefined : undefined
   );
-  const [cdCodesProject, setCdCodesProject] = useState<MusicProject | null>(null);
   const ownedCdByProject = Object.fromEntries(ownedCds.map((c) => [c.projectId, c]));
   /** From the artist's page: to the disc the person has, or to where it is sold */
   const openFromArtist = (disc: MusicProject) => {
     const has = ownedCdByProject[disc.id] !== undefined;
+    if (!has && !isInShop(disc.id, shop)) return go({ tab: route.tab, disc: discSlug(disc, projects) });
     bringToFront(has ? 'library' : 'shop', disc.id);
     go({ tab: has ? 'profile' : 'shop' });
   };
@@ -142,6 +147,8 @@ export default function App() {
 
   // Signing in brings the person's discs; signing out takes them off the screen
   const signedInUid = account.user?.uid;
+  // Another account came in: nothing the team had open comes back for it
+  useEffect(() => setEditingEvent(null), [signedInUid]);
   useEffect(() => {
     setOwnedCds([]);
     if (!account.loading) refreshOwnedCds();
@@ -178,7 +185,7 @@ export default function App() {
     return () => {
       current = false;
     };
-  }, [ownedCds, account.sellsFor, account.loading, signedInUid, isTeam, dropsRead, showsDrops]);
+  }, [ownedCds, account.sellsFor, account.loading, signedInUid, isTeam, dropsRead, showsDrops, discArtists]);
   const owned = ownedCds.flatMap((cd) => projects.find((p) => p.id === cd.projectId) ?? []);
   const library = [...owned, ...projects.filter((p) => LIBRARY_SAMPLE_IDS.includes(p.id) && !owned.includes(p))];
   const redeemedIds = dropsView.redeemed.map((d) => d.id);
@@ -218,11 +225,17 @@ export default function App() {
     });
   // CDs on sale; empty while sales are closed, except for the team, who prepares them
   const [stock, setStock] = useState<Stock[]>([]);
+  /** Goes up when the team moves copies: the stock is counted again */
+  const [codesRound, setCodesRound] = useState(0);
   const refreshStock = () => listStock().then(setStock);
   useEffect(() => {
     if (salesReady || isTeam) refreshStock().catch((err) => console.error('Falha ao ler o estoque:', err));
   }, [isTeam]);
-  const onSale = salesReady ? stock : [];
+  // Whoever comes back from an order may have taken the last CD
+  useEffect(() => {
+    if (autoPix && !route.order) refreshStock().catch((err) => console.error('Falha ao ler o estoque:', err));
+  }, [route.order]);
+  const onSale = salesReady ? stock.filter((s) => isInShop(s.projectId, shop)) : [];
 
   // Cloud sync status shown in a small toast (only when Firebase is configured)
   const [syncStatus, setSyncStatus] = useState<
@@ -244,7 +257,7 @@ export default function App() {
   // Every screen opens from the top
   useEffect(() => {
     window.scrollTo({ top: 0 });
-  }, [activeTab, route.disc, route.artist, route.buy, route.order]);
+  }, [area, route.disc, route.artist, route.buy, route.order]);
 
   // Modals
   // The map shows the artists or the events, and remembers which one
@@ -253,7 +266,7 @@ export default function App() {
 
   // These screens bring their own bar with the back button
   const isInnerPage = Boolean(
-    route.order || buyingProject || selectedProject || selectedArtist || ['privacy', 'terms'].includes(activeTab) || (activeTab === 'sales' && isTeam) || (activeTab === 'hand' && canSell) || (activeTab === 'fans' && hasFans)
+    route.order || buyingProject || selectedProject || selectedArtist || ['privacy', 'terms'].includes(activeTab)
   );
 
   /** An area from the top or from the dock, always on its first screen */
@@ -262,6 +275,46 @@ export default function App() {
     setInitialCdCode(undefined);
     setScannedDiscId(undefined);
     setEditingArtist(undefined);
+  };
+
+  /** A new event goes to the map; an edited one changes where it is */
+  const keepEvent = (ev: CityEvent) => {
+    if (editingEvent) {
+      // Edit: replace in place and save, staying on the current page
+      setEditingEvent(null);
+      setEvents((prev) => prev.map((e) => (e.id === ev.id ? ev : e)));
+      if (isFirebaseEnabled) {
+        setSyncStatus({ kind: 'saving', message: 'Salvando o evento…' });
+        saveEvent(ev)
+          .then((stored) => {
+            setEvents((prev) => prev.map((e) => (e.id === stored.id ? stored : e)));
+            setSyncStatus({ kind: 'saved', message: 'Evento atualizado.' });
+          })
+          .catch((err) => {
+            console.error('Falha ao atualizar evento:', err);
+            setSyncStatus({ kind: 'error', message: 'Não deu para salvar as alterações. Tente de novo.' });
+          });
+      }
+      return;
+    }
+    setEvents((prev) => [ev, ...prev]);
+    go({ tab: 'map' });
+    setFocusedEventId(ev.id);
+    if (isFirebaseEnabled) {
+      setSyncStatus({ kind: 'saving', message: 'Salvando o evento…' });
+      saveEvent(ev)
+        .then((stored) => {
+          setEvents((prev) => prev.map((e) => (e.id === stored.id ? stored : e)));
+          setSyncStatus({
+            kind: 'saved',
+            message: isUsingEmulators ? 'Evento salvo (modo teste local).' : 'Evento publicado no mapa.',
+          });
+        })
+        .catch((err) => {
+          console.error('Falha ao publicar evento:', err);
+          setSyncStatus({ kind: 'error', message: 'O evento aparece só neste navegador: falhou o envio.' });
+        });
+    }
   };
 
   /** From the small player to the disc that is playing */
@@ -273,7 +326,7 @@ export default function App() {
 
   return (
     <div className="min-h-dvh bg-page text-ink flex flex-col font-sans selection:bg-action selection:text-white">
-      {!isInnerPage && <TopNav activeTab={activeTab} setActiveTab={openArea} />}
+      {!isInnerPage && <TopNav activeTab={activeTab} setActiveTab={openArea} isTeam={isTeam} />}
 
       {/* Main Container */}
       <main
@@ -346,6 +399,7 @@ export default function App() {
             initialCode={initialCdCode}
             onRedeemed={(cd) => setOwnedCds((prev) => [cd, ...prev.filter((c) => c.projectId !== cd.projectId)])}
             onInitialCodeUsed={() => setInitialCdCode(undefined)}
+            onSold={() => void refreshStock().catch((err) => console.error('Falha ao ler o estoque:', err))}
             onOpenLibrary={() => go({ tab: 'profile' })}
             onSell={
               canSell
@@ -374,63 +428,66 @@ export default function App() {
             onOpenScanner={() => openScanner()}
             justScanned={scannedDiscId}
           />
-        ) : activeTab === 'account' ? (
+        ) : (activeTab === 'sales' && !isTeam) || (activeTab === 'hand' && !canSell) || (activeTab === 'fans' && !hasFans) ? (
+          <p className="py-20 text-center text-muted">
+            {account.loading
+              ? 'Carregando…'
+              : activeTab === 'sales'
+                ? 'Esta tela é só da equipe.'
+                : 'Esta tela é só para artistas com disco lançado pela TN1.'}
+          </p>
+        ) : area === 'account' ? (
           <UserProfileView
             tools={{
               isTeam,
-              onOpenArtistArea: hasFans ? () => openArea('fans') : undefined,
-              onOpenSales: () => openArea('sales'),
-              onOpenNewEvent: openNewEvent,
-              onOpenModeration: () => setIsModerationOpen(true),
+              tab: activeTab,
+              // One takes the place of the other, so going back closes it
+              onTab: (tab) => go({ tab }, activeTab !== 'account'),
+              artistArea: hasFans && (
+                <ForFansView
+                  artists={fansOf}
+                  editing={editingArtist}
+                  onOpenPage={openArtist}
+                  onSellInPerson={isTeam ? undefined : () => go({ tab: 'hand' }, true)}
+                  onChanged={refreshDrops}
+                />
+              ),
+              handSale: canSell && (
+                <HandSaleView
+                  discs={sellable}
+                  fromShop={isTeam}
+                  onSold={() => void refreshStock().catch((err) => console.error('Falha ao ler o estoque:', err))}
+                  initialCode={codeToSell} onInitialCodeUsed={() => setCodeToSell(undefined)} />
+              ),
+              sales: <SalesView projects={projects} stock={stock} onStockChanged={async () => {
+                // A CD given back leaves the library too
+                refreshOwnedCds();
+                await refreshStock();
+              }} onDropsChanged={refreshDrops} />,
+              stock: <StockControl projects={projects.filter((p) => p.cd)} stock={stock} round={codesRound} onSaved={refreshStock} />,
+              inShop: <InShop discs={projects} />,
+              releases: <Releases discs={projects} />,
+              newEvent: (close) => <NewEventModal inline onClose={close} onSaveEvent={keepEvent} />,
+              moderation: <ModerationPanel />,
+              discs: projects,
+              counted: stock,
+              onTestRedeem: openScanner,
+              onCodesChanged: () => {
+                refreshOwnedCds();
+                setCodesRound((round) => round + 1);
+                refreshStock().catch((err) => console.error('Falha ao ler o estoque:', err));
+              },
             }}
-            teamReleases={isTeam ? projects : undefined}
-            onOpenCdCodes={(proj) => setCdCodesProject(proj)}
             onOpenOrder={(order) => go({ tab: 'account', order: order.id })}
-            onOpenPrivacy={() => go({ tab: 'privacy' })}
-            onOpenTerms={() => go({ tab: 'terms' })}
           />
-        ) : activeTab === 'hand' ? (
-          canSell ? (
-            <HandSaleView
-              discs={sellable}
-              initialCode={codeToSell}
-              onInitialCodeUsed={() => setCodeToSell(undefined)}
-              onBack={() => back({ tab: 'shop' })}
-            />
-          ) : (
-            <p className="py-20 text-center text-muted">
-              {account.loading ? 'Carregando…' : 'Esta tela é só para artistas com disco lançado pela TN1.'}
-            </p>
-          )
-        ) : activeTab === 'fans' ? (
-          hasFans ? (
-            <ForFansView
-              artists={fansOf}
-              editing={editingArtist}
-              onOpenPage={openArtist}
-              onSellInPerson={() => go({ tab: 'hand' })}
-              onBack={() => back({ tab: 'shop' })}
-              onChanged={refreshDrops}
-            />
-          ) : (
-            <p className="py-20 text-center text-muted">
-              {account.loading ? 'Carregando…' : 'Esta tela é só para artistas com disco lançado pela TN1.'}
-            </p>
-          )
         ) : activeTab === 'privacy' ? (
-          <PrivacyView onBack={() => back({ tab: 'shop' })} />
+          <PrivacyView onBack={() => back({ tab: 'account' })} />
         ) : activeTab === 'terms' ? (
-          <TermsView onBack={() => back({ tab: 'shop' })} />
-        ) : activeTab === 'sales' ? (
-          isTeam ? (
-            <SalesView projects={projects} stock={stock} onStockChanged={refreshStock} onDropsChanged={refreshDrops} onBack={() => back({ tab: 'shop' })} />
-          ) : (
-            <p className="py-20 text-center text-muted">{account.loading ? 'Carregando…' : 'Esta tela é só da equipe.'}</p>
-          )
+          <TermsView onBack={() => back({ tab: 'account' })} />
         ) : (
           /* HOME: the TN1 discs */
           <ShopView
-            projects={projects}
+            projects={inShop}
             ownedCds={ownedCdByProject}
             stock={onSale}
             onMap={dropsView.withMusic}
@@ -445,7 +502,7 @@ export default function App() {
       {/* A disc or an artist stays in the area it was opened from */}
       <div className="foot quiet">
         <MiniPlayer onOpen={openPlaying} />
-        <AreaDock current={activeTab} onPick={openArea} hasNews={hasNews} />
+        <AreaDock current={activeTab} onPick={openArea} hasNews={hasNews} isTeam={isTeam} />
       </div>
 
       {syncStatus && (
@@ -472,20 +529,6 @@ export default function App() {
 
       <AccountModals />
       <Suspense fallback={null}>
-      {isTeam && isModerationOpen && <ModerationPanel onClose={() => setIsModerationOpen(false)} />}
-
-      {isTeam && cdCodesProject && (
-        <CdCodesModal
-          project={cdCodesProject}
-          onClose={() => setCdCodesProject(null)}
-          onTestRedeem={(code) => {
-            setCdCodesProject(null);
-            openScanner(code);
-          }}
-          onChanged={refreshOwnedCds}
-        />
-      )}
-
       {selectedEvent && (
         <EventDetailModal
           event={selectedEvent}
@@ -519,53 +562,8 @@ export default function App() {
         />
       )}
 
-      {isTeam && (isNewEventOpen || editingEvent) && (
-        <NewEventModal
-          initial={editingEvent}
-          onClose={() => {
-            setIsNewEventOpen(false);
-            setEditingEvent(null);
-          }}
-          onSaveEvent={(ev) => {
-            if (editingEvent) {
-              // Edit: replace in place and save, staying on the current page
-              setEditingEvent(null);
-              setEvents((prev) => prev.map((e) => (e.id === ev.id ? ev : e)));
-              if (isFirebaseEnabled) {
-                setSyncStatus({ kind: 'saving', message: 'Salvando o evento…' });
-                saveEvent(ev)
-                  .then((stored) => {
-                    setEvents((prev) => prev.map((e) => (e.id === stored.id ? stored : e)));
-                    setSyncStatus({ kind: 'saved', message: 'Evento atualizado.' });
-                  })
-                  .catch((err) => {
-                    console.error('Falha ao atualizar evento:', err);
-                    setSyncStatus({ kind: 'error', message: 'Não deu para salvar as alterações. Tente de novo.' });
-                  });
-              }
-              return;
-            }
-            setIsNewEventOpen(false);
-            setEvents((prev) => [ev, ...prev]);
-            go({ tab: 'map' });
-            setFocusedEventId(ev.id);
-            if (isFirebaseEnabled) {
-              setSyncStatus({ kind: 'saving', message: 'Salvando o evento…' });
-              saveEvent(ev)
-                .then((stored) => {
-                  setEvents((prev) => prev.map((e) => (e.id === stored.id ? stored : e)));
-                  setSyncStatus({
-                    kind: 'saved',
-                    message: isUsingEmulators ? 'Evento salvo (modo teste local).' : 'Evento publicado no mapa.',
-                  });
-                })
-                .catch((err) => {
-                  console.error('Falha ao publicar evento:', err);
-                  setSyncStatus({ kind: 'error', message: 'O evento aparece só neste navegador: falhou o envio.' });
-                });
-            }
-          }}
-        />
+      {isTeam && editingEvent && (
+        <NewEventModal initial={editingEvent} onClose={() => setEditingEvent(null)} onSaveEvent={keepEvent} />
       )}
       </Suspense>
     </div>

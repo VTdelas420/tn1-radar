@@ -1,17 +1,14 @@
-import L from 'leaflet';
 import type { StyleSpecification, LayerSpecification, ExpressionSpecification } from 'maplibre-gl';
-import { maplibreGL } from '@maplibre/maplibre-gl-leaflet';
-import { createTacticalUrbanCanvasLayer } from './tacticalUrbanLayer';
 
 /**
  * Vector basemap for the TN1 Radar: OpenFreeMap tiles (OpenStreetMap data,
  * OpenMapTiles schema, free, no key) drawn by MapLibre in our black + electric
  * blue look. Sharp at every zoom and on high-density screens.
  *
- * Zoom levels below are LEAFLET zooms. MapLibre inside Leaflet runs one level
- * lower (512 px tiles), so every value goes through `gl()`.
+ * Zoom levels below are one more than MapLibre's own (512 px tiles), so every
+ * value goes through `gl()`.
  */
-export const gl = (leafletZoom: number) => leafletZoom - 1;
+export const gl = (zoom: number) => zoom - 1;
 
 const OPENFREEMAP = 'https://tiles.openfreemap.org/planet';
 
@@ -28,7 +25,7 @@ const C = {
   buildingEdge: '#22d3ee',
 };
 
-/** Line width that grows with zoom: [leafletZoom, px] pairs. */
+/** Line width that grows with zoom: [zoom, px] pairs. */
 export const width = (...stops: [number, number][]): ExpressionSpecification =>
   ['interpolate', ['exponential', 1.6], ['zoom'], ...stops.flatMap(([z, w]) => [gl(z), w])] as ExpressionSpecification;
 
@@ -128,27 +125,4 @@ export function buildStyle(): StyleSpecification {
     sources: { omt: { type: 'vector', url: OPENFREEMAP } },
     layers,
   };
-}
-
-function supportsWebGL(): boolean {
-  try {
-    const c = document.createElement('canvas');
-    return Boolean(c.getContext('webgl2') || c.getContext('webgl'));
-  } catch {
-    return false;
-  }
-}
-
-/** Vector basemap layer; falls back to the old raster layer when WebGL is unavailable. */
-export function createTacticalVectorLayer(): L.Layer {
-  if (!supportsWebGL()) return createTacticalUrbanCanvasLayer();
-  const layer = maplibreGL({
-    style: buildStyle(),
-    interactive: false,
-    attributionControl: false,
-  });
-  // Credits required by the tile and data licences
-  (layer as L.Layer & { options: L.LayerOptions }).options.attribution =
-    '<a href="https://openfreemap.org" target="_blank" rel="noreferrer">OpenFreeMap</a> · © <a href="https://www.openmaptiles.org/" target="_blank" rel="noreferrer">OpenMapTiles</a>';
-  return layer;
 }

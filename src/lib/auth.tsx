@@ -1,4 +1,4 @@
-import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
+import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import {
   GoogleAuthProvider,
   createUserWithEmailAndPassword,
@@ -81,6 +81,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   // Action waiting for the login to finish (e.g. "keep this disc")
   const [pending, setPending] = useState<{ action: () => void } | null>(null);
 
+  const lastUid = useRef<string | undefined>(undefined);
+
   useEffect(() => {
     if (!auth) return;
     return onAuthStateChanged(auth, async (u) => {
@@ -91,6 +93,13 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       }
       // Until we know what this account may do
       if (u) setLoading(true);
+      // Whoever comes in starts with nothing: never with what the account before could do
+      if (u?.uid !== lastUid.current) {
+        setIsAdmin(false);
+        setSellsFor(null);
+        if (lastUid.current) void forgetSongs();
+      }
+      lastUid.current = u?.uid;
       setUser(u);
       if (!u) {
         setIsAdmin(false);

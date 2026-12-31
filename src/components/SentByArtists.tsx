@@ -4,8 +4,9 @@ import { holdPlayer } from '../lib/player';
 import { prepareSong } from '../lib/songs';
 import { isPlaceMusic, type ArtistDrop, type PlaceMusic } from '../types/artistDrops';
 import type { MusicProject } from '../types/music';
+import { GlassGroup } from './GlassGroup';
 
-const main = 'min-h-[48px] px-5 rounded-2xl bg-action hover:bg-action-hover text-white font-bold disabled:opacity-40';
+const main = 'min-h-[48px] px-5 glass-action font-bold disabled:opacity-40';
 const quiet = 'min-h-[48px] px-3 text-muted hover:text-ink disabled:opacity-40';
 const link = 'min-h-[44px] inline-flex items-center text-ink underline underline-offset-4';
 
@@ -46,7 +47,7 @@ export const SentByArtists: React.FC<{ projects: MusicProject[]; onChanged: () =
   const line = (d: ArtistDrop) => {
     const place = isPlaceMusic(d) ? `Música em ${d.city}, ${d.state}` : `Recado em ${projects.find((p) => p.id === d.projectId)?.title ?? 'um disco'}`;
     return (
-      <li key={d.id} className="p-4 rounded-2xl bg-panel">
+      <li key={d.id} data-glass className="p-4">
         <div className="flex items-start gap-4">
           {isPlaceMusic(d) && <img src={covers[d.id]?.cover} alt="" className="w-20 h-20 rounded-2xl object-cover bg-control shrink-0" />}
           <div className="min-w-0">
@@ -88,13 +89,13 @@ export const SentByArtists: React.FC<{ projects: MusicProject[]; onChanged: () =
       {waiting.length > 0 && (
         <>
           <p className="text-sm text-muted">Esperando a equipe. Ouça e veja antes de publicar.</p>
-          <ul className="mt-3 space-y-3">{waiting.map(line)}</ul>
+          <GlassGroup className="mt-3"><ul>{waiting.map(line)}</ul></GlassGroup>
         </>
       )}
       {live.length > 0 && (
         <>
           <p className="mt-4 text-sm text-muted">No ar.</p>
-          <ul className="mt-3 space-y-3">{live.map(line)}</ul>
+          <GlassGroup className="mt-3"><ul>{live.map(line)}</ul></GlassGroup>
         </>
       )}
     </section>
@@ -123,16 +124,16 @@ const Check: React.FC<{ drop: PlaceMusic; back?: string }> = ({ drop, back }) =>
       <a href={`https://www.google.com/maps/search/?api=1&query=${drop.coordinates.lat},${drop.coordinates.lng}`} target="_blank" rel="noreferrer" className={link}>
         Ver o lugar
       </a>
-      <ol>
+      <GlassGroup className="mt-2"><ol>
         {drop.songs.map((song, i) => (
           <li key={i}>
-            <button onClick={() => listen(i)} aria-pressed={playing?.index === i} className={`w-full min-h-[48px] text-left ${playing?.index === i ? 'text-ink font-bold' : 'text-muted hover:text-ink'}`}>
+            <button data-glass onClick={() => listen(i)} aria-pressed={playing?.index === i} className={`w-full min-h-[48px] px-4 text-left ${playing?.index === i ? 'text-ink font-bold' : 'text-muted hover:text-ink'}`}>
               {i + 1}. {song.title}
               {playing?.index === i && !playing.url && ' (abrindo…)'}
             </button>
           </li>
         ))}
-      </ol>
+      </ol></GlassGroup>
       {playing?.url && <TeamAudio key={playing.url} src={playing.url} />}
       {failed && (
         <p role="alert" className="text-amber-300">

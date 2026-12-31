@@ -43,14 +43,14 @@ export const PrivacyView: React.FC<{ onBack: () => void }> = ({ onBack }) => (
       ],
       [
         'Com quem os dados ficam',
-        'O login e o banco de dados são do Firebase, um serviço do Google, e podem ficar em computadores fora do Brasil. O desenho do mapa vem do OpenFreeMap, que recebe o endereço de internet do seu aparelho, como qualquer site que você abre.',
+        'O login e o banco de dados são do Firebase, um serviço do Google, e podem ficar em computadores fora do Brasil. O desenho do mapa vem do OpenFreeMap e, em alguns aparelhos, do OpenStreetMap, que recebem o endereço de internet do seu aparelho, como qualquer site que você abre.',
         'Não vendemos dados, não mostramos anúncios e não medimos o que você faz no app.',
       ],
       ['No seu celular', 'O app guarda no navegador o necessário para manter você conectado e para não baixar de novo as músicas dos seus CDs.', 'Seus CDs se gastam no app conforme você ouve, como um CD de verdade. Para isso, seu celular guarda quanto tempo você ouviu cada disco. Isso fica só nele: nem a TN1 nem o artista recebem.'],
       [
         'Por quanto tempo',
         'Os dados ficam enquanto você tiver a conta. Para apagar, abra o perfil e toque em Apagar minha conta.',
-        'Ao apagar, seu login, sua lista de discos, as músicas que você resgatou, seu nome, seu WhatsApp e o lugar da entrega somem. Da compra ficam só o disco, a cidade, a data, o valor e um código, porque precisamos prestar contas das vendas. Com um pedido pago e ainda não entregue, a conta só pode ser apagada depois da entrega.',
+        'Ao apagar, seu login, sua lista de discos, as músicas que você resgatou, seu nome, seu WhatsApp e o lugar da entrega somem. Da compra ficam só o disco, a cidade, a data, o valor e um código, porque precisamos prestar contas das vendas. Uma denúncia que você tenha feito também fica, sem seu nome, até a equipe resolver. Com um pedido pago e ainda não entregue, a conta só pode ser apagada depois da entrega.',
         'Se você é artista, seu perfil e tudo o que mandou somem junto com a conta, até as músicas que já resgataram.',
       ],
       [
