@@ -10,7 +10,7 @@ interface UserProfileViewProps {
   onOpenOrder: (order: Order) => void;
 }
 
-/** "Perfil" ("Gestão" for the team): the person's account and orders and, for artists and the team, their tools. The discs are in "Meus discos" (LibraryView). */
+/** "Perfil" ("Gestão" for the team): the person's account and orders and, for artists and the team, their tools. The discs are in DiscsView. */
 export const UserProfileView: React.FC<UserProfileViewProps> = ({ tools, onOpenOrder }) => {
   const { enabled, loading, user, isAdmin, openAuth } = useAuth();
   const hasTools = tools.isTeam || Boolean(tools.artistArea || tools.handSale);

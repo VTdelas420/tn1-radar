@@ -1,7 +1,7 @@
 import { useSyncExternalStore } from 'react';
 import { shownName } from '../data/artists';
 import type { MusicProject, Track } from '../types/music';
-import { prepareSong, readySong } from './songs';
+import { prepareSound, readySound, refuseFull, type Sound } from './songs';
 import { listened } from './wear';
 
 /**
@@ -18,8 +18,12 @@ export interface NowPlaying {
   /** The song is on its way */
   loading: boolean;
   failed: boolean;
+  /** It plays without compression, as on the CD */
+  full: boolean;
   /** In seconds; from the disc's own list until the file says it */
   length: number;
+  /** The person has the CD: only then listening wears its case */
+  isMine: boolean;
 }
 
 /** Null until the person plays something, and again when the disc ends */
@@ -62,7 +66,7 @@ export function showDisc(id: string): () => void {
 /* ---- Listening wears the disc's case. Counted by what really played: pulling the song forward adds nothing ---- */
 const heard = { at: 0, song: 0, seconds: 0 };
 function keepHeard() {
-  if (now && heard.seconds > 0) listened(now.disc.id, heard.seconds);
+  if (now?.isMine && heard.seconds > 0) listened(now.disc.id, heard.seconds);
   heard.seconds = 0;
 }
 function hear(song: number) {
@@ -112,7 +116,13 @@ function speaker(): HTMLAudioElement {
     else stopPlayer();
   });
   made.addEventListener('error', () => {
-    if (now && made.getAttribute('src')) change({ playing: false, loading: false, failed: true });
+    if (!now || !made.getAttribute('src')) return;
+    if (now.full) {
+      // The phone said it could and could not: the light song takes its place
+      refuseFull();
+      return open(now.index, true);
+    }
+    change({ playing: false, loading: false, failed: true });
   });
   // The page may be closed with the last seconds still to be kept
   window.addEventListener('pagehide', keepHeard);
@@ -125,8 +135,8 @@ function sound() {
     .play()
     .then(() => {
       // The next song is ready before this one ends, even with the screen locked
-      const next = now?.tracks[now.index + 1]?.audio;
-      if (next) prepareSong(next).catch(() => {});
+      const next = now?.tracks[now.index + 1];
+      if (next) prepareSound(next, 20_000).catch(() => {});
     })
     .catch((err: DOMException) => {
       // AbortError: another song was chosen before this one loaded.
@@ -141,34 +151,44 @@ function open(index: number, start: boolean) {
   if (!now) return;
   const mine = ++request;
   const track = now.tracks[index];
-  const put = (url: string) => {
+  const put = ({ url, full }: Sound) => {
     const box = speaker();
     box.src = url;
-    change({ loading: false });
+    change({ loading: false, full });
     // The trailer has the sound now: this one comes after it
     if (start && holds > 0) goesOn = true;
     else if (start) sound();
   };
   seconds = 0;
   heard.song = 0;
-  const url = readySong(track.audio!);
-  change({ index, length: track.durationSec, failed: false, playing: start, loading: !url });
+  const ready = readySound(track);
+  change({ index, length: track.durationSec, failed: false, full: false, playing: start, loading: !ready });
   phoneCard();
-  if (url) return put(url);
+  if (ready) return put(ready);
   // The song before does not go on while this one is on its way
   speaker().pause();
   change({ playing: false });
-  prepareSong(track.audio!).then(
-    (ready) => mine === request && put(ready),
+  prepareSound(track).then(
+    (sound) => mine === request && put(sound),
     () => mine === request && change({ loading: false, failed: true })
   );
 }
 
 /** Starts this disc, in place of the one that was playing. */
-export function playDisc(disc: MusicProject, tracks: Track[], index = 0) {
+export function playDisc(disc: MusicProject, tracks: Track[], index: number, isMine: boolean) {
   keepHeard();
-  now = { disc, tracks, index, playing: false, loading: false, failed: false, length: tracks[index].durationSec };
+  now = { disc, tracks, index, isMine, playing: false, loading: false, failed: false, full: false, length: tracks[index].durationSec };
   open(index, true);
+}
+/** The disc that is playing has other songs now: it became the person's, or its artist opened more. The song goes on. */
+export function updateDisc(disc: MusicProject, tracks: Track[], isMine: boolean) {
+  if (!now || now.disc.id !== disc.id) return;
+  const current = now.tracks[now.index].id;
+  const index = tracks.findIndex((t) => t.id === current);
+  if (index < 0) return;
+  keepHeard();
+  change({ disc, tracks, index, isMine });
+  phoneCard();
 }
 export function playTrack(index: number) {
   keepHeard();

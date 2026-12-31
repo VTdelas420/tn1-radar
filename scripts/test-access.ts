@@ -5,8 +5,11 @@
 import { addDoc, collection, deleteDoc, doc, getDoc, getDocs, setDoc, updateDoc } from 'firebase/firestore';
 import { cloudCreatePressing, cloudRedeem } from '../src/lib/cdCloud';
 import { cloudDeleteRelease, cloudLoadShop, cloudSaveRelease, cloudSetOut } from '../src/lib/releasesCloud';
+import { cloudListOpenings, cloudSaveOpening } from '../src/lib/discOpeningsCloud';
+import type { SavedOpening } from '../src/lib/discOpenings';
+import { cloudAddSeller } from '../src/lib/sellersCloud';
 import { cloudListSongs, cloudReadSong, cloudSaveSong } from '../src/lib/songsCloud';
-import { account, check, client, finish, makeAdmin, refused, run } from './emulator-clients';
+import { account, check, client, finish, makeAdmin, refused, run, verifyEmail } from './emulator-clients';
 
 const [team, mate, ana, bia] = await Promise.all(['equipe', 'colega', 'ana', 'bia'].map(account));
 await Promise.all([team, mate].map((a) => makeAdmin(a.uid)));
@@ -23,8 +26,51 @@ const song = (await cloudListSongs(ana.db, disc.id))['1'];
 const heard = new Uint8Array(await (await cloudReadSong(ana.db, disc.id, 1, song)).arrayBuffer());
 check('quem tem o CD ouve a música inteira', song.parts === 3 && heard.length === file.length && heard.every((b, i) => b === file[i]));
 check('quem não tem o CD não ouve', await refused(cloudReadSong(bia.db, disc.id, 1, song)));
-check('quem não tem o CD nem vê a lista', await refused(cloudListSongs(bia.db, disc.id)));
 check('sem conta não ouve', await refused(cloudReadSong(out.db, disc.id, 1, song)));
+
+// What the artist leaves open: song 1 closed, 2 open, 3 the bonus
+const small = file.slice(0, 1000);
+for (const n of [2, 3]) await cloudSaveSong(team.db, disc.id, n, small);
+const songs = await cloudListSongs(out.db, disc.id);
+check('sem conta vê quantos pedaços há, sem áudio', Object.keys(songs).length === 3);
+const hears = async (who: { db: typeof ana.db }, n: number) => !(await refused(cloudReadSong(who.db, disc.id, n, songs[n])));
+const heardBy = async (who: { db: typeof ana.db }) => (await Promise.all([1, 2, 3].map((n) => hears(who, n)))).map(Number).join('');
+const opening = (more: Partial<SavedOpening> = {}): SavedOpening => ({ projectId: disc.id, artistName: disc.artistName, open: [2], updatedAt: 1, ...more });
+const [artist, other] = await Promise.all(['artista', 'outro'].map(account));
+await Promise.all([artist, other].map(verifyEmail));
+await cloudAddSeller(team.db, artist.email, disc.artistName);
+await cloudAddSeller(team.db, other.email, 'Outro artista');
+check('antes da escolha nada abre', (await heardBy(out)) === '000');
+check('disco que a equipe ainda não pôs no app, o artista não abre', await refused(cloudSaveOpening(artist.db, opening())));
+await setDoc(doc(team.db, 'stock', disc.id), { projectId: disc.id, projectTitle: disc.title, artistName: disc.artistName, priceBrl: 25, artistBrl: 20, tn1Brl: 5, available: 1, updatedAt: 1 });
+check('visitante não escolhe', await refused(cloudSaveOpening(bia.db, opening())));
+check('outro artista não mexe no disco', await refused(cloudSaveOpening(other.db, opening())));
+check('nem dizendo que o disco é dele', await refused(cloudSaveOpening(other.db, opening({ artistName: 'Outro artista' }))));
+await cloudSaveOpening(artist.db, opening({ bonus: 3 }));
+check('todo mundo vê o que está aberto', (await cloudListOpenings(out.db)).some((o) => o.projectId === disc.id && o.open.join() === '2'));
+check('sem conta, ouve só a aberta', (await heardBy(out)) === '010');
+check('com conta e sem o CD, também', (await heardBy(bia)) === '010');
+check('com o disco, ouve todas', (await heardBy(ana)) === '111');
+check('outro artista não mexe depois', await refused(cloudSaveOpening(other.db, opening({ artistName: 'Outro artista' }))));
+await cloudSaveOpening(artist.db, opening({ bonus: 3, opensAt: Date.now() + 3_600_000 }));
+check('antes da data continua fechado', (await heardBy(out)) === '010');
+await cloudSaveOpening(artist.db, opening({ open: [2, 3], bonus: 3, opensAt: Date.now() - 60_000 }));
+check('no dia do Spotify abre tudo, menos o bônus', (await heardBy(out)) === '110');
+await cloudSaveOpening(artist.db, opening({ open: [] }));
+check('o artista pode fechar tudo', (await heardBy(out)) === '000');
+
+// Without compression: only for who has the CD, even the songs the artist opened
+await cloudSaveOpening(artist.db, opening({ open: [2] }));
+await cloudSaveSong(team.db, disc.id, 2, file, 'full');
+const whole = (await cloudListSongs(ana.db, disc.id, 'full'))['2'];
+const best = await cloudReadSong(ana.db, disc.id, 2, whole, 'full');
+check('com o disco, ouve sem compressão', best.size === file.length && best.type === 'audio/flac');
+check('a versão leve continua lá', (await cloudListSongs(out.db, disc.id))['2'].parts === 1);
+check('sem conta, a faixa aberta toca só na versão leve', (await heardBy(out)) === '010' && (await refused(cloudReadSong(out.db, disc.id, 2, whole, 'full'))));
+check('com conta e sem o CD, também', await refused(cloudReadSong(bia.db, disc.id, 2, whole, 'full')));
+check('faixa que não é número é recusada', await refused(cloudSaveOpening(artist.db, opening({ open: ['2'] as unknown as number[] }))));
+check('campo a mais é recusado', await refused(setDoc(doc(artist.db, 'discOpen', disc.id), { ...opening(), extra: 1 })));
+check('o artista não apaga a escolha', await refused(deleteDoc(doc(artist.db, 'discOpen', disc.id))));
 
 // Accounts have no public page
 const page = { uid: ana.uid, name: 'Ana' };

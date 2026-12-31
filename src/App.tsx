@@ -1,4 +1,5 @@
 import React, { Suspense, lazy, useEffect, useMemo, useRef, useState } from 'react';
+import { flushSync } from 'react-dom';
 import { isFirebaseEnabled, isUsingEmulators } from './lib/firebase';
 import { deleteEvent, loadEvents, saveEvent } from './lib/persistence';
 import { ArtistPageView } from './components/ArtistPageView';
@@ -6,17 +7,18 @@ import { bringToFront } from './components/CaseStage';
 import { useAuth } from './lib/auth';
 import { AccountModals } from './components/AccountModals';
 import type { MusicProject } from './types/music';
-import { LIBRARY_SAMPLE_IDS, TN1_DISCS } from './data/tn1Discs';
+import { TN1_DISCS } from './data/tn1Discs';
 import { artistKey, resolveActiveReleases } from './utils/activeReleases';
-import { discSlug, findDisc, routePath, type AppTab } from './utils/routes';
+import { discSlug, findDisc, routePath, type AppTab, type Route } from './utils/routes';
 import { useRoute } from './lib/useRoute';
+import { sampleIds, useDiscList } from './lib/discList';
 import { AreaDock } from './components/AreaDock';
 import { MiniPlayer } from './components/MiniPlayer';
-import { LibraryView } from './components/LibraryView';
+import { DiscsView } from './components/DiscsView';
+import type { FreshDisc } from './components/NewDisc';
+import { OpenDisc } from './components/OpenDisc';
 import { TopNav } from './components/TopNav';
-import { ProjectDetailView } from './components/ProjectDetailView';
 import type { MapSection } from './components/RegionalMapSearch';
-import { ShopView } from './components/ShopView';
 import { UserProfileView } from './components/UserProfileView';
 import { CheckoutView } from './components/CheckoutView';
 import { DropSheet } from './components/DropSheet';
@@ -27,16 +29,17 @@ import { isPlaceMusic, unseenDrops, type PlaceMusic } from './types/artistDrops'
 import type { CityEvent } from './types/events';
 import { useIsTeam } from './lib/team';
 import { listOwned, type OwnedCd } from './lib/cdStore';
-import { listStock } from './lib/ordersStore';
+import { listMyOrders, listStock } from './lib/ordersStore';
 import { autoPix, salesReady } from './lib/sales';
 import { loadArtistProfiles, useArtistProfiles } from './lib/artistProfiles';
+import { loadDiscOpenings, useDiscOpenings, withOpening } from './lib/discOpenings';
 import { loadShop, useShopState } from './lib/releasesStore';
 import { isInShop, releaseDisc } from './types/releases';
-import { NO_DROPS, loadDrops, placeDiscId, redeemMusic, type DropsView } from './lib/dropsStore';
+import { NO_DROPS, loadDrops, placeDisc, placeDiscId, redeemMusic, usePlaceCovers, type DropsView } from './lib/dropsStore';
 import { keepSeen, readSeen } from './lib/seenDrops';
-import type { Stock } from './utils/orders';
+import { boughtOrder, type Order, type Stock } from './utils/orders';
 
-// What not everyone opens comes only when it is opened: the shop starts sooner
+// Each screen comes when it is opened, and the main ones a little before (below)
 const loadMap = () => import('./components/RegionalMapSearch');
 const loadScanner = () => import('./components/CdScanView');
 const RegionalMapSearch = lazy(() => loadMap().then((m) => ({ default: m.RegionalMapSearch })));
@@ -59,10 +62,11 @@ export default function App() {
   useArtistProfiles();
   useEffect(() => {
     loadArtistProfiles().catch((err) => console.error('Falha ao ler os perfis dos artistas:', err));
+    loadDiscOpenings().catch((err) => console.error('Falha ao ler as faixas abertas:', err));
   }, []);
-  // Once the first screen is there, the map and the scanner come too, so that they open at once
+  // Once the first screen is there, the others come too, so that they open at once
   useEffect(() => {
-    const t = setTimeout(() => void loadScanner().then(loadMap).catch(() => {}), 4000);
+    const t = setTimeout(() => void loadMap().then(() => import('./lib/caseScene')).then(loadScanner).catch(() => {}), 4000);
     return () => clearTimeout(t);
   }, []);
   // The screen, the disc, the artist and the event that are open, all in the address
@@ -74,7 +78,11 @@ export default function App() {
   const isTeam = useIsTeam();
   // The discs that come with the app and the ones the team put in the shop. One taken out of it stays for who has it.
   const shop = useShopState();
-  const projects = useMemo(() => resolveActiveReleases([...TN1_DISCS, ...shop.releases.filter((r) => r.published).map(releaseDisc)]), [shop.releases]);
+  const openings = useDiscOpenings();
+  const projects = useMemo(
+    () => resolveActiveReleases([...TN1_DISCS, ...shop.releases.filter((r) => r.published).map(releaseDisc)]).map((d) => withOpening(d, openings)),
+    [shop.releases, openings]
+  );
   const inShop = useMemo(() => projects.filter((p) => isInShop(p.id, shop)), [projects, shop]);
   /** Whose discs are in the app: they can send things to who has them */
   const discArtists = useMemo(() => [...new Set(projects.filter((p) => p.cd).map((p) => p.artistName))], [projects]);
@@ -86,7 +94,6 @@ export default function App() {
   const [editingEvent, setEditingEvent] = useState<CityEvent | null>(null);
   const openArtist = (name: string) => go({ tab: route.tab, artist: artistKey(name) });
   const openEvent = (ev: CityEvent) => go({ ...route, event: ev.id });
-  const selectedProject = (route.disc && findDisc(route.disc, projects)) || null;
   const selectedEvent = (route.event && events.find((e) => e.id === route.event)) || null;
   const selectedArtist = route.artist && projects.find((p) => artistKey(p.artistName) === route.artist)?.artistName;
   const buyingProject = (route.buy && findDisc(route.buy, projects)) || null;
@@ -120,26 +127,17 @@ export default function App() {
       cancelled = true;
     };
   }, []);
-  // A disc opened right after scanning it, or music just got in a place: it comes to the front of "Meus discos"
-  const [scannedDiscId, setScannedDiscId] = useState<string | undefined>(undefined);
-  const openScannedDisc = (project: MusicProject) => {
-    setScannedDiscId(project.id);
-    go({ tab: 'profile' });
-  };
-
   // CDs: the ones this person has, the code that came in a QR link, and the codes screen of a release
   const [ownedCds, setOwnedCds] = useState<OwnedCd[]>([]);
   const [initialCdCode, setInitialCdCode] = useState<string | undefined>(() =>
     opensRedeemLink() ? new URLSearchParams(location.search).get('codigo') ?? undefined : undefined
   );
   const ownedCdByProject = Object.fromEntries(ownedCds.map((c) => [c.projectId, c]));
-  /** From the artist's page: to the disc the person has, or to where it is sold */
-  const openFromArtist = (disc: MusicProject) => {
-    const has = ownedCdByProject[disc.id] !== undefined;
-    if (!has && !isInShop(disc.id, shop)) return go({ tab: route.tab, disc: discSlug(disc, projects) });
-    bringToFront(has ? 'library' : 'shop', disc.id);
-    go({ tab: has ? 'profile' : 'shop' });
-  };
+  const [isSearching, setIsSearching] = useState(false);
+  // The phone's back button leaves the list: the search does not wait there
+  useEffect(() => setIsSearching(false), [route]);
+  /** At once, still inside the tap: iPhones only open the keyboard then */
+  const openSearch = () => flushSync(() => setIsSearching(true));
   const refreshOwnedCds = () =>
     listOwned()
       .then(setOwnedCds)
@@ -163,7 +161,7 @@ export default function App() {
     .filter((name) => isTeam || name === account.sellsFor)
     .map((name) => {
       const discs = projects.filter((p) => p.cd && p.artistName === name);
-      return { name, city: discs[0].city, state: discs[0].state, discs: discs.map(({ id, title }) => ({ id, title })), mine: !isFirebaseEnabled || name === account.sellsFor };
+      return { name, city: discs[0].city, state: discs[0].state, discs, mine: !isFirebaseEnabled || name === account.sellsFor };
     });
   const hasFans = fansOf.length > 0;
   /** The artist whose profile the area opens on, when someone comes from their page */
@@ -174,8 +172,8 @@ export default function App() {
   const refreshDrops = () => setDropsRead((n) => n + 1);
   // Another account: nothing from the one before stays on the screen
   useEffect(() => setDropsView((view) => ({ ...NO_DROPS, withMusic: view.withMusic })), [signedInUid]);
-  // Opening the map or "Meus discos" reads it again: an artist may have sent something
-  const showsDrops = activeTab === 'map' || activeTab === 'profile';
+  // Opening the map or the discs reads it again: an artist may have sent something
+  const showsDrops = activeTab === 'map' || activeTab === 'discs' ? activeTab : '';
   useEffect(() => {
     if (account.loading) return;
     let current = true;
@@ -186,23 +184,59 @@ export default function App() {
       current = false;
     };
   }, [ownedCds, account.sellsFor, account.loading, signedInUid, isTeam, dropsRead, showsDrops, discArtists]);
-  const owned = ownedCds.flatMap((cd) => projects.find((p) => p.id === cd.projectId) ?? []);
-  const library = [...owned, ...projects.filter((p) => LIBRARY_SAMPLE_IDS.includes(p.id) && !owned.includes(p))];
+  // The person's discs: the CDs in the account, everyone's in the test phase, and the music got in places of the city
+  const covers = usePlaceCovers(dropsView.redeemed, true);
+  const library = useMemo(() => {
+    const owned = ownedCds.flatMap((cd) => projects.find((p) => p.id === cd.projectId) ?? []);
+    const samples = projects.filter((p) => sampleIds.includes(p.id) && !owned.includes(p));
+    return [...owned, ...samples, ...dropsView.redeemed.flatMap((m) => (covers[m.id] ? placeDisc(m, covers[m.id]) : []))];
+  }, [ownedCds, projects, dropsView.redeemed, covers]);
+  const list = useDiscList(library, inShop, route.disc !== undefined);
+  const { discs } = list;
+  /** A disc may be open without being on the list: the team took it out of the shop */
+  const allDiscs = [...discs, ...projects.filter((p) => discs.every((d) => d.id !== p.id))];
+  const selectedDisc = (route.disc && findDisc(route.disc, allDiscs)) || null;
+  /** The discs are on the screen: from their area, or one of them opened from somewhere else */
+  const onDiscs = !route.order && !buyingProject && (selectedDisc !== null || (activeTab === 'discs' && !selectedArtist));
+  /** One the team took out of the shop is alone on its screen */
+  const isListed = selectedDisc === null || discs.includes(selectedDisc);
+  const discRoute = (disc: MusicProject): Route => ({ tab: route.tab, disc: discSlug(disc, allDiscs) });
+  // The disc in the address comes to the front
+  useEffect(() => {
+    if (selectedDisc) bringToFront('discs', selectedDisc.id);
+  }, [selectedDisc?.id]);
+  /** Takes a disc from wherever it is */
+  const openDisc = (disc: MusicProject) => (onDiscs && isListed ? bringToFront('discs', disc.id) : go(discRoute(disc)));
+  /** The person passed to another: if the address has a disc it follows, and there is still one way back */
+  const passToDisc = (disc: MusicProject) => go(discRoute(disc), true);
+  // A code has just opened this disc: first its plastic comes off, then the artist's video, then the songs. Who asks for less movement finds it open
+  const [fresh, setFresh] = useState<FreshDisc | undefined>(() => {
+    // Only on this computer: /disco/braxilia?plastico=1 opens it in its plastic again
+    const again = import.meta.env.DEV && new URLSearchParams(location.search).has('plastico') && selectedDisc;
+    return again ? { id: again.id, step: 'wrapped' } : undefined;
+  });
+  const openScannedDisc = (disc: MusicProject) => {
+    setFresh({ id: disc.id, step: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'mine' : 'wrapped' });
+    go({ tab: 'discs', disc: discSlug(disc, allDiscs) }, true);
+  };
+  // Discs from before the example catalogue was removed are not real CDs
+  const missing = ownedCds.filter((cd) => !cd.projectTitle.startsWith('[DEMO]') && projects.every((p) => p.id !== cd.projectId));
   const redeemedIds = dropsView.redeemed.map((d) => d.id);
   const placeMusic = dropsView.drops.filter(isPlaceMusic);
-  // The dot on the profile goes out as things are seen; what was new when the app opened stays marked in this visit
+  // The dot on the discs goes out as things are seen; what was new when the app opened stays marked in this visit
   const [seenBefore] = useState(readSeen);
   const [seen, setSeen] = useState(seenBefore);
   const markSeen = (ids: string[]) => setSeen((all) => (ids.every((id) => all.includes(id)) ? all : [...new Set([...all, ...ids])]));
   useEffect(() => keepSeen(seen), [seen]);
-  const hasNews = unseenDrops(dropsView.drops, library, redeemedIds, seen).length > 0;
+  const hasNew = (disc: MusicProject) => list.isMine(disc) && unseenDrops(dropsView.drops, [disc], redeemedIds, seen).length > 0;
+  const discWithNews = library.find(hasNew);
 
   const openMusic = (music: PlaceMusic) => go({ tab: 'map', drop: music.id });
   const closeMusic = () => back({ ...route, drop: undefined });
   const selectedMusic = (route.drop && [...placeMusic, ...dropsView.redeemed].find((d) => d.id === route.drop)) || null;
   const listenToMusic = (music: PlaceMusic) => {
-    setScannedDiscId(placeDiscId(music.id));
-    go({ tab: 'profile' });
+    // Its cover may still be on the way: the disc opens as soon as it comes
+    go({ tab: 'discs', disc: placeDiscId(music.id) });
   };
   /** The person is in the place. Without an account it asks for one first: that is where the music stays. */
   const redeem = (music: PlaceMusic) =>
@@ -237,6 +271,27 @@ export default function App() {
   }, [route.order]);
   const onSale = salesReady ? stock.filter((s) => isInShop(s.projectId, shop)) : [];
 
+  /** For the sticker on the plastic; none on a disc that cannot be bought */
+  const priceOf = (disc: MusicProject) => {
+    if (!disc.cd) return 0;
+    const sold = onSale.find((s) => s.projectId === disc.id);
+    return sold && sold.available < 1 ? 0 : sold?.priceBrl ?? disc.priceBrl;
+  };
+
+  // What the person bought: a disc on its way says so, instead of being sold again
+  const [myOrders, setMyOrders] = useState<Order[]>([]);
+  useEffect(() => setMyOrders([]), [signedInUid]);
+  useEffect(() => {
+    if (!salesReady || account.loading || route.order) return;
+    let current = true;
+    listMyOrders()
+      .then((orders) => current && setMyOrders(orders))
+      .catch((err) => console.error('Falha ao ler os pedidos:', err));
+    return () => {
+      current = false;
+    };
+  }, [signedInUid, account.loading, route.order, onDiscs]);
+
   // Cloud sync status shown in a small toast (only when Firebase is configured)
   const [syncStatus, setSyncStatus] = useState<
     { kind: 'saving' | 'saved' | 'error'; message: string } | null
@@ -254,10 +309,10 @@ export default function App() {
     window.scrollTo({ top: 0 });
   };
 
-  // Every screen opens from the top
+  // Every screen opens from the top. Passing from one open disc to the next is the same screen
   useEffect(() => {
     window.scrollTo({ top: 0 });
-  }, [area, route.disc, route.artist, route.buy, route.order]);
+  }, [area, onDiscs, route.artist, route.buy, route.order]);
 
   // Modals
   // The map shows the artists or the events, and remembers which one
@@ -266,14 +321,16 @@ export default function App() {
 
   // These screens bring their own bar with the back button
   const isInnerPage = Boolean(
-    route.order || buyingProject || selectedProject || selectedArtist || ['privacy', 'terms'].includes(activeTab)
+    route.order || buyingProject || (selectedArtist && !selectedDisc) || ['privacy', 'terms'].includes(activeTab)
   );
 
   /** An area from the top or from the dock, always on its first screen */
   const openArea = (tab: AppTab) => {
+    // The dot in the dock says there is something new: the list shows on which disc
+    if (tab === 'discs' && discWithNews) bringToFront('discs', discWithNews.id);
     go({ tab });
     setInitialCdCode(undefined);
-    setScannedDiscId(undefined);
+    setFresh(undefined);
     setEditingArtist(undefined);
   };
 
@@ -319,19 +376,31 @@ export default function App() {
 
   /** From the small player to the disc that is playing */
   const openPlaying = (discId: string) => {
-    bringToFront('library', discId);
-    openArea('profile');
+    const disc = discs.find((d) => d.id === discId);
+    // One that is not on the list is alone on its screen: the other cannot come beside it
+    if (disc && selectedDisc && !discs.includes(selectedDisc)) passToDisc(disc);
+    else if (disc && onDiscs) openDisc(disc);
+    // It is the discs' area, whatever screen the person comes from
+    else if (disc) go({ ...discRoute(disc), tab: 'discs' });
     window.scrollTo({ top: 0 });
   };
 
   return (
     <div className="min-h-dvh bg-page text-ink flex flex-col font-sans selection:bg-action selection:text-white">
-      {!isInnerPage && <TopNav activeTab={activeTab} setActiveTab={openArea} isTeam={isTeam} />}
+      {!isInnerPage && (
+        <TopNav
+          activeTab={activeTab}
+          setActiveTab={openArea}
+          isTeam={isTeam}
+          onSearch={onDiscs ? openSearch : undefined}
+          onBack={selectedDisc && (activeTab !== 'discs' || !isListed) ? () => back({ tab: activeTab }) : undefined}
+        />
+      )}
 
       {/* Main Container */}
       <main
         className={`flex-1 max-w-6xl w-full mx-auto ${
-          activeTab === 'map' && !isInnerPage ? '' : 'px-6 pb-[calc(8rem+var(--mini))]'
+          activeTab === 'map' && !isInnerPage && !selectedDisc ? '' : 'px-6 pb-[calc(8rem+var(--mini))]'
         }`}
       >
         <Suspense fallback={<p className="py-20 text-center text-muted">Carregando…</p>}>
@@ -341,20 +410,46 @@ export default function App() {
           <CheckoutView
             project={buyingProject}
             stock={onSale.find((s) => s.projectId === buyingProject.id)}
-            onBack={() => back({ tab: 'shop' })}
+            onBack={() => back({ tab: 'discs', disc: route.buy })}
             onOrdered={(order) => go({ tab: route.tab, order: order.id }, true)}
           />
-        ) : selectedProject ? (
-          <ProjectDetailView
-            project={selectedProject}
-            path={routePath({ tab: activeTab, disc: discSlug(selectedProject, projects) })}
-            onBack={() => back({ tab: activeTab })}
-            onOpenArtist={() => openArtist(selectedProject.artistName)}
-            ownedCd={ownedCdByProject[selectedProject.id]}
-            stock={onSale.find((s) => s.projectId === selectedProject.id)}
-            hasMusic={dropsView.withMusic.includes(selectedProject.artistName)}
-            onBuy={() => openCheckout(selectedProject)}
-            onOpenScanner={() => openScanner()}
+        ) : onDiscs ? (
+          /* The TN1 discs */
+          <DiscsView
+            key={isListed ? 'list' : selectedDisc.id}
+            list={isListed ? list : { ...list, discs: [selectedDisc], places: [[0]] }}
+            startId={selectedDisc?.id}
+            onFront={(disc) => selectedDisc && passToDisc(disc)}
+            priceOf={priceOf}
+            cdOf={(disc) => ownedCdByProject[disc.id]}
+            fresh={fresh}
+            onFresh={(step) => setFresh((was) => was && { ...was, step })}
+            missing={missing}
+            onOpenArtist={openArtist}
+            isSearching={isSearching}
+            onCloseSearch={() => setIsSearching(false)}
+            page={(disc) => (
+              <OpenDisc
+                disc={disc}
+                isMine={list.isMine(disc)}
+                path={routePath(discRoute(disc))}
+                cd={ownedCdByProject[disc.id]}
+                fromArtists={{
+                  drops: dropsView.drops,
+                  redeemed: redeemedIds,
+                  isNew: (id) => !seenBefore.includes(id),
+                  onSeen: markSeen,
+                  onOpenMusic: openMusic,
+                }}
+                justScanned={fresh?.id === disc.id}
+                stock={onSale.find((s) => s.projectId === disc.id)}
+                hasMusic={dropsView.withMusic.includes(disc.artistName)}
+                order={boughtOrder(myOrders, disc.id)}
+                onOpenOrder={(order) => go({ tab: route.tab, order: order.id })}
+                onBuy={() => openCheckout(disc)}
+                onOpenScanner={() => openScanner()}
+              />
+            )}
           />
         ) : selectedArtist ? (
           <ArtistPageView
@@ -362,7 +457,7 @@ export default function App() {
             path={routePath({ tab: activeTab, artist: route.artist })}
             projects={projects}
             onBack={() => back({ tab: activeTab })}
-            onOpenDisc={openFromArtist}
+            onOpenDisc={openDisc}
             onEdit={
               fansOf.some((a) => a.name === selectedArtist)
                 ? () => {
@@ -393,14 +488,14 @@ export default function App() {
             onClearFocusedEvent={() => setFocusedEventId(null)}
           />
         ) : activeTab === 'cd' ? (
-          /* ESCANEAR CD: the code of each CD puts the release in the person's profile */
+          /* ESCANEAR CD: the code of each CD makes the disc the person's */
           <CdScanView
             projects={projects}
             initialCode={initialCdCode}
             onRedeemed={(cd) => setOwnedCds((prev) => [cd, ...prev.filter((c) => c.projectId !== cd.projectId)])}
             onInitialCodeUsed={() => setInitialCdCode(undefined)}
             onSold={() => void refreshStock().catch((err) => console.error('Falha ao ler o estoque:', err))}
-            onOpenLibrary={() => go({ tab: 'profile' })}
+            onOpenLibrary={() => go({ tab: 'discs' })}
             onSell={
               canSell
                 ? (code) => {
@@ -410,23 +505,6 @@ export default function App() {
                 : undefined
             }
             onOpenDisc={openScannedDisc}
-          />
-        ) : activeTab === 'profile' ? (
-          <LibraryView
-            projects={projects}
-            ownedCds={ownedCds}
-            library={library}
-            placeMusic={dropsView.redeemed}
-            fromArtists={{
-              drops: dropsView.drops,
-              redeemed: redeemedIds,
-              isNew: (id) => !seenBefore.includes(id),
-              onSeen: markSeen,
-              onOpenMusic: openMusic,
-              onOpenArtist: openArtist,
-            }}
-            onOpenScanner={() => openScanner()}
-            justScanned={scannedDiscId}
           />
         ) : (activeTab === 'sales' && !isTeam) || (activeTab === 'hand' && !canSell) || (activeTab === 'fans' && !hasFans) ? (
           <p className="py-20 text-center text-muted">
@@ -484,25 +562,14 @@ export default function App() {
           <PrivacyView onBack={() => back({ tab: 'account' })} />
         ) : activeTab === 'terms' ? (
           <TermsView onBack={() => back({ tab: 'account' })} />
-        ) : (
-          /* HOME: the TN1 discs */
-          <ShopView
-            projects={inShop}
-            ownedCds={ownedCdByProject}
-            stock={onSale}
-            onMap={dropsView.withMusic}
-            onBuy={openCheckout}
-            onOpenArtist={(proj) => openArtist(proj.artistName)}
-            onOpenScanner={() => openScanner()}
-          />
-        )}
+        ) : null}
         </Suspense>
       </main>
 
       {/* A disc or an artist stays in the area it was opened from */}
       <div className="foot quiet">
         <MiniPlayer onOpen={openPlaying} />
-        <AreaDock current={activeTab} onPick={openArea} hasNews={hasNews} isTeam={isTeam} />
+        <AreaDock current={onDiscs ? 'discs' : activeTab} onPick={openArea} hasNews={discWithNews !== undefined} isTeam={isTeam} />
       </div>
 
       {syncStatus && (

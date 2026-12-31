@@ -775,7 +775,7 @@ export const RegionalMapSearch: React.FC<RegionalMapSearchProps> = ({
         return {
           id: m.id,
           shape: 'place',
-          face: { photo: artistInfo(m.artistName)?.photo, initial: name.charAt(0).toUpperCase() },
+          face: { photo: artistInfo(m.artistName)?.photo, initial: name.charAt(0) },
           name: 'Música',
           title: `Música de ${name}`,
           at: at(m),
@@ -931,7 +931,7 @@ export const RegionalMapSearch: React.FC<RegionalMapSearchProps> = ({
           Picking a result flies there and opens its card */}
       <div className="absolute z-30 top-[72px] left-3 right-3 sm:left-6 sm:right-auto sm:w-96">
         {/* The whole bar turns into the glass of the search at once (`.map-bar` in index.css) */}
-        <div className={`map-bar ${searching ? 'is-searching' : ''}`}>
+        <div className={`map-bar ${searching ? 'is-searching' : card ? 'is-away' : ''}`}>
           <span className="dock-glass" />
           <GlassBar
             items={SECTIONS}
@@ -1088,7 +1088,7 @@ export const RegionalMapSearch: React.FC<RegionalMapSearchProps> = ({
 
       {/* The open pin: an artist (with the current disc), an event or music left in a place */}
       {card && (
-        <div className="absolute z-30 bottom-[calc(env(safe-area-inset-bottom,0px)+6rem+var(--mini))] left-3 right-3 sm:left-6 sm:right-auto sm:w-96 flex items-center rounded-3xl bg-panel">
+        <div className="rise absolute z-30 bottom-[calc(env(safe-area-inset-bottom,0px)+6rem+var(--mini))] left-3 right-3 sm:left-6 sm:right-auto sm:w-96 flex items-center rounded-3xl bg-panel">
           <button onClick={card.open} className="flex-1 min-w-0 p-3 flex items-center gap-4 text-left">
             {card.face && <ArtistFace name={card.face} className="w-16 h-16 text-2xl" />}
             {card.date && <span aria-hidden="true" className="pl-1 text-[15px]" dangerouslySetInnerHTML={{ __html: dateCaseMarkup(card.date) }} />}

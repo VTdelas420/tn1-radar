@@ -16,7 +16,7 @@ interface ArtistPageViewProps {
   path: string;
   projects: MusicProject[];
   onBack: () => void;
-  /** To "Meus discos" when the person has it, to the shop when not */
+  /** Opens the disc (OpenDisc) */
   onOpenDisc: (project: MusicProject) => void;
   /** Only for the artist and the team */
   onEdit?: () => void;
@@ -54,7 +54,7 @@ export const ArtistPageView: React.FC<ArtistPageViewProps> = ({ name, path, proj
             aria-hidden="true"
             className="w-28 h-28 rounded-full bg-control text-ink text-4xl font-bold flex items-center justify-center"
           >
-            {shown.charAt(0).toUpperCase()}
+            {shown.charAt(0)}
           </span>
         )}
         <h1 className="mt-5 text-3xl font-bold text-ink break-words">

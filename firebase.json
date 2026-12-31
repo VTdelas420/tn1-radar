@@ -73,7 +73,7 @@
         ]
       },
       {
-        "source": "/@(mapa|escanear|meus-discos|perfil|resgatar|vendas|vender|para-os-fas|privacidade|termos)",
+        "source": "/@(mapa|discos|loja|escanear|meus-discos|perfil|resgatar|vendas|vender|para-os-fas|privacidade|termos)",
         "headers": [
           {
             "key": "Cache-Control",

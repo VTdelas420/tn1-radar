@@ -17,7 +17,7 @@ export const PrivacyView: React.FC<{ onBack: () => void }> = ({ onBack }) => (
     onBack={onBack}
     sections={[
       ['Quem cuida dos seus dados', responsible, contact],
-      ['Sem conta', 'Dá para ver a Loja e o mapa sem entrar e sem dizer quem você é.'],
+      ['Sem conta', 'Dá para ver os discos e o mapa sem entrar e sem dizer quem você é.'],
       [
         'Quando você entra',
         'O login é feito pelo Google, que nos passa seu nome, seu e-mail e o endereço da sua foto. Usamos isso só para reconhecer a sua conta.',
@@ -35,7 +35,7 @@ export const PrivacyView: React.FC<{ onBack: () => void }> = ({ onBack }) => (
         'O Pix é feito no aplicativo do seu banco. Não recebemos senha nem dados da sua conta por aqui, mas o nome de quem pagou aparece no nosso extrato.',
       ],
       ['Quando você compra em mãos', 'Na compra direto com o artista não pedimos nenhum dado seu. Fica só o registro da venda, com o disco, a cópia, a data e o valor.'],
-      ['Se você é artista da TN1', 'O que você põe no perfil é público: foto, nome, de onde você é, bio e links. Você muda ou apaga quando quiser, e a equipe também pode corrigir.', 'Guardamos o e-mail do Google que a equipe liberou e as vendas em mãos que você fez. Só a equipe e você veem.', 'Guardamos também o que você manda: recados e as músicas com a capa e o lugar. Quem tem um disco seu vê, e a equipe também. Você tira quando quiser, mas a música que alguém já resgatou continua com essa pessoa.'],
+      ['Se você é artista da TN1', 'O que você põe no perfil é público: foto, nome, de onde você é, bio e links. As faixas que você deixa abertas também. Você muda ou apaga quando quiser, e a equipe também pode corrigir.', 'Guardamos o e-mail do Google que a equipe liberou e as vendas em mãos que você fez. Só a equipe e você veem.', 'Guardamos também o que você manda: recados e as músicas com a capa e o lugar. Quem tem um disco seu vê, e a equipe também. Você tira quando quiser, mas a música que alguém já resgatou continua com essa pessoa.'],
       ['Quando você denuncia', 'Guardamos o que você escreveu e o código da sua conta, para a equipe avaliar.'],
       [
         'Câmera',

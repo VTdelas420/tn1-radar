@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { MusicProject } from '../types/music';
 import type { Spot } from '../utils/caseSpots';
 import type { Wear } from '../utils/caseMarks';
@@ -15,12 +15,18 @@ interface Cases {
   spot: (index: number) => Spot | undefined;
   /** How used the person's own case is */
   wear?: (disc: MusicProject) => Wear | undefined;
+  /** This disc is still in its plastic */
+  isSealed?: (disc: MusicProject) => boolean;
+  /** This one has just become the person's, and they take its plastic off; the scene goes on without it */
+  isWrapped?: (disc: MusicProject) => boolean;
+  /** What the shop's sticker says on that plastic: title, artist and price */
+  sticker?: (disc: MusicProject) => string[] | undefined;
   /** Read when the scene is made */
   options: () => Omit<CaseSceneOptions, 'intro' | 'onReady' | 'start'> & { start: number };
 }
 
 /** Puts the discs' 3D cases over an element, receiving the one that comes from the page before (caseFlight.ts). */
-export function useCases({ discs, pad, seen, spot, wear, options }: Cases) {
+export function useCases({ discs, pad, seen, spot, wear, isSealed, isWrapped, sticker, options }: Cases) {
   const scene = useRef<CaseScene | null>(null);
   /** The plain cover holds the place until the 3D is ready, and stays when the device has none */
   const [state, setState] = useState<'loading' | 'ready' | 'flat'>('loading');
@@ -48,7 +54,7 @@ export function useCases({ discs, pad, seen, spot, wear, options }: Cases) {
       pad.current.append(host);
       scene.current = createCaseScene(
         host,
-        discs.map((d) => ({ cover: d.coverArt, back: d.artwork?.backCover, tint: d.accentColor, wear: wear?.(d) })),
+        discs.map((d) => ({ cover: d.coverArt, back: d.artwork?.backCover, tint: d.accentColor, wear: wear?.(d), sealed: isSealed?.(d), wrapped: isWrapped?.(d), sticker: sticker?.(d) })),
         {
           ...rest,
           start: flight ? lands : start,
@@ -69,7 +75,7 @@ export function useCases({ discs, pad, seen, spot, wear, options }: Cases) {
     return () => {
       current = false;
       // Not seen yet: the case still on its way goes on to the next page in its place
-      if (scene.current?.ready()) leaveCases(host, scene.current, seen(), owner);
+      if (scene.current?.ready()) leaveCases(host, scene.current, seen().map((id) => ({ id, index: discs.findIndex((d) => d.id === id) })).filter((d) => d.index >= 0), owner);
       else {
         flight?.offer(owner);
         scene.current?.dispose();
@@ -77,7 +83,12 @@ export function useCases({ discs, pad, seen, spot, wear, options }: Cases) {
       }
       scene.current = null;
     };
-  }, [discs.map((d) => d.id).join()]);
+    // A disc that becomes the person's leaves its plastic
+  }, [discs.map((d) => `${d.id}${isSealed?.(d) ? '*' : ''}`).join()]);
+
+  // The price may arrive, or change, with the cases already there
+  const stickers = sticker ? discs.map(sticker) : [];
+  useEffect(() => stickers.forEach((lines, i) => lines && scene.current?.relabel(i, lines)), [stickers.join('|'), state]);
 
   return { scene, state, arriving };
 }

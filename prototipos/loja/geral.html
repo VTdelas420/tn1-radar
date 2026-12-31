@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Loja com vários CDs (ideias)</title>
+<style>
+  * { box-sizing: border-box; margin: 0; }
+  [hidden] { display: none !important; }
+  body { background: #05070d; color: #f2f5fa; font: 16px/1.45 Helvetica, Arial, sans-serif; padding: 28px 20px 80px; }
+  header, main { max-width: 1250px; margin: 0 auto; }
+  h1 { font-size: 32px; line-height: 1.15; } header p { color: #98a1b3; margin-top: 8px; max-width: 62ch; }
+  .many { display: inline-flex; margin: 20px 0 32px; border-radius: 99px; background: rgb(16 24 54 / .9); }
+  .many button { min-height: 48px; padding: 0 26px; border: 0; border-radius: 99px; background: none; color: #98a1b3; font: 700 15px Helvetica, Arial, sans-serif; cursor: pointer; }
+  .many [aria-pressed=true] { color: #fff; background: rgb(147 175 255 / .13); box-shadow: inset 0 0 0 1px rgb(190 208 255 / .5); }
+  main { display: flex; flex-wrap: wrap; gap: 56px 40px; }
+  section { width: 390px; max-width: 100%; } section.wide { width: 100%; }
+  section > h2 { font-size: 20px; } section > p { color: #98a1b3; min-height: 72px; margin: 4px 0 16px; } .wide > p { min-height: 0; }
+  .phone { position: relative; width: 390px; max-width: 100%; height: 760px; background: #000; border-radius: 44px; overflow: hidden; box-shadow: 0 0 0 1px #26345a; }
+  .wide .phone { width: 100%; height: 700px; border-radius: 28px; }
+  .scroll { position: absolute; inset: 0; overflow: hidden auto; scrollbar-width: none; }
+  .title { font-size: 30px; font-weight: 700; padding: 34px 24px 0; }
+  .table { position: relative; pointer-events: none; } .table .cd { pointer-events: auto; }
+  .away .cd:not(.up) { opacity: 0; pointer-events: none; } .tag { transition: opacity .25s; } .up .tag { opacity: 0; }
+  /* One sealed CD: the photo of the app's own case, the plastic and the shop's sticker */
+  .cd { position: absolute; display: block; border: 0; padding: 0; background: none; color: #fff; text-align: left; cursor: grab; touch-action: pan-y; font: inherit; filter: drop-shadow(0 14px 16px rgb(0 0 0 / .85)); transition: transform .5s cubic-bezier(.23,1,.32,1), opacity .3s; user-select: none; -webkit-user-select: none; }
+  .cd.held { transition-duration: .08s; cursor: grabbing; z-index: 50 !important; }
+  .cd .case { position: relative; display: block; aspect-ratio: 334 / 300; overflow: hidden; clip-path: polygon(2.4% 3.7%, 97.7% 2.5%, 97.9% 97.2%, 2.2% 96%); background-size: 100% 100%; }
+  .cd .case::after { content: ''; position: absolute; inset: 0; background: url(film.png) center / 96% 94.5% no-repeat; mix-blend-mode: screen; }
+  .cd:nth-of-type(2n) .case::after { transform: scaleX(-1); } .cd:nth-of-type(3n) .case::after { transform: scaleY(-1); }
+  .cd .light { position: absolute; inset: 0 -60%; background: linear-gradient(105deg, transparent 42%, rgb(205 220 255 / .26) 48%, rgb(205 220 255 / .05) 52%, rgb(205 220 255 / .13) 55%, transparent 60%); mix-blend-mode: screen; z-index: 1; }
+  .tag { position: absolute; left: 7%; bottom: 8%; z-index: 2; padding: 5px 9px 6px; border-radius: 5px; background: #1c1cf0; font-size: 13px; line-height: 1.2; box-shadow: 0 1px 0 rgb(255 255 255 / .35) inset, 0 2px 5px rgb(0 0 0 / .5); transform: rotate(-2deg); }
+  .tag b, .tag span { display: block; } .big .tag { font-size: 16px; padding: 7px 12px 8px; }
+  button:focus-visible { outline: 2px solid #93afff; outline-offset: 3px; }
+  /* In the hand */
+  .hand { position: absolute; inset: 0; background: rgb(0 0 0 / .86); opacity: 0; visibility: hidden; transition: opacity .3s, visibility .3s; z-index: 60; }
+  .hand.on { opacity: 1; visibility: visible; }
+  .info { position: absolute; left: 24px; right: 24px; bottom: 34px; max-width: 390px; margin: auto; }
+  .row { display: flex; justify-content: space-between; gap: 16px; } .name { font-size: 28px; font-weight: 700; line-height: 1.15; } .muted { color: #98a1b3; } .price { font-size: 23px; font-weight: 700; padding-top: 4px; white-space: nowrap; }
+  .go { display: flex; align-items: center; justify-content: center; width: 100%; min-height: 56px; margin-top: 16px; border: 0; border-radius: 999px; background: #1c1cf0; color: #fff; font: 700 16px Helvetica, Arial, sans-serif; box-shadow: inset 0 3px 5px -2px rgb(255 255 255 / .45), inset 0 -6px 10px -5px rgb(150 175 255 / .6); }
+  .put { background: rgb(16 24 54 / .9); cursor: pointer; margin-top: 10px; box-shadow: inset 0 3px 5px -2px rgb(255 255 255 / .22), inset 0 -5px 8px -4px rgb(140 170 255 / .35); }
+  .flat .cd { position: relative; width: 100%; cursor: pointer; filter: none; } .flat .tag { display: none; }
+  .line { display: flex; gap: 12px; overflow: auto hidden; padding: 6px 24px 20px; scrollbar-width: none; } .line .cd { flex: 0 0 104px; }
+  .line [aria-pressed=false] { opacity: .55; }
+  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 26px 14px; padding: 18px 20px 60px; } .grid > :first-child { grid-column: 1 / -1; } .grid p { padding-left: 6px; line-height: 1.3; margin-top: 4px; }
+  @media (max-width: 430px) { body { padding-inline: 0; } header, section > h2, section > p { padding-inline: 20px; } }
+  @media (prefers-reduced-motion: reduce) { .cd { transition: none; } }
+</style>
+</head>
+<body>
+<header>
+  <h1>A Loja com vários CDs</h1>
+  <p>Os quatro discos são os de vocês. Com 12, eles se repetem só para ver a Loja cheia.</p>
+  <div class="many" id="many"><button aria-pressed="true" data-n="4">4 CDs</button><button aria-pressed="false" data-n="12">12 CDs</button></div>
+</header>
+<main>
+  <section><h2>A. Banquinha</h2><p>Os CDs soltos na mesa, como depois do show. Arraste um, ou toque para pegar na mão.</p>
+    <div class="phone" data-table><div class="scroll"><div class="title">Loja</div><div class="table"></div></div></div></section>
+  <section><h2>B. Um na frente</h2><p>A Loja de hoje, com os outros em fila embaixo. Toque em um para trazer.</p>
+    <div class="phone flat" id="one"><div class="title">Loja</div><div style="padding:14px 36px 0" class="front"></div><div style="padding:14px 24px 22px"><div class="row"><div><div class="name"></div><div class="muted who"></div></div><div class="price">R$ 25,00</div></div><div class="go">Comprar</div></div><div class="line"></div></div></section>
+  <section><h2>C. Fileiras</h2><p>O mais novo grande, o resto em duplas. É a loja que todo mundo já conhece.</p>
+    <div class="phone flat" id="rows"><div class="scroll"><div class="title">Loja</div><div class="grid"></div></div></div></section>
+  <section class="wide"><h2>A banquinha no computador</h2><p>A mesma mesa, mais larga.</p>
+    <div class="phone" data-table="wide"><div class="scroll"><div class="title">Loja</div><div class="table"></div></div></div></section>
+</main>
+<script>
+  // Newest first, as in the app
+  const DISCS = [['subterraneo', 'Subterrâneo', 'vt2000'], ['1999', '1999.', 'Savita'], ['piramide', 'Pirâmide', 'Malcher'], ['braxilia', 'Braxília', 'Arbage']];
+  const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const cd = ([slug, title, artist]) => { const b = document.createElement('button'); b.className = 'cd'; b.setAttribute('aria-label', `${title}, de ${artist}, R$ 25`);
+    b.innerHTML = `<span class="case" style="background-image:url(cx-${slug}.jpg)"><span class="light"></span></span><span class="tag"><b>${title}</b><span>${artist}</span><b>R$ 25</b></span>`; return b; };
+  // Where each CD lies: by hand for the first ones, then two (or five) loose columns
+  const PHONE = [[34, 8, 318, -2.5], [198, 272, 188, 3.5], [6, 300, 196, -4], [104, 462, 212, 1.5]];
+  const WIDE = [[40, 20, 430, -2.5], [470, 34, 290, 3], [770, 10, 290, -3.5], [640, 268, 300, 1.5]];
+  const lie = (i, n, wide) => {
+    if (n <= 4) return (wide ? WIDE : PHONE)[i];
+    const r = Math.sin(i * 12.9898) * 43758.5453 % 1, tilt = r * 4.5;
+    if (!wide) return i ? [i % 2 ? 196 + r * 5 : 6 + r * 5, 280 + ((i - 1) >> 1) * 178 + (i % 2 ? 0 : 26), 190, tilt] : PHONE[0];
+    if (!i) return [30, 14, 440, -2.5];
+    const k = i - 1; return k < 6 ? [474 + (k % 3) * 236 + r * 6, 18 + (k / 3 | 0) * 214 + (k % 2) * 14, 240, tilt] : [22 + (k - 6) * 236 + r * 6, 444 + (k % 2) * 12, 240, tilt];
+  };
+  function table(box, n) {
+    const wide = box.dataset.table === 'wide', t = box.querySelector('.table'), scroll = box.querySelector('.scroll'); t.replaceChildren(); box.querySelector('.hand')?.remove();
+    const hand = document.createElement('div'); hand.className = 'hand'; hand.innerHTML = '<div class="info"><div class="row"><div><div class="name"></div><div class="muted who"></div></div><div class="price">R$ 25,00</div></div><div class="go">Comprar</div><button class="go put">Pôr de volta</button></div>'; box.append(hand);
+    let end = 0, held = null;
+    const put = () => { if (!held) return; hand.classList.remove('on'); const { b, home } = held; b.style.transform = home; b.classList.remove('up'); t.classList.remove('away'); scroll.style.overflow = ''; setTimeout(() => { b.style.zIndex = b.dataset.z; t.style.zIndex = ''; }, calm ? 0 : 350); held = null; b.focus({ preventScroll: true }); };
+    hand.onclick = (e) => { if (e.target === hand || e.target.closest('.put')) put(); };
+    box.onkeydown = (e) => e.key === 'Escape' && put();
+    for (let i = 0; i < n; i++) {
+      const disc = DISCS[i % 4], [x, y, w, a] = lie(i, n, wide), b = cd(disc), home = `rotate(${a}deg)`;
+      // From the last to the first, so that the newest lies on top
+      Object.assign(b.style, { left: x + 'px', top: y + 'px', width: w + 'px', transform: home, zIndex: n - i }); b.dataset.z = n - i; if (w > 280) b.classList.add('big');
+      end = Math.max(end, y + w * .9); t.append(b);
+      let from = null, moved = false;
+      b.onpointerdown = (e) => { if (held) return; from = [e.clientX, e.clientY]; moved = false; b.setPointerCapture(e.pointerId); b.classList.add('held'); b.style.transform = `scale(1.04) ${home}`; };
+      b.onpointermove = (e) => { if (!from) return; const dx = e.clientX - from[0], dy = e.clientY - from[1]; if (Math.hypot(dx, dy) > 6) moved = true; if (moved) b.style.transform = `translate(${dx}px, ${dy}px) scale(1.04) rotate(${a + dx * .03}deg)`; };
+      const drop = () => { if (!from) return; from = null; b.classList.remove('held'); if (!held) b.style.transform = home; };
+      b.onpointerup = drop; b.onpointercancel = () => { moved = true; drop(); };
+      b.onclick = () => {
+        if (held) return put(); if (moved) return void (moved = false);
+        const W = box.clientWidth, size = Math.min(350, W - 40), k = size / w;
+        const tx = (W - size) / 2 - x + (size - w) / 2, ty = (wide ? 70 : 90) - (t.offsetTop + y - scroll.scrollTop) + (size - w) * .9 / 2;
+        held = { b, home }; b.classList.add('up'); t.classList.add('away'); scroll.style.overflow = 'hidden'; t.style.zIndex = 61; b.style.zIndex = 99; b.style.transform = `translate(${tx}px, ${ty}px) scale(${k})`;
+        hand.querySelector('.name').textContent = disc[1]; hand.querySelector('.who').textContent = disc[2]; hand.classList.add('on');
+      };
+    }
+    t.style.height = end + 60 + 'px';
+  }
+  function one(n) {
+    const box = document.getElementById('one'), line = box.querySelector('.line'); line.replaceChildren();
+    const bring = (disc, b) => { box.querySelector('.front').replaceChildren(cd(disc)); box.querySelector('.name').textContent = disc[1]; box.querySelector('.who').textContent = disc[2]; line.querySelectorAll('.cd').forEach((x) => x.setAttribute('aria-pressed', x === b)); };
+    for (let i = 0; i < n; i++) { const d = DISCS[i % 4], b = cd(d); b.onclick = () => bring(d, b); line.append(b); if (!i) bring(d, b); }
+  }
+  function rows(n) { document.querySelector('#rows .grid').replaceChildren(...Array.from({ length: n }, (_, i) => { const d = DISCS[i % 4], c = document.createElement('div'); c.append(cd(d)); c.insertAdjacentHTML('beforeend', `<p><b>${d[1]}</b><br><span class="muted">${d[2]}</span><br>R$ 25,00</p>`); return c; })); }
+  const lay = (n) => { document.querySelectorAll('[data-table]').forEach((b) => table(b, n)); one(n); rows(n); shine(); };
+  // The light runs over the plastic with the mouse and with the scroll
+  let at = innerWidth / 2, asked = 0;
+  const shine = () => { asked = 0; document.querySelectorAll('.table .light').forEach((l) => { const r = l.parentElement.getBoundingClientRect(); if (r.bottom > 0 && r.top < innerHeight) l.style.transform = `translateX(${Math.max(-32, Math.min(32, (at - r.left - r.width / 2) / 14 + (r.top - innerHeight / 2) / 16))}%)`; }); };
+  const ask = () => { asked ||= requestAnimationFrame(shine); };
+  if (!calm) { addEventListener('pointermove', (e) => { at = e.clientX; ask(); }); addEventListener('scroll', ask, { capture: true, passive: true }); }
+  document.getElementById('many').onclick = (e) => { const b = e.target.closest('button'); if (!b) return; document.querySelectorAll('#many button').forEach((x) => x.setAttribute('aria-pressed', x === b)); lay(+b.dataset.n); };
+  lay(new URLSearchParams(location.search).get('n') === '12' ? 12 : 4);
+</script>
+</body>
+</html>

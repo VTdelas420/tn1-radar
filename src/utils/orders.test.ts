@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { isSellerComplete, SELLER } from '../config/sales';
-import { discCount, readyOrders, whyNotForSale, artistPayouts, buildHandSale, buildOrder, cleanPhone, formError, newOrderNumber, regionSales, statusText, type Order, type Stock } from './orders';
+import { boughtOrder, discCount, readyOrders, whyNotForSale, artistPayouts, buildHandSale, buildOrder, cleanPhone, formError, newOrderNumber, regionSales, statusText, type Order, type Stock } from './orders';
 import { buildPixPayload } from './pix';
 
 const stock: Stock = {
@@ -128,4 +128,17 @@ test('a copy of the shop is sold in person only by who may, and while the stock 
   assert.equal(whyNotForSale(copy, { ...stock, available: 1 }, ['d'], true), null);
   assert.equal(whyNotForSale(copy, { ...stock, available: 0 }, ['d'], true), 'fora_estoque');
   assert.equal(whyNotForSale({ ...copy, withArtist: true }, { ...stock, available: 0 }, ['d'], true), null);
+});
+
+test('the disc shows the order that still leads to a CD, never a closed one without it nor a sale in person', () => {
+  const id = order().projectId;
+  const orders = [
+    order({ id: 'old', status: 'delivered', createdAt: 1 }),
+    order({ id: 'new', status: 'paid', createdAt: 2 }),
+    order({ id: 'gone', status: 'cancelled', createdAt: 3 }),
+    order({ id: 'back', status: 'refunded', createdAt: 4 }),
+    order({ id: 'hand', status: 'waiting', delivery: 'maos', createdAt: 5 }),
+  ];
+  assert.equal(boughtOrder(orders, id)?.id, 'new');
+  assert.equal(boughtOrder(orders, 'another'), undefined);
 });

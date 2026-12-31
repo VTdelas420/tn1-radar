@@ -173,15 +173,52 @@ service cloud.firestore {
       allow write: if false;
     }
 
-    // ---- the songs of the discs, in pieces: only for who has the CD ----
+    // ---- discOpen/{disc}: which songs anyone hears without the CD, chosen by the disc's artist. Public ----
+    // `open`: their numbers. From `opensAt` on (the day it comes to Spotify) all of them. Never the `bonus`.
+    function validOpening(projectId, d) {
+      return d.keys().hasOnly(['projectId', 'artistName', 'open', 'bonus', 'opensAt', 'updatedAt'])
+        && d.projectId == projectId
+        && d.artistName is string && d.artistName.size() > 0 && d.artistName.size() <= 200
+        && d.open is list
+        && d.open.size() <= 40
+        && d.open.hasOnly([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20,
+          21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40])
+        && (!('bonus' in d) || (d.bonus is int && d.bonus >= 1 && d.bonus <= 40))
+        && (!('opensAt' in d) || (d.opensAt is int && d.opensAt >= 0))
+        && d.updatedAt is int;
+    }
+    // Whose disc it is only the team says: in the stock, or by having written this first
+    function isDiscOf(projectId, artistName) {
+      let stock = /databases/$(database)/documents/stock/$(projectId);
+      return (resource != null && resource.data.artistName == artistName)
+        || (exists(stock) && get(stock).data.artistName == artistName);
+    }
+    match /discOpen/{projectId} {
+      allow read: if true;
+      allow create, update: if validOpening(projectId, request.resource.data)
+        && (isAdmin() || (sellsFor(request.resource.data.artistName) && isDiscOf(projectId, request.resource.data.artistName)));
+      allow delete: if isAdmin();
+    }
+    // The name of a piece begins with the number of its song; the ones without compression begin with "cd", which is no number and opens to nobody else
+    function openToAll(projectId, part) {
+      let path = /databases/$(database)/documents/discOpen/$(projectId);
+      return exists(path) && isOpenSong(get(path).data, int(part.split('-')[0]));
+    }
+    function isOpenSong(d, track) {
+      return d.get('bonus', 0) != track
+        && (track in d.open || ('opensAt' in d && request.time.toMillis() >= d.opensAt));
+    }
+
+    // ---- the songs of the discs, in pieces: for who has the CD, and the open ones for anyone ----
     function hasDisc(projectId) {
       return signedIn() && exists(/databases/$(database)/documents/users/$(request.auth.uid)/discs/$(projectId));
     }
     match /discSongs/{projectId} {
-      allow get: if hasDisc(projectId) || isAdmin();
+      // Only says how many pieces each song has
+      allow get: if true;
       allow write: if isAdmin();
       match /parts/{part} {
-        allow get: if hasDisc(projectId) || isAdmin();
+        allow get: if hasDisc(projectId) || isAdmin() || openToAll(projectId, part);
         allow write: if isAdmin();
       }
     }

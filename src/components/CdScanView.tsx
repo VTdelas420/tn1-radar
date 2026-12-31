@@ -8,7 +8,7 @@ import { formatBrl } from '../utils/monetization';
 import type { Order } from '../utils/orders';
 import { PixToPay } from './PixToPay';
 import { useAuth } from '../lib/auth';
-import { parseCode } from '../utils/cdCodes';
+import { copyText, parseCode } from '../utils/cdCodes';
 import type { MusicProject } from '../types/music';
 
 interface CdScanViewProps {
@@ -20,11 +20,11 @@ interface CdScanViewProps {
   onRedeemed: (owned: OwnedCd) => void;
   /** A copy was bought by its code: the stock changed */
   onSold: () => void;
-  /** To "Meus discos", where the disc is kept */
+  /** To the list, where the disc is kept */
   onOpenLibrary: () => void;
   /** Only for who sells in person: sells the copy that was scanned */
   onSell?: (code: string) => void;
-  /** The disc's page, with the artist's video and the player */
+  /** The code worked: to the disc, which the person takes out of its plastic */
   onOpenDisc: (project: MusicProject) => void;
 }
 
@@ -33,16 +33,16 @@ const ERRORS: Record<Exclude<RedeemResult, { ok: true }>['reason'], string> = {
   nao_existe: 'Não encontramos esse código. Confira se digitou igual ao do CD.',
   usado: 'Esse código já foi usado. Cada CD libera o disco uma vez só.',
   travado: 'Este CD ainda não foi vendido pelo app. Peça para quem vendeu registrar a venda: o disco abre na hora.',
-  ja_tem: 'Você já tem esse disco em Meus discos.',
+  ja_tem: 'Esse disco já é seu.',
   sem_preco: 'Este disco ainda não está à venda.',
   fora_estoque: 'Este CD não está no estoque da TN1. Fale com a gente antes de pagar.',
   falha: 'Não deu para conferir o código agora. Veja se a internet está funcionando e tente de novo.',
 };
 
-const primary = 'w-full min-h-[56px] rounded-2xl bg-action hover:bg-action-hover disabled:opacity-40 text-white font-bold';
-const secondary = 'w-full min-h-[56px] rounded-2xl bg-control hover:bg-control-hover text-ink font-bold';
+const primary = 'glass-action w-full min-h-[56px] disabled:opacity-40 font-bold';
+const secondary = 'glass-button w-full min-h-[56px] text-ink font-bold';
 
-/** The code that comes with each CD (typed, or its QR code) puts the disc in "Meus discos". When the copy was not paid for yet, its Pix comes first. */
+/** The code that comes with each CD (typed, or its QR code) makes the disc the person's. When the copy was not paid for yet, its Pix comes first. */
 export const CdScanView: React.FC<CdScanViewProps> = ({ projects, initialCode, onInitialCodeUsed, onRedeemed, onSold, onOpenLibrary, onSell, onOpenDisc }) => {
   const { loading, requireAccount } = useAuth();
   const [mode, setMode] = useState<'scan' | 'type'>(initialCode || autoPix ? 'type' : 'scan');
@@ -53,10 +53,15 @@ export const CdScanView: React.FC<CdScanViewProps> = ({ projects, initialCode, o
   const [sale, setSale] = useState<Order | null>(null);
   const autoTried = useRef(false);
   // Keep the callbacks stable so a parent re-render doesn't restart the camera
-  const onRedeemedRef = useRef(onRedeemed);
-  onRedeemedRef.current = onRedeemed;
   const onSoldRef = useRef(onSold);
   onSoldRef.current = onSold;
+  /** The disc is already the person's here, whatever they do next. One whose page is not in the app now is only told about */
+  const received = useRef((_: OwnedCd) => {});
+  received.current = (owned) => {
+    onRedeemed(owned);
+    const project = projects.find((p) => p.id === owned.projectId);
+    if (project) onOpenDisc(project);
+  };
   const onInitialUsedRef = useRef(onInitialCodeUsed);
   onInitialUsedRef.current = onInitialCodeUsed;
 
@@ -71,9 +76,9 @@ export const CdScanView: React.FC<CdScanViewProps> = ({ projects, initialCode, o
       }
       setOutcome(res);
       if (res.ok) {
-        onRedeemedRef.current(res.owned);
         // It may have closed an order
         onSoldRef.current();
+        received.current(res.owned);
       }
     } catch (err) {
       console.error('Falha ao resgatar o código:', err);
@@ -109,8 +114,8 @@ export const CdScanView: React.FC<CdScanViewProps> = ({ projects, initialCode, o
       await pretendPixArrived(order);
       const res = await redeemCode(order.code!);
       setOutcome(res);
-      if (res.ok) onRedeemed(res.owned);
       onSold();
+      if (res.ok) received.current(res.owned);
     } catch (err) {
       console.error('Falha ao liberar o disco:', err);
       setOutcome({ ok: false, reason: 'falha' });
@@ -132,26 +137,19 @@ export const CdScanView: React.FC<CdScanViewProps> = ({ projects, initialCode, o
     setMode(next);
   };
 
+  // Only for a disc whose page is not in the app now: the others open at once
   if (outcome?.ok) {
     const { owned } = outcome;
-    const project = projectOf(owned.projectId);
     return (
-      <div className="max-w-sm mx-auto pt-4 text-center" role="status">
-        {project && <img src={project.coverArt} alt="" className="w-full aspect-square object-cover rounded-3xl" />}
+      <div className="rise max-w-sm mx-auto pt-4 text-center" role="status">
         <h1 className="mt-7 text-3xl font-bold text-ink">{owned.projectTitle} é seu</h1>
         <p className="mt-1 text-muted">
-          {shownName(owned.artistName)} · cópia {owned.copy} de {owned.of}
+          {shownName(owned.artistName)} · {copyText(owned)}
         </p>
         <div className="mt-7 space-y-3">
-          {project ? (
-            <button onClick={() => onOpenDisc(project)} className={primary}>
-              Abrir o disco
-            </button>
-          ) : (
-            <button onClick={onOpenLibrary} className={primary}>
-              Ver em Meus discos
-            </button>
-          )}
+          <button onClick={onOpenLibrary} className={primary}>
+            Ver os discos
+          </button>
           <button onClick={() => switchMode(autoPix ? 'type' : 'scan')} className={secondary}>
             {autoPix ? 'Ativar outro CD' : 'Escanear outro CD'}
           </button>
@@ -173,8 +171,8 @@ export const CdScanView: React.FC<CdScanViewProps> = ({ projects, initialCode, o
             <p className="text-lg font-bold text-ink">{formatBrl(sale.priceBrl)}</p>
           </div>
         </div>
-        <p className="my-5 text-ink">Pague o Pix. Quando ele cair, o disco entra sozinho em Meus discos.</p>
-        <PixToPay order={sale} />
+        <p className="my-5 text-ink">Pague o Pix. Quando ele cair, o disco já é seu.</p>
+        <PixToPay order={sale} own />
         <button onClick={() => void paid(sale)} disabled={busy} className={`mt-6 ${primary}`}>
           Teste: simular o Pix
         </button>
@@ -187,7 +185,7 @@ export const CdScanView: React.FC<CdScanViewProps> = ({ projects, initialCode, o
   const failure = outcome && !outcome.ok ? outcome : null;
 
   return (
-    <div className="max-w-sm mx-auto pt-4 space-y-5">
+    <div className="rise max-w-sm mx-auto pt-4 space-y-8">
       <div>
         <h1 className="text-3xl font-bold text-ink">{autoPix ? 'Ativar CD' : 'Escanear CD'}</h1>
         <p className="mt-1 text-muted">O código vem dentro do CD e vale uma vez.</p>
@@ -198,7 +196,7 @@ export const CdScanView: React.FC<CdScanViewProps> = ({ projects, initialCode, o
           <p>{ERRORS[failure.reason]}</p>
           {failure.reason === 'ja_tem' && (
             <button onClick={onOpenLibrary} className="min-h-[44px] font-bold underline underline-offset-4">
-              Ver em Meus discos
+              Ver os discos
             </button>
           )}
           {failure.reason === 'travado' && onSell && (
@@ -237,11 +235,13 @@ export const CdScanView: React.FC<CdScanViewProps> = ({ projects, initialCode, o
             autoCapitalize="characters"
             autoComplete="off"
             spellCheck={false}
-            className="w-full min-h-[60px] px-4 rounded-2xl bg-control text-ink placeholder-muted text-center font-mono text-lg tracking-widest uppercase"
+            className="w-full min-h-[60px] px-4 rounded-3xl bg-control text-ink placeholder-muted text-center font-mono text-lg tracking-widest uppercase"
           />
-          <button type="submit" disabled={busy || !typed.trim()} className={primary}>
-            {busy ? 'Conferindo…' : autoPix ? 'Continuar' : 'Guardar o disco'}
-          </button>
+          {typed.trim() && (
+            <button type="submit" disabled={busy} className={primary}>
+              {busy ? 'Conferindo…' : autoPix ? 'Continuar' : 'Guardar o disco'}
+            </button>
+          )}
           <button type="button" onClick={() => switchMode('scan')} className="w-full min-h-[48px] text-muted hover:text-ink">
             Usar a câmera
           </button>

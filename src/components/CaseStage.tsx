@@ -1,19 +1,33 @@
 import React, { useEffect, useRef, useState } from 'react';
+import { shownName } from '../data/artists';
 import { useCases } from '../lib/useCases';
 import type { WaterState } from '../lib/water';
 import { turned, wearOf } from '../lib/wear';
 import type { MusicProject } from '../types/music';
 import { stageSpot } from '../utils/caseSpots';
+import { shortBrl } from '../utils/monetization';
 import { DiscCover } from './DiscCover';
 
 interface CaseStageProps {
   discs: MusicProject[];
   /** Which screen this is: each one remembers the disc the person was on */
-  screen: 'shop' | 'library' | 'disc' | 'artist';
+  screen: 'discs' | 'artist';
   /** Comes to the front first, instead of the one remembered */
   startId?: string;
   /** Touching the case in front opens the disc somewhere else, instead of turning it */
   onOpen?: (disc: MusicProject) => void;
+  /** Another disc came to the front, by the hand or by `bringToFront` */
+  onFront?: (disc: MusicProject) => void;
+  /** The list: the places going around with no end, each with one disc or with those that take turns in it (indexes in `discs`) */
+  places?: number[][];
+  /** The person's own cases are marked by use, and the others are still in their plastic. Without it, all are open and new */
+  isMine?: (disc: MusicProject) => boolean;
+  /** For the shop's sticker on the plastic; zero leaves the price out */
+  priceOf?: (disc: MusicProject) => number;
+  /** The person's new disc, still in its plastic: they pull its tape, or `isPulled` does it for them */
+  wrappedId?: string;
+  isPulled?: boolean;
+  onUnwrapped?: () => void;
   /** The cases stand over water, which follows this (the page's part of it is WaterLine) */
   water?: React.RefObject<WaterState>;
   /** Everything about the disc in front, shown under the cases, or beside them on a computer; `shore` is the place in front of the case, where the water is */
@@ -32,7 +46,7 @@ export const bringToFront = (screen: Screen, discId: string) => {
 };
 
 /** CDs in their acrylic cases, in 3D: pull sideways to pass them, touch one to turn it (or to open it, with `onOpen`). */
-export const CaseStage: React.FC<CaseStageProps> = ({ discs, screen, startId, onOpen, water, children }) => {
+export const CaseStage: React.FC<CaseStageProps> = ({ discs, screen, startId, onOpen, onFront, places, isMine, priceOf, wrappedId, isPulled, onUnwrapped, water, children }) => {
   const stage = useRef<HTMLDivElement>(null);
   const [wanted] = useState(() => asked[screen] ?? startId);
   const [front, setFront] = useState(() => Math.max(0, discs.findIndex((d) => d.id === (wanted ?? lastSeen[screen]))));
@@ -48,6 +62,14 @@ export const CaseStage: React.FC<CaseStageProps> = ({ discs, screen, startId, on
   if (listed.current === ids) shown.current = disc.id;
   const open = useRef(onOpen);
   open.current = onOpen;
+  const came = useRef(onFront);
+  came.current = onFront;
+  const bare = useRef(onUnwrapped);
+  bare.current = onUnwrapped;
+  const comes = (i: number) => {
+    setFront(i);
+    came.current?.(discs[i]);
+  };
   useEffect(() => {
     delete asked[screen];
     lastSeen[screen] = disc.id;
@@ -59,9 +81,11 @@ export const CaseStage: React.FC<CaseStageProps> = ({ discs, screen, startId, on
     discs,
     pad: stage,
     seen: () => [shown.current],
+    isSealed: isMine && ((d) => !isMine(d)),
+    isWrapped: (d) => d.id === wrappedId,
     spot: () => (stage.current ? stageSpot(stage.current.clientWidth, stage.current.clientHeight) : undefined),
-    // Only the person's own cases are marked by use; in the shop they are new
-    wear: screen === 'library' ? (d) => wearOf(d.id) : undefined,
+    sticker: priceOf && ((d) => (isMine?.(d) ? undefined : [d.title, shownName(d.artistName), priceOf(d) > 0 ? shortBrl(priceOf(d)) : ''])),
+    wear: (d) => (isMine?.(d) ? wearOf(d.id) : undefined),
     options: () => {
       listed.current = ids;
       if (awaited.current && discs.some((d) => d.id === awaited.current)) {
@@ -75,20 +99,29 @@ export const CaseStage: React.FC<CaseStageProps> = ({ discs, screen, startId, on
       setFront(start);
       return {
         start,
+        places,
         water: water && (() => water.current),
-        onFront: setFront,
+        onFront: comes,
         onAway: setAway,
-        onTurn: screen === 'library' ? (i) => turned(discs[i].id) : undefined,
+        onTurn: (i) => isMine?.(discs[i]) && turned(discs[i].id),
+        onUnwrapped: () => bare.current?.(),
         onOpen: onOpen && ((i) => open.current?.(discs[i])),
       };
     },
   });
 
+  useEffect(() => {
+    if (isPulled) scene.current?.unwrap();
+    // Without the 3D there is no plastic to take off
+    if (state === 'flat' && wrappedId) bare.current?.();
+  }, [isPulled, state, wrappedId]);
+
   const pass = useRef((_: string) => {});
   pass.current = (id) => {
     const to = discs.findIndex((d) => d.id === id);
-    if (to < 0) return;
-    if (state === 'flat') setFront(to);
+    // The address follows the hand: the one in front already is where it goes
+    if (to < 0 || id === shown.current) return;
+    if (state === 'flat') comes(to);
     else scene.current?.goTo(to);
   };
   useEffect(() => {
@@ -111,15 +144,21 @@ export const CaseStage: React.FC<CaseStageProps> = ({ discs, screen, startId, on
         {state === 'flat' ? (
           <div className="pb-4">
             <div className="max-w-xs mx-auto">
-              <DiscCover key={index} project={disc} />
+              {onOpen ? (
+                <button onClick={() => onOpen(disc)} aria-label={`Abrir ${disc.title}`} className="block w-full">
+                  <img src={disc.coverArt} alt="" className="w-full aspect-square object-cover rounded-3xl bg-control" />
+                </button>
+              ) : (
+                <DiscCover key={index} project={disc} />
+              )}
             </div>
             {discs.length > 1 && (
               <div className="mt-4 flex justify-center gap-3">
                 {([['Anterior', -1], ['Próximo', 1]] as const).map(([label, by]) => (
                   <button
                     key={label}
-                    onClick={() => setFront(index + by)}
-                    disabled={!discs[index + by]}
+                    onClick={() => comes((index + by + discs.length) % discs.length)}
+                    disabled={!places && !discs[index + by]}
                     className="glass-button min-h-[44px] px-5 text-ink disabled:opacity-40"
                   >
                     {label}
@@ -134,7 +173,9 @@ export const CaseStage: React.FC<CaseStageProps> = ({ discs, screen, startId, on
             tabIndex={0}
             role="group"
             aria-label={
-              (discs.length > 1 ? 'Discos. Setas para passar, ' : `${disc.title}. `) + (onOpen ? 'Enter para abrir.' : 'Enter para virar a caixinha.')
+              wrappedId
+                ? `${disc.title}, no plástico. Enter para abrir.`
+                : (discs.length > 1 ? 'Discos. Setas para passar, ' : `${disc.title}. `) + (onOpen ? 'Enter para abrir.' : 'Enter para virar a caixinha.')
             }
             className={`tn1-stage ${state === 'ready' ? 'is-ready' : ''} ${arriving ? 'is-arriving' : ''}`}
           >

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { parsePath, routePath, type Route } from '../utils/routes';
+import { isRoute, parsePath, routePath, type Route } from '../utils/routes';
 
 /** What each entry of the browser's history keeps */
 interface Entry {
@@ -9,16 +9,20 @@ interface Entry {
 }
 
 const entry = () => history.state as Entry | null;
+const here = () => {
+  const route = entry()?.route;
+  return isRoute(route) ? route : parsePath(location.pathname);
+};
 /** The test addresses (/?estante=30) go on while the app is being developed */
 const query = () => (import.meta.env.DEV && location.pathname !== '/resgatar' ? location.search : '');
 
 /** The current screen, kept in the browser's history: the phone's back button returns one screen. */
 export function useRoute() {
-  const [route, setRoute] = useState<Route>(() => entry()?.route ?? parsePath(location.pathname));
+  const [route, setRoute] = useState<Route>(here);
 
   useEffect(() => {
     history.replaceState({ route, inside: entry()?.inside ?? false } satisfies Entry, '', routePath(route) + query());
-    const onBack = () => setRoute(entry()?.route ?? parsePath(location.pathname));
+    const onBack = () => setRoute(here());
     window.addEventListener('popstate', onBack);
     return () => window.removeEventListener('popstate', onBack);
   }, []);

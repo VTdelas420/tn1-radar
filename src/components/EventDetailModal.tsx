@@ -40,18 +40,18 @@ export const EventDetailModal: React.FC<EventDetailModalProps> = ({ event, onClo
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-start justify-center p-3 sm:p-4 overflow-y-auto overscroll-contain bg-black/70">
+    <div className="fixed inset-0 z-50 flex items-start justify-center p-3 sm:p-4 overflow-y-auto overscroll-contain lights-out">
       <div
         ref={box}
         tabIndex={-1}
         role="dialog"
         aria-modal="true"
         aria-label={event.title}
-        className="relative w-full max-w-lg bg-panel border border-line rounded-3xl shadow-xl overflow-hidden my-auto"
+        className="relative w-full max-w-lg glass-sheet overflow-hidden my-auto"
       >
         <button
           onClick={onClose}
-          className="absolute top-2 right-2 z-10 min-w-[44px] min-h-[44px] flex items-center justify-center rounded-2xl bg-panel/90 text-ink hover:text-ink"
+          className="absolute top-3 right-3 z-10 w-11 h-11 flex items-center justify-center text-muted hover:text-ink"
           aria-label="Fechar"
         >
           <X className="w-5 h-5" />
@@ -59,19 +59,17 @@ export const EventDetailModal: React.FC<EventDetailModalProps> = ({ event, onClo
 
         <div
           aria-hidden="true"
-          className="h-36 bg-page flex items-center justify-center text-[20px]"
+          className="h-44 pt-4 flex items-center justify-center text-[20px]"
           dangerouslySetInnerHTML={{ __html: dateCaseMarkup(caseDate(event)) }}
         />
 
-        <div className="p-5 space-y-4">
+        <div className="px-6 pb-5 space-y-6">
           <div>
-            <p className={`text-xs font-semibold ${happening ? 'text-ink' : 'text-athos-300'}`}>
-              {happening ? 'Acontecendo agora' : 'Evento'}
-            </p>
-            <h2 className="text-xl font-bold text-ink mt-1">{event.title}</h2>
+            <h2 className="text-3xl leading-tight font-bold text-ink break-words">{event.title}</h2>
+            {happening && <p className="mt-1 text-athos-300">Acontecendo agora</p>}
           </div>
 
-          <ul className="space-y-2.5 text-sm text-ink">
+          <ul className="space-y-3 text-ink">
             <li className="flex gap-2.5">
               <CalendarDays className="w-4 h-4 mt-0.5 text-athos-300 shrink-0" />
               <span>{eventWhen(event)}</span>
@@ -85,32 +83,25 @@ export const EventDetailModal: React.FC<EventDetailModalProps> = ({ event, onClo
             </li>
           </ul>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-            <a
-              href={directionsUrl(event)}
-              target="_blank"
-              rel="noreferrer"
-              className="min-h-[44px] flex items-center justify-center gap-2 px-3 bg-control hover:bg-control-hover text-ink text-sm font-semibold rounded-2xl border border-line"
-            >
-              <MapPin className="w-4 h-4 text-athos-300" /> Como chegar
-            </a>
-            {isWebLink(event.link) ? (
+          <div className="space-y-3">
+            {isWebLink(event.link) && (
               <a
                 href={event.link}
                 target="_blank"
                 rel="noreferrer nofollow"
-                className="min-h-[44px] flex items-center justify-center gap-2 px-3 bg-action hover:bg-action-hover text-white text-sm font-bold rounded-2xl"
+                className="glass-action min-h-[52px] flex items-center justify-center gap-2.5 font-bold"
               >
-                <ExternalLink className="w-4 h-4" /> Ver o evento
+                <ExternalLink className="w-5 h-5" /> Ver o evento
               </a>
-            ) : (
-              <button
-                onClick={onClose}
-                className="min-h-[44px] px-3 bg-action hover:bg-action-hover text-white text-sm font-bold rounded-2xl"
-              >
-                Fechar
-              </button>
             )}
+            <a
+              href={directionsUrl(event)}
+              target="_blank"
+              rel="noreferrer"
+              className="glass-button min-h-[52px] flex items-center justify-center gap-2.5 text-ink font-bold"
+            >
+              <MapPin className="w-5 h-5" /> Como chegar
+            </a>
           </div>
 
           {onEdit && onDelete && (
@@ -127,11 +118,11 @@ export const EventDetailModal: React.FC<EventDetailModalProps> = ({ event, onClo
             </div>
           )}
 
-          <div className="pt-3 border-t border-line">
+          <div>
             {!reportOpen ? (
               <button
                 onClick={() => requireAccount('report', () => setReportOpen(true))}
-                className="min-h-[44px] px-2 text-xs font-semibold text-muted hover:text-red-400 flex items-center gap-2"
+                className="mx-auto min-h-[44px] px-2 text-sm text-muted hover:text-ink flex items-center gap-2"
               >
                 <Flag className="w-4 h-4" /> Denunciar este evento
               </button>

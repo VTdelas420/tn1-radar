@@ -3,7 +3,7 @@ import { Pause, Play } from 'lucide-react';
 import { shownName } from '../data/artists';
 import { togglePlayer, useDiscOnScreen, usePlayer, useSongTime } from '../lib/player';
 
-/** What is playing, in the glass of the dock, while the person is somewhere else in the app. Its own disc in "Meus discos" needs no bar. */
+/** What is playing, in the glass of the dock, while the person is somewhere else in the app. Its own disc, open, needs no bar. */
 export const MiniPlayer: React.FC<{ onOpen: (discId: string) => void }> = ({ onOpen }) => {
   const now = usePlayer();
   const onScreen = useDiscOnScreen();

@@ -1,10 +1,13 @@
 import * as THREE from 'three';
+import { smoothstep } from '../utils/caseRow';
 import { COVER_LIGHTS } from '../utils/coverLight';
 
 /**
  * The still black water the case in front stands over, as in the mirror pools of Brasília. It draws nothing new: it mirrors
- * what the scene has just drawn (one copy inside the graphics card and one plane), so it costs little.
+ * what the scene has just drawn (two copies inside the graphics card and one plane), so it costs little.
  * Each case is mirrored from its own foot, wherever it is as it turns, so nothing cuts it: the water has no edge.
+ * It goes on behind the cases too: through the clear side of the one in front, the case behind it is
+ * mirrored from its own foot, and over that only the shine of the plastic.
  * The sound leaves the foot of the case in soft rings, the finger makes its own, and the mirror
  * lights up as far as the song has gone.
  */
@@ -41,6 +44,12 @@ export const stillWater = (): WaterState => ({ bass: 0, pad: null, level: 0, pla
 const SHORT = 1.4;
 /** The last pixels of the water are only seen while the disc is alone on the screen (useQuiet.ts); --water in index.css counts on them */
 const HIDDEN = 94;
+/** The cases beside the one in front are only a hint in the water */
+const HINT = 0.38;
+/** What a column of a case is made of */
+const [PAPER, CLEAR, CLEAR_FRONT] = [0, 1, 2];
+/** What the water takes of it: `taken`, in the shader */
+const [ALL, ONLY_PLASTIC, NO_PLASTIC] = [0, 1, 2];
 const DROPS = 6;
 /** A ring of the finger is gone after this many seconds */
 const DROP_LIFE = 2.6;
@@ -58,7 +67,10 @@ const vertexShader = 'varying vec2 at;\nvoid main() { at = uv; gl_Position = vec
 const fragmentShader = `
 varying vec2 at;
 uniform sampler2D seen;    // all that was drawn
-uniform sampler2D feet;    // for each column, how far from the top the case there touches the water, and how tall it is; nothing, where there is none
+uniform sampler2D bare;    // the same without the plastic of the case in front
+// For each column, the case nearest to the eye and, in the second row, the one seen through it: how far from the top it touches
+// the water, how tall it is, how much of its light the water gives back and what is mirrored of it (taken). Nothing, where there is none
+uniform sampler2D feet;
 uniform sampler2D sound;
 uniform vec2 size;      // the whole drawing, in pixels of the page
 uniform float top;      // where this plane begins
@@ -80,12 +92,40 @@ vec3 tone(float along) {
   for (int i = 0; i < ${COVER_LIGHTS}; i++) c += cover[i] * max(0.0, 1.0 - abs(s - float(i)));
   return c;
 }
+// 0: all that was drawn; 1: only the plastic of the case in front; 2: all but that plastic
+vec3 taken(vec2 p, float what) {
+  if (what > 1.5) return texture2D(bare, p).rgb;
+  vec3 all = texture2D(seen, p).rgb;
+  return what > 0.5 ? max(all - texture2D(bare, p).rgb, 0.0) : all;
+}
+// What stands on a column, turned over around its foot
+vec3 mirrored(vec4 stood, float under, float x, float lift, float blur, float grain) {
+  // Where nothing stands there is nothing to mirror, not even the light in the air: it would draw a horizon
+  if (stood.y <= 0.0 || under < 0.0) return vec3(0.0);
+  vec3 mirror = vec3(0.0);
+  float sum = 0.0;
+  for (int k = -4; k <= 4; k++) {
+    float step = float(k) + grain;
+    float weight = exp(-step * step * 0.13);
+    float up = abs(under * ${SHORT.toFixed(1)} + lift + step * blur * 0.75);
+    mirror += weight * taken(vec2((x + step * blur * 0.16) / size.x, 1.0 - (stood.x - up) / size.y), stood.w);
+    sum += weight;
+  }
+  mirror /= sum;
+  // What is bright shines more in water than what is dark
+  mirror += mirror * mirror * 0.3;
+  // The far end of the mirror melts into the black: no border there either
+  float end = 1.0 - smoothstep(0.35, 0.98, under * ${SHORT.toFixed(1)} / max(stood.y, 1.0));
+  // Right under the case there is hardly any light
+  return mirror * stood.z * end * mix(0.45, 1.0, smoothstep(0.0, 10.0, under));
+}
 void main() {
   float x = at.x * size.x;
   float y = top + (1.0 - at.y) * (size.y - top);
-  vec2 here = texture2D(feet, vec2(at.x, 0.5)).rg;
+  vec2 here = texture2D(feet, vec2(at.x, 0.25)).rg;
   float under = y - (here.y > 0.0 ? here.x : surface);
-  if (under < 0.0) discard;
+  vec2 past = texture2D(feet, vec2(at.x, 0.75)).rg;
+  if (under < 0.0 && (past.y <= 0.0 || y < past.x)) discard;
   float deep = max(0.0, y - surface);
   float t = min(1.0, deep / floor_);
   float off = x - middle;
@@ -122,21 +162,9 @@ void main() {
   // The mirror, softer the deeper it is
   float blur = 0.35 + 6.5 * t;
   float grain = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))) - 0.5;
-  // Each column is turned over around the foot of what stands in it
-  vec2 stood = texture2D(feet, vec2((x + push) / size.x, 0.5)).rg;
-  vec3 mirror = vec3(0.0);
-  float sum = 0.0;
-  // Where nothing stands there is nothing to mirror, not even the light in the air: it would draw a horizon
-  if (stood.y > 0.0) for (int k = -4; k <= 4; k++) {
-    float step = float(k) + grain;
-    float weight = exp(-step * step * 0.13);
-    float up = abs(under * ${SHORT.toFixed(1)} + lift + step * blur * 0.75);
-    mirror += weight * texture2D(seen, vec2((x + push + step * blur * 0.16) / size.x, 1.0 - (stood.x - up) / size.y)).rgb;
-    sum += weight;
-  }
-  mirror /= max(sum, 1.0);
-  // What is bright shines more in water than what is dark
-  mirror += mirror * mirror * 0.3;
+  float to = x + push;
+  vec4 behind = texture2D(feet, vec2(to / size.x, 0.75));
+  vec3 mirror = mirrored(texture2D(feet, vec2(to / size.x, 0.25)), under, to, lift, blur, grain) + mirrored(behind, y - behind.x, to, lift, blur, grain);
 
   float along = (x - column.x) / (column.y - column.x);
   float place = column.x + played * (column.y - column.x);
@@ -148,13 +176,8 @@ void main() {
   // The colours arrive with the music: what was not played yet is almost without them
   mirror = mix(vec3(dot(mirror, vec3(0.3, 0.55, 0.15))), mirror, 0.4 + 0.6 * min(1.0, lit + head));
   float fade = (1.0 - t) * (1.0 - 0.35 * t);
-  // The far end of the mirror melts into the black: no border there either
-  float end = 1.0 - smoothstep(0.35, 0.98, under * ${SHORT.toFixed(1)} / max(stood.y, 1.0));
-  // Right under the case there is hardly any light
-  end *= mix(0.45, 1.0, smoothstep(0.0, 10.0, under));
   vec3 colour = tone(along);
-  // The cases beside it are only a hint in the water
-  vec3 water = mirror * light * fade * end * mix(1.0, 0.38, smoothstep(wide * 0.98, wide * 1.12, abs(off)));
+  vec3 water = mirror * light * fade;
   // The rings catch the colours of the cover
   water += colour * max(0.0, shine - 0.12) * 0.2 * (0.35 + 0.65 * lit) * fade * falling(40.0, size.x * 0.5, abs(off)) * smoothstep(0.0, 36.0, deep);
 
@@ -164,11 +187,22 @@ void main() {
   gl_FragColor = vec4(water, max(water.r, max(water.g, water.b)));
 }`;
 
+export interface Standing {
+  /** The four corners a case stands on: x, y and the y of the corner over it, in turn */
+  corners: number[];
+  /** From where to where its paper hides what is behind; the rest of it is clear */
+  paper: [from: number, to: number];
+  /** The one in front, whose plastic is drawn apart */
+  isFront: boolean;
+}
+
 export interface Water {
-  /** In pixels of the page, from the top of the drawing: its size, where the case in front stands and where the farthest ones may; and how sharp it is drawn */
-  size: (width: number, height: number, surface: number, top: number, sharp: number) => void;
-  /** After the scene, on the same drawing. `box` is where the drawing is on the screen, `spot` the case in front, in it; `cases` the four corners each case stands on: x, y and the y of the corner over it, in turn */
-  draw: (now: number, dt: number, box: DOMRect, spot: { x: number; w: number }, cases: number[][]) => void;
+  /** In pixels of the page, from the top of the drawing: its size and where the case in front stands; and how sharp it is drawn */
+  size: (width: number, height: number, surface: number, sharp: number) => void;
+  /** Between the scene and the plastic of the case in front, which is drawn on top of it */
+  before: () => void;
+  /** After all of it, on the same drawing. `box` is where the drawing is on the screen, `spot` the case in front, in it; `cases` what stands on the water */
+  draw: (now: number, dt: number, box: DOMRect, spot: { x: number; w: number }, cases: Standing[]) => void;
   dispose: () => void;
 }
 
@@ -177,8 +211,10 @@ export function createWater(renderer: THREE.WebGLRenderer, state: () => WaterSta
   const sound = new THREE.DataTexture(way, STEPS, 1, THREE.RedFormat);
   sound.minFilter = sound.magFilter = THREE.LinearFilter;
   let seen: THREE.FramebufferTexture | null = null;
+  let bare: THREE.FramebufferTexture | null = null;
   const uniforms = {
     seen: { value: null as THREE.Texture | null },
+    bare: { value: null as THREE.Texture | null },
     sound: { value: sound },
     feet: { value: null as THREE.Texture | null },
     size: { value: new THREE.Vector2(1, 1) },
@@ -218,36 +254,58 @@ export function createWater(renderer: THREE.WebGLRenderer, state: () => WaterSta
   let width = 1;
   let height = 1;
   let surface = 1;
-  let top = 0;
   let feet: THREE.DataTexture | null = null;
-  let foot = new Float32Array(1);
+  /** For each column, the case nearest to the eye and then, all over again, the one behind it: where it stands, how tall it is, its light, and what is mirrored of it */
+  let foot = new Float32Array(8);
+  let nearest = foot.subarray(0, 4);
+  let behind = foot.subarray(4);
+  /** The case being placed */
+  let one = new Float32Array(2);
   /** 1 when the disc is alone on the screen and the water goes to its end */
   let open = 0;
+  /** And how fast it is going there: it starts and ends slowly */
+  let opening = 0;
   /** Steps of the sound not yet kept */
   let owed = 0;
 
   return {
-    size: (w, h, stands, from, sharp) => {
+    size: (w, h, stands, sharp) => {
       width = w;
       height = h;
       surface = stands;
-      top = from;
       seen?.dispose();
-      seen = new THREE.FramebufferTexture(Math.max(1, Math.floor(w * sharp)), Math.max(1, Math.floor(h * sharp)));
-      seen.minFilter = seen.magFilter = THREE.LinearFilter;
+      bare?.dispose();
+      [seen, bare] = [0, 1].map(() => {
+        const copy = new THREE.FramebufferTexture(Math.max(1, Math.floor(w * sharp)), Math.max(1, Math.floor(h * sharp)));
+        copy.minFilter = copy.magFilter = THREE.LinearFilter;
+        return copy;
+      });
       uniforms.seen.value = seen;
+      uniforms.bare.value = bare;
       feet?.dispose();
-      foot = new Float32Array(2 * Math.max(1, Math.round(w)));
-      feet = new THREE.DataTexture(foot, foot.length / 2, 1, THREE.RGFormat, THREE.FloatType);
+      const columns = Math.max(1, Math.round(w));
+      foot = new Float32Array(8 * columns);
+      nearest = foot.subarray(0, 4 * columns);
+      behind = foot.subarray(4 * columns);
+      one = new Float32Array(2 * columns);
+      feet = new THREE.DataTexture(foot, columns, 2, THREE.RGBAFormat, THREE.FloatType);
       uniforms.feet.value = feet;
       uniforms.size.value.set(w, h);
-      uniforms.top.value = from;
       uniforms.surface.value = stands;
     },
+    before: () => bare && renderer.copyFramebufferToTexture(bare),
     draw: (now, dt, box, spot, cases) => {
       if (!seen || !feet) return;
+      // The water begins at the highest foot there is now: as the view leans, the cases behind go up and down
+      const top = Math.max(0, Math.floor(cases.reduce((least, { corners: c }) => Math.min(least, c[1], c[4], c[7], c[10]), surface)) - 1);
+      uniforms.top.value = top;
+      const columns = foot.length / 8;
       foot.fill(0);
-      for (const c of cases)
+      for (const { corners: c, paper, isFront } of cases) {
+        const least = Math.max(0, Math.floor(Math.min(c[0], c[3], c[6], c[9])));
+        const most = Math.min(columns - 1, Math.ceil(Math.max(c[0], c[3], c[6], c[9])));
+        if (least > most) continue;
+        one.fill(0, 2 * least, 2 * most + 2);
         for (let i = 0; i < 12; i += 3) {
           const j = (i + 3) % 12;
           const ax = c[i];
@@ -257,16 +315,42 @@ export function createWater(renderer: THREE.WebGLRenderer, state: () => WaterSta
           const by = c[j + 1];
           const bTop = c[j + 2];
           const from = Math.max(0, Math.floor(Math.min(ax, bx)));
-          const to = Math.min(foot.length / 2 - 1, Math.ceil(Math.max(ax, bx)));
+          const to = Math.min(columns - 1, Math.ceil(Math.max(ax, bx)));
           // The nearest side, which is the lowest one on the screen, is the one that is seen
           for (let x = from; x <= to; x++) {
             const part = bx === ax ? 0 : Math.min(1, Math.max(0, (x + 0.5 - ax) / (bx - ax)));
             const y = ay + (by - ay) * part;
-            if (y <= foot[2 * x]) continue;
-            foot[2 * x] = y;
-            foot[2 * x + 1] = y - (aTop + (bTop - aTop) * part);
+            if (y <= one[2 * x]) continue;
+            one[2 * x] = y;
+            one[2 * x + 1] = y - (aTop + (bTop - aTop) * part);
           }
         }
+        const beside = Math.abs((c[0] + c[3] + c[6] + c[9]) / 4 - spot.x) / spot.w;
+        const light = 1 - (1 - HINT) * smoothstep(0.2, 0.7, beside);
+        // And the same goes for the cases: the lowest one is the nearest
+        for (let x = least; x <= most; x++) {
+          const y = one[2 * x];
+          const at = 4 * x;
+          let to = behind;
+          if (y > nearest[at]) {
+            for (let k = 0; k < 4; k++) behind[at + k] = nearest[at + k];
+            to = nearest;
+          } else if (y <= behind[at]) continue;
+          to[at] = y;
+          to[at + 1] = one[2 * x + 1];
+          to[at + 2] = light;
+          to[at + 3] = x + 0.5 > paper[0] && x + 0.5 < paper[1] ? PAPER : isFront ? CLEAR_FRONT : CLEAR;
+        }
+      }
+      // The water is drawn under what is already there, so it goes up to the foot of the case behind and the plastic stays over it
+      for (let at = 0; at < nearest.length; at += 4) {
+        const made = nearest[at + 3];
+        nearest[at + 3] = made === CLEAR_FRONT ? ONLY_PLASTIC : ALL;
+        behind[at + 3] = made === CLEAR_FRONT ? NO_PLASTIC : ALL;
+        if (made === PAPER) behind[at + 1] = 0;
+        // The plastic of the others was not drawn apart: it comes with what is behind it
+        else if (made === CLEAR && behind[at + 1] > 0) nearest[at + 1] = 0;
+      }
       feet.needsUpdate = true;
       const water = state();
       const grown = box.width / width || 1;
@@ -281,7 +365,12 @@ export function createWater(renderer: THREE.WebGLRenderer, state: () => WaterSta
       sound.needsUpdate = true;
       uniforms.slip.value = owed / STEPS;
       const alone = 'quiet' in document.documentElement.dataset;
-      open += ((alone ? 1 : 0) - open) * (1 - Math.exp(-dt * (alone ? 1.6 : 7)));
+      const strength = alone ? 2.1 : 12;
+      const off = open - (alone ? 1 : 0);
+      const pull = opening + strength * off;
+      const left = Math.exp(-strength * dt);
+      open += (off + pull * dt) * left - off;
+      opening = (opening - strength * pull * dt) * left;
       uniforms.floor_.value = Math.max(1, height - surface - HIDDEN * (1 - open));
       const pad = water.pad?.getBoundingClientRect();
       if (pad?.width) uniforms.column.value.set(inX(pad.left), inX(pad.right));
@@ -309,6 +398,7 @@ export function createWater(renderer: THREE.WebGLRenderer, state: () => WaterSta
     },
     dispose: () => {
       seen?.dispose();
+      bare?.dispose();
       feet?.dispose();
       sound.dispose();
       plane.dispose();

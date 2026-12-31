@@ -1,0 +1,163 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Loja: o CD lacrado (ideia)</title>
+<style>
+  * { box-sizing: border-box; margin: 0; }
+  body { background: #05070d; color: #f2f5fa; font: 16px/1.45 Helvetica, Arial, sans-serif; padding: 28px 20px 80px; }
+  header { max-width: 1250px; margin: 0 auto 36px; }
+  h1 { font-size: 32px; line-height: 1.15; }
+  header p { color: #98a1b3; margin-top: 8px; max-width: 60ch; }
+  main { display: flex; flex-wrap: wrap; gap: 56px 40px; justify-content: center; max-width: 1330px; margin: 0 auto; }
+  section { width: 390px; max-width: 100%; }
+  section > h2 { font-size: 20px; }
+  section > p { color: #98a1b3; min-height: 72px; margin: 4px 0 16px; }
+  .phone { position: relative; width: 390px; height: 760px; background: #000; border-radius: 44px; overflow: hidden; box-shadow: 0 0 0 1px #26345a; }
+  /* The real case, photographed from the app; only its part of the picture */
+  .shot { position: absolute; left: 0; top: 0; width: 390px; height: 400px; background: url(frente.jpg) 0 -46px / 390px auto no-repeat; }
+  .back .shot { background-image: url(costas.jpg); }
+  .shot::before { content: ''; position: absolute; inset: 0 0 auto; height: 40px; background: #000; }
+  .film { position: absolute; left: 31px; top: 73px; width: 332px; height: 297px; }
+  .film canvas { position: absolute; inset: 0; width: 100%; height: 100%; mix-blend-mode: screen; }
+  .body { position: absolute; inset: 424px 24px 0; }
+  .row { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; }
+  .name { font-size: 30px; line-height: 1.15; font-weight: 700; }
+  .price { font-size: 24px; font-weight: 700; padding-top: 5px; }
+  .muted { color: #98a1b3; }
+  .who { font-size: 18px; margin-top: 4px; }
+  .go { display: flex; align-items: center; justify-content: center; width: 100%; min-height: 56px; margin-top: 18px; border: 0; border-radius: 999px; background: #1c1cf0; color: #fff; font: 700 16px Helvetica, Arial, sans-serif;
+    box-shadow: inset 0 3px 5px -2px rgb(255 255 255 / .45), inset 0 -6px 10px -5px rgb(150 175 255 / .6); }
+  .soft { background: rgb(16 24 54 / .75); box-shadow: inset 0 3px 5px -2px rgb(255 255 255 / .22), inset 0 -5px 8px -4px rgb(140 170 255 / .35); }
+  .under { margin-top: 14px; text-align: center; }
+  .song { position: absolute; border: 0; background: none; padding: 0; cursor: pointer; left: 84px; top: 235px; width: 130px; height: 44px; }
+  .song::before { content: ''; position: absolute; left: 1px; top: 11px; width: 44px; height: 22px; border-radius: 99px; background: rgb(147 175 255 / .22); box-shadow: 0 0 18px 6px rgb(62 106 230 / .55); }
+  .song i { position: absolute; left: 50px; top: 17px; display: flex; gap: 3px; align-items: center; height: 10px; }
+  .song b { width: 2px; height: 3px; border-radius: 2px; background: #dce6ff; }
+  .playing .song b { animation: bar .7s ease-in-out infinite alternate; }
+  .song b:nth-child(2n) { animation-delay: -.35s !important; } .song b:nth-child(3n) { animation-delay: -.55s !important; }
+  @keyframes bar { to { height: 11px; } }
+  button:focus-visible, input:focus-visible { outline: 2px solid #93afff; outline-offset: 3px; }
+  /* Buying */
+  .buy .shot { transform: scale(.52); transform-origin: 50% 0; top: -8px; }
+  .buy .film { left: 109px; top: 30px; width: 173px; height: 154px; }
+  .sheet { position: absolute; inset: 206px 0 0; padding: 22px 22px 0; border-radius: 34px 34px 0 0; background: rgb(14 21 48); box-shadow: inset 0 1px 0 rgb(255 255 255 / .14); }
+  .two { display: grid; grid-template-columns: 1fr 1fr; margin-top: 16px; border-radius: 99px; background: rgb(52 76 150 / .24); }
+  .two button, .places button { min-height: 48px; border: 0; background: none; color: #98a1b3; font: 700 15px Helvetica, Arial, sans-serif; border-radius: 99px; cursor: pointer; }
+  .two [aria-pressed=true], .places [aria-pressed=true] { color: #fff; background: rgb(147 175 255 / .13); box-shadow: inset 0 0 0 1px rgb(190 208 255 / .5); }
+  .places { display: grid; margin-top: 10px; border-radius: 26px; background: rgb(52 76 150 / .24); }
+  .places button { text-align: left; padding: 0 18px; font-weight: 400; color: #f2f5fa; border-radius: 26px; }
+  .fields { margin-top: 10px; border-radius: 26px; background: rgb(52 76 150 / .24); }
+  [hidden] { display: none !important; }
+  .fields label { display: flex; align-items: center; gap: 12px; min-height: 50px; padding: 0 18px; color: #98a1b3; }
+  .fields input { flex: 1; min-width: 0; height: 44px; border: 0; background: none; color: #f2f5fa; font: 16px Helvetica, Arial, sans-serif; text-align: right; outline-offset: -2px; }
+  /* Opening */
+  .half { position: absolute; inset: 0; overflow: hidden; transition: transform .9s cubic-bezier(.23,1,.32,1), opacity .7s ease; }
+  .half.top { clip-path: inset(0 0 calc(100% - 46px) 0); } .half.low { clip-path: inset(54px 0 0 0); }
+  .tape { position: absolute; left: 0; right: 0; top: 45px; height: 10px; background: linear-gradient(#5b6cff, #1c1cf0 45%, #3b3bff); opacity: .92; }
+  .pull { position: absolute; left: -14px; top: 27px; width: 60px; height: 46px; border: 0; background: none; cursor: grab; touch-action: none; }
+  .pull::after { content: ''; position: absolute; left: 0; top: 16px; width: 30px; height: 14px; border-radius: 4px 7px 7px 4px; background: linear-gradient(#a9b9ff, #3b3bff 60%, #1c1cf0); box-shadow: 0 3px 8px rgb(0 0 0 / .6); transform: rotate(-9deg); }
+  .open .half.top { transform: translate(24px, -120px) rotate(7deg); opacity: 0; }
+  .open .half.low { transform: translate(-14px, 190px) rotate(-5deg); opacity: 0; }
+  .open .pull, .open .tape { opacity: 0; pointer-events: none; transition: opacity .3s; }
+  .link { border: 0; background: none; min-height: 44px; color: #98a1b3; font: 15px Helvetica, Arial, sans-serif; text-decoration: underline; text-underline-offset: 4px; cursor: pointer; }
+  @media (max-width: 430px) { body { padding-inline: 0; } header, section > h2, section > p { padding-inline: 20px; } .phone { margin: auto; } }
+  @media (prefers-reduced-motion: reduce) { .half { transition: opacity .3s; } .open .half { transform: none !important; } .playing .song b { animation: none; height: 8px; } }
+</style>
+</head>
+<body>
+<header>
+  <h1>Na Loja, o CD está lacrado</h1>
+  <p>Na sua estante ele envelhece; na Loja ele é novo, com o plástico. Quem compra leva o lacre junto e só rasga quando o CD de verdade chega.</p>
+</header>
+<main>
+  <section>
+    <h2>1. Loja</h2>
+    <p>O preço, onde buscar e um botão. Quem compra já sabe quanto vai pagar no total.</p>
+    <div class="phone"><div class="shot"></div><div class="film" data-film></div>
+      <div class="body"><div class="row"><div><div class="name">Braxília</div><div class="who muted">Arbage</div></div><div class="price">R$ 25,00</div></div>
+        <div class="go">Comprar</div>
+        <p class="under">Sem frete, buscando em Taguatinga, Ceilândia ou no Plano Piloto</p>
+        <div class="go soft">Já tenho este CD</div></div></div>
+  </section>
+  <section>
+    <h2>2. Vire e ouça</h2>
+    <p>Uma música fica aberta, tocada na própria contracapa. Toque em “brax” para ouvir.</p>
+    <div class="phone back" id="listen"><div class="shot"></div><div class="film" data-film></div>
+      <button class="song" aria-label="Ouvir brax" aria-pressed="false"><i><b></b><b></b><b></b><b></b><b></b><b></b></i></button>
+      <div class="body"><div class="row"><div><div class="name">Braxília</div><div class="who muted">Arbage</div></div><div class="price">R$ 25,00</div></div>
+        <div class="go">Comprar</div>
+        <p class="under">As outras 6 abrem com o CD</p></div></div>
+  </section>
+  <section>
+    <h2>3. Compra curta</h2>
+    <p>O disco continua à vista. Buscando no ponto, bastam nome e WhatsApp.</p>
+    <div class="phone buy"><div class="shot"></div><div class="film" data-film></div>
+      <div class="sheet"><div class="row"><div class="name" style="font-size:24px">Como você recebe?</div></div>
+        <div class="two" data-pick><button aria-pressed="true">Buscar</button><button aria-pressed="false">Uber Moto</button></div>
+        <div class="places" data-pick id="places"><button aria-pressed="true">Praça do Relógio, Taguatinga</button><button aria-pressed="false">Terminal Ceilândia</button><button aria-pressed="false">Rodoviária do Plano Piloto</button></div>
+        <div class="fields"><label id="addr" hidden>Endereço <input autocomplete="off" placeholder="Rua ou quadra, número e bairro" /></label><label>Nome <input autocomplete="off" /></label><label>WhatsApp <input inputmode="tel" autocomplete="off" placeholder="61 99999-9999" /></label></div>
+        <div class="go">Ir para o Pix · R$ 25,00</div><p class="under muted" id="ride" hidden>A corrida é por sua conta, combinada antes.</p></div></div>
+  </section>
+  <section>
+    <h2>4. Pago, a caminho</h2>
+    <p>O CD já aparece em Meus discos, mas fechado. A espera vira parte da coisa.</p>
+    <div class="phone"><div class="shot"></div><div class="film" data-film></div>
+      <div class="body" style="text-align:center"><div class="name">Seu CD está separado</div>
+        <p class="under muted">A TN1 chama você no WhatsApp para combinar a entrega.</p>
+        <div class="go">Digitar o código do CD</div>
+        <div class="go soft">Falar com a TN1</div></div></div>
+  </section>
+  <section>
+    <h2>5. Chegou: rasgue o lacre</h2>
+    <p>Depois do código, puxe a fita azul para a direita, como no CD de verdade.</p>
+    <div class="phone" id="open"><div class="shot"></div>
+      <div class="film"><div class="half top" data-film></div><div class="half low" data-film></div><div class="tape"></div><button class="pull" aria-label="Rasgar o lacre"></button></div>
+      <div class="body" style="text-align:center" aria-live="polite"><div class="name" id="t">Puxe a fita azul</div>
+        <p class="under muted" id="d">O disco abre aqui e na sua mão.</p>
+        <button class="link" id="again" hidden>Lacrar de novo</button></div></div>
+  </section>
+</main>
+<audio id="a" preload="none" src="/musicas/braxilia/5.m4a"></audio>
+<script>
+  // The plastic: creases that leave the corners, folded ends and broad light, the same every time
+  function film(box, seed) {
+    const c = document.createElement('canvas'), W = 664, H = 594; c.width = W; c.height = H;
+    const g = c.getContext('2d'); let s = seed; const r = () => ((s = (s * 16807) % 2147483647) / 2147483647);
+    const wide = g.createLinearGradient(0, 0, W, H * .8);
+    [[0, .02], [.2, .05], [.27, .3], [.36, .1], [.6, .01], [.7, .13], [.74, .03], [1, .06]].forEach(([p, a]) => wide.addColorStop(p, `rgba(200,215,255,${a})`));
+    g.fillStyle = wide; g.fillRect(0, 0, W, H);
+    for (const [x, y] of [[0, 0], [W, 0], [0, H], [W, H]]) for (let i = 0; i < 9; i++) {
+      const to = Math.atan2(H / 2 - y, W / 2 - x) + (r() - .5) * 1.5, len = 60 + r() * r() * 330, w = 1 + r() * 5, bend = (r() - .5) * .25;
+      const ex = x + Math.cos(to) * len, ey = y + Math.sin(to) * len, mx = x + Math.cos(to + bend) * len * .55, my = y + Math.sin(to + bend) * len * .55;
+      const l = g.createLinearGradient(x, y, ex, ey); l.addColorStop(0, `rgba(235,242,255,${.35 + r() * .4})`); l.addColorStop(1, 'rgba(235,242,255,0)');
+      g.fillStyle = l; g.beginPath(); g.moveTo(x, y); g.quadraticCurveTo(mx, my, ex, ey); g.quadraticCurveTo(mx - Math.sin(to) * w, my + Math.cos(to) * w, x, y); g.fill();
+    }
+    for (let i = 0; i < 3; i++) { const y = r() * H, x = r() * W * .7, len = 50 + r() * 160; g.strokeStyle = `rgba(230,238,255,${.08 + r() * .16})`; g.lineWidth = .8 + r() * 1.2; g.beginPath(); g.moveTo(x, y); g.quadraticCurveTo(x + len / 2, y + (r() - .5) * 26, x + len, y + (r() - .5) * 34); g.stroke(); }
+    // Folded and sealed ends
+    for (const [x, d] of [[0, 1], [W, -1]]) { g.fillStyle = 'rgba(210,224,255,.12)'; g.beginPath(); g.moveTo(x, 0); g.lineTo(x + d * 30, 34); g.lineTo(x + d * 26, H - 30); g.lineTo(x, H); g.fill(); }
+    g.strokeStyle = 'rgba(225,235,255,.55)'; g.lineWidth = 1.5; g.strokeRect(1, 1, W - 2, H - 2);
+    box.prepend(c);
+  }
+  document.querySelectorAll('[data-film]').forEach((b) => film(b, 4127));
+  document.querySelectorAll('[data-pick]').forEach((p) => p.addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) p.querySelectorAll('button').forEach((x) => x.setAttribute('aria-pressed', x === b)); }));
+
+  document.querySelector('.two').addEventListener('click', () => { const uber = document.querySelector('.two button:last-child').getAttribute('aria-pressed') === 'true'; document.getElementById('places').hidden = uber; document.getElementById('addr').hidden = document.getElementById('ride').hidden = !uber; });
+
+  const a = document.getElementById('a'), listen = document.getElementById('listen'), song = listen.querySelector('.song');
+  song.onclick = () => (a.paused ? a.play().catch(() => {}) : a.pause());
+  a.onplay = a.onpause = a.onended = () => { listen.classList.toggle('playing', !a.paused); song.setAttribute('aria-pressed', !a.paused); };
+
+  const phone = document.getElementById('open'), pull = phone.querySelector('.pull'), tape = phone.querySelector('.tape');
+  const t = document.getElementById('t'), d = document.getElementById('d'), again = document.getElementById('again'); let from = null, p = 0;
+  const show = () => { pull.style.transform = `translateX(${p * 306}px)`; tape.style.clipPath = `inset(0 0 0 ${p * 100}%)`; };
+  const opened = () => { from = null; p = 1; show(); phone.classList.add('open'); t.textContent = 'Este CD é seu'; d.textContent = 'As músicas e o vídeo do projeto estão abertos.'; again.hidden = false; };
+  pull.onpointerdown = (e) => { from = e.clientX - p * 306; pull.setPointerCapture(e.pointerId); };
+  pull.onpointermove = (e) => { if (from === null) return; p = Math.max(p, Math.min(1, (e.clientX - from) / 306)); show(); if (p > .93) opened(); };
+  pull.onpointerup = pull.onpointercancel = () => (from = null);
+  pull.onkeydown = (e) => { if (e.key === 'Enter' || e.key === ' ' || e.key === 'ArrowRight') { e.preventDefault(); opened(); } };
+  again.onclick = () => { p = 0; show(); phone.classList.remove('open'); t.textContent = 'Puxe a fita azul'; d.textContent = 'O disco abre aqui e na sua mão.'; again.hidden = true; pull.focus({ preventScroll: true }); };
+</script>
+</body>
+</html>

@@ -5,12 +5,11 @@ Demonstração: https://tn1-app.web.app (versão antiga até a próxima publica�
 
 ## As telas
 
-Fundo preto, logo da TN1, capas grandes e poucos botões, no espírito do [untitled]. O rodapé flutuante tem **Loja, Mapa e Meus discos**. No topo ficam sempre o botão de **escanear** e o **perfil** (a conta, os pedidos e, para artistas e equipe, as ferramentas).
+Fundo preto, logo da TN1, capas grandes e poucos botões, no espírito do [untitled]. O app abre no **mapa**. O rodapé flutuante tem **Mapa e Discos**. No topo ficam sempre o botão de **escanear** e o **perfil** (a conta, os pedidos e, para artistas e equipe, as ferramentas).
 
-- **Loja:** os CDs em caixinhas 3D, como em Meus discos, um por vez, com preço e Comprar embaixo. A compra pede login, nome, WhatsApp e lugar, e mostra o Pix. Está fechada até os dados de quem vende estarem completos.
-- **Página do disco:** capa que vira, "Ouvir no Spotify" (só quando há link), "Já tenho este CD" e um texto curto. O que está vazio não aparece.
-- **Escanear CD:** câmera, foto ou código digitado. Avisa quando o código não existe, já foi usado, ou quando a pessoa já tem o disco (o código não é gasto).
-- **Meus discos:** os CDs da pessoa em caixinhas de acrílico em 3D. Puxar para o lado passa os discos, tocar vira a caixinha, e embaixo ficam o player, as faixas, o vídeo do artista, o número da cópia e os links. Com o banco ligado, os discos ficam na conta e aparecem em qualquer celular; no modo demonstração, só neste navegador.
+- **Discos:** um CD na frente, em 3D, sobre a água (no plástico, se não é da pessoa), a ponta dos vizinhos e, embaixo, o nome, o artista e as faixas, sempre à vista. Primeiro vêm os da pessoa, depois os outros, em ordem sorteada, sem fim. Puxar passa; tocar vira a caixinha. No que não é da pessoa, Comprar já traz o preço, as faixas abertas tocam e as outras têm cadeado; quais ficam abertas o artista escolhe na área dele. A compra pede nome, WhatsApp e lugar; a conta, só na hora do Pix. Está fechada até os dados de quem vende estarem completos.
+- **Escanear CD:** câmera, foto ou código digitado. Avisa quando o código não existe, já foi usado, ou quando a pessoa já tem o disco (o código não é gasto). O código certo leva ao disco no plástico: puxar a fita azul abre, e depois vêm "é seu", a cópia, Ouvir e o trailer.
+- **O disco que é da pessoa:** embaixo do CD ficam o player, as faixas, o vídeo do artista, o número da cópia e os links. Com o banco ligado, os discos ficam na conta e aparecem em qualquer celular; no modo demonstração, só neste navegador.
 - **Página do artista:** foto, nome, de onde é, bio, links e discos. O artista preenche na Área do artista; a equipe corrige pelo lápis na página.
 - **Mapa:** em 3D, ocupa a tela toda. Tem busca, aproximar, afastar, setas para passar pelas cidades e o seletor Artistas ou Eventos. Caixinha do CD = artista, pirâmide invertida = evento, rosto num círculo = música que o artista deixou. Tocar no pino leva a câmera até os prédios e abre um cartão; tocar no cartão abre a página. Limitado ao DF e Entorno.
 
@@ -32,7 +31,7 @@ Sem banco, abrir o app uma vez com `?equipe=1` no fim do endereço (`?equipe=0` 
 
 1. Rodar `npx vite --port=3001 --mode demo` e abrir http://localhost:3001/?equipe=1.
 2. No perfil, abrir os códigos do Braxília, gerar 2 e clicar em "Testar resgate".
-3. O disco aparece em Meus discos, com o número da cópia.
+3. O disco aparece em Discos, com o número da cópia.
 
 A câmera só abre em https ou no localhost; fora disso, ler de uma foto e digitar funcionam.
 

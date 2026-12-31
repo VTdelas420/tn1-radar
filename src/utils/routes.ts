@@ -1,6 +1,6 @@
 import { artistKey } from './activeReleases';
 
-export type AppTab = 'shop' | 'cd' | 'map' | 'profile' | 'account' | 'sales' | 'hand' | 'fans' | 'privacy' | 'terms';
+export type AppTab = 'discs' | 'cd' | 'map' | 'account' | 'sales' | 'hand' | 'fans' | 'privacy' | 'terms';
 
 /** Where the person is: one of the main screens, with a disc, an artist or an event open on top of it. */
 export interface Route {
@@ -20,10 +20,10 @@ export interface Route {
 }
 
 const TAB_PATHS: Record<AppTab, string> = {
-  shop: '/',
-  map: '/mapa',
+  // The app opens on the map
+  map: '/',
+  discs: '/discos',
   cd: '/escanear',
-  profile: '/meus-discos',
   account: '/perfil',
   sales: '/vendas',
   hand: '/vender',
@@ -31,6 +31,9 @@ const TAB_PATHS: Record<AppTab, string> = {
   privacy: '/privacidade',
   terms: '/termos',
 };
+
+/** An entry of the browser's history may be from an older version of the app, with screens that are gone */
+export const isRoute = (route: Route | undefined): route is Route => route !== undefined && route.tab in TAB_PATHS;
 
 export function routePath({ tab, disc, artist, event, drop, buy, order }: Route): string {
   if (order) return `/pedido/${encodeURIComponent(order)}`;
@@ -42,7 +45,7 @@ export function routePath({ tab, disc, artist, event, drop, buy, order }: Route)
   return TAB_PATHS[tab];
 }
 
-/** The screen an address opens; an unknown one opens the shop. */
+/** The screen an address opens; an unknown one opens the map, the main one. /meus-discos and /mapa are from older versions of the app. */
 export function parsePath(pathname: string): Route {
   const [, kind, raw] = pathname.split('/');
   let id = '';
@@ -51,23 +54,22 @@ export function parsePath(pathname: string): Route {
   } catch {
     /* a broken address opens the main screen */
   }
-  if (id && kind === 'disco') return { tab: 'shop', disc: id };
-  if (id && kind === 'artista') return { tab: 'shop', artist: artistKey(id) };
+  if (id && kind === 'disco') return { tab: 'discs', disc: id };
+  if (id && kind === 'artista') return { tab: 'discs', artist: artistKey(id) };
   if (id && kind === 'evento') return { tab: 'map', event: id };
   if (id && kind === 'musica') return { tab: 'map', drop: id };
-  if (id && kind === 'comprar') return { tab: 'shop', buy: id };
+  if (id && kind === 'comprar') return { tab: 'discs', buy: id };
   if (id && kind === 'pedido') return { tab: 'account', order: id };
   // The QR code of each CD opens /resgatar?codigo=…
   if (kind === 'resgatar' || kind === 'escanear') return { tab: 'cd' };
-  if (kind === 'mapa') return { tab: 'map' };
-  if (kind === 'meus-discos') return { tab: 'profile' };
+  if (['discos', 'meus-discos', 'disco', 'artista', 'comprar'].includes(kind)) return { tab: 'discs' };
   if (kind === 'perfil') return { tab: 'account' };
   if (kind === 'vendas') return { tab: 'sales' };
   if (kind === 'vender') return { tab: 'hand' };
   if (kind === 'para-os-fas') return { tab: 'fans' };
   if (kind === 'privacidade') return { tab: 'privacy' };
   if (kind === 'termos') return { tab: 'terms' };
-  return { tab: 'shop' };
+  return { tab: 'map' };
 }
 
 /** A disc's address: its slug, or its id when another disc has the same one. */

@@ -157,6 +157,12 @@ export function statusText(o: Pick<Order, 'status' | 'informedAt'> & { delivery?
   return o.delivery === 'maos' ? 'Entregue, conferindo o Pix' : 'Conferindo o Pix';
 }
 
+/** The person's order of this disc that still leads to a CD to open: from the Pix to the CD already in their hands. */
+export const boughtOrder = (orders: Order[], projectId: string): Order | undefined =>
+  orders
+    .filter((o) => o.projectId === projectId && !isHandSale(o) && o.status !== 'cancelled' && o.status !== 'refunded')
+    .sort((a, b) => b.createdAt - a.createdAt)[0];
+
 /** Orders of a CD through the app that TN1 still has to deliver. */
 const isOpenOrder = (o: Order): boolean => !isHandSale(o) && !isClosed(o.status);
 

@@ -110,7 +110,7 @@ const PicturePick: React.FC<{ name: string; picture?: string; onPick: (file?: Fi
 
 const ReleaseForm: React.FC<{ initial?: Release; artists: string[]; onDone: () => void }> = ({ initial, artists, onDone }) => {
   const [title, setTitle] = useState(initial?.title ?? '');
-  const [artist, setArtist] = useState(initial?.artistName ?? '');
+  const [artist, setArtist] = useState(initial ? shownName(initial.artistName) : '');
   const [releaseDate, setReleaseDate] = useState(initial?.releaseDate ?? '');
   const [place, setPlace] = useState(initial?.place ?? '');
   const [cdReady, setCdReady] = useState(initial?.cdReady ?? false);
@@ -141,7 +141,7 @@ const ReleaseForm: React.FC<{ initial?: Release; artists: string[]; onDone: () =
     if (!artist.trim()) return setError('Escreva o nome do artista.');
     if (!releaseDate) return setError('Escolha o dia do lançamento.');
     // The same artist written another way would become two
-    const known = artists.find((name) => artistKey(name) === artistKey(artist));
+    const known = artists.find((name) => [name, shownName(name)].some((n) => artistKey(n) === artistKey(artist)));
     const release: Release = {
       id: initial?.id ?? `disco-${crypto.randomUUID()}`,
       title: title.trim(),
@@ -172,7 +172,7 @@ const ReleaseForm: React.FC<{ initial?: Release; artists: string[]; onDone: () =
         </FieldGroup>
         <datalist id="release-artists">
           {artists.map((name) => (
-            <option key={name} value={name} />
+            <option key={name} value={shownName(name)} />
           ))}
         </datalist>
       <FieldGroup>

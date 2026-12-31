@@ -199,7 +199,7 @@ body:has(header [aria-expanded="true"]) .tn1-light { display: none; }
   margin-inline: auto;
   padding-top: 0.75rem;
 }
-/* Meus discos: the case in front stands over still water (water.ts), drawn on under the stage, behind the disc's name */
+/* The discs (DiscsView): the case in front stands over still water (water.ts), drawn on under the stage, behind the disc's name */
 .has-water {
   --stage: min(100vw, 50dvh);
   /** From the foot of the case to the foot of the stage (stageSpot in caseSpots.ts) */
@@ -214,7 +214,7 @@ body:has(header [aria-expanded="true"]) .tn1-light { display: none; }
 }
 .has-water .tn1-discs__page { position: relative; z-index: 1; padding-top: 0; pointer-events: none; }
 /* The disc's name stands on the water: the hand goes through it, but not through what can be pressed */
-:root:not([data-quiet]) .has-water .tn1-discs__page :is(.disc-rest, .disc-name button, [role='dialog']) { pointer-events: auto; }
+:root:not([data-quiet]) .has-water .tn1-discs__page :is(.disc-rest, .disc-name button) { pointer-events: auto; }
 .water-line {
   position: relative;
   height: calc(var(--shore) + var(--gap) - 12px);
@@ -278,27 +278,30 @@ body:has(header [aria-expanded="true"]) .tn1-light { display: none; }
   .has-water .disc-name button { font-size: 1.125rem; text-align: left; }
 }
 
-/* Only listening (useQuiet.ts): the disc stays alone. It leaves slowly and comes back at once */
+/* Only listening (useQuiet.ts): the disc stays alone. All leaves slowly, from the foot of the screen up to the disc, as water
+   goes down, starting and ending with no jolt; and it comes back at once */
+:root { --calm: cubic-bezier(0.37, 0, 0.5, 1); }
 .quiet { transition: opacity 0.2s; }
-:root[data-quiet] .quiet { opacity: 0; pointer-events: none; transition: opacity 1.4s; }
+:root[data-quiet] .quiet { opacity: 0; pointer-events: none; transition: opacity 1.8s 0.2s var(--calm); }
+:root[data-quiet] .disc-name.quiet { transition-delay: 0.4s; }
 .only-quiet { opacity: 0; translate: 0 84px; pointer-events: none; transition: opacity 0.2s; }
-:root[data-quiet] .only-quiet { opacity: 1; transition: opacity 1.4s 0.5s; }
+:root[data-quiet] .only-quiet { opacity: 1; transition: opacity 2s 1.6s var(--calm); }
 :root[data-quiet], :root[data-quiet] * { cursor: none !important; }
 /* The disc alone may rise behind the logo: the bar lets it be seen, and is only dark again once it is back in its place */
-.top-bar { transition: background-color 0.2s 0.5s, backdrop-filter 0.2s 0.5s; }
-:root[data-quiet] .top-bar { background-color: transparent; backdrop-filter: none; transition: none; }
+.top-bar { transition: background-color 0.2s 0.5s; }
+:root[data-quiet] .top-bar { background-color: transparent; transition: background-color 0.6s var(--calm); }
 /* On a computer the disc also goes to the middle of the screen, once the songs beside it are leaving, and comes back at once */
 @media (min-width: 1024px) and (min-height: 481px) {
   :root[data-quiet] { scrollbar-color: transparent transparent; }
   /* From the middle of its column to the middle of the page: the column is 1.15 of 2.15 parts, less the gap */
   :root[data-quiet] .has-water .tn1-discs__top {
     translate: calc(43.478% + 2.5rem) var(--lift);
-    transition: translate 1.5s 0.35s cubic-bezier(0.77, 0, 0.175, 1);
+    transition: translate 3.2s 0.3s var(--calm);
   }
   .has-water .quiet { transition: opacity 0.25s 0.12s; }
-  :root[data-quiet] .has-water .quiet { transition: opacity 0.8s; }
+  :root[data-quiet] .has-water .quiet { transition: opacity 1.2s var(--calm); }
   .has-water .only-quiet { position: fixed; top: calc(72px + var(--stage) * 1.31 + var(--lift)); translate: none; }
-  :root[data-quiet] .has-water .only-quiet { transition: opacity 1.2s 1.4s; }
+  :root[data-quiet] .has-water .only-quiet { transition: opacity 1.8s 2.4s var(--calm); }
 }
 @media (prefers-reduced-motion: reduce) { .has-water .tn1-discs__top { transition: none !important; } }
 
@@ -331,12 +334,12 @@ body:has(header [aria-expanded="true"]) .tn1-light { display: none; }
   display: flex;
   flex-direction: column;
   align-items: center;
-  width: 210px;
+  width: 146px;
   transform: translateX(-50%);
   transition: width 0.32s cubic-bezier(0.23, 1, 0.32, 1), opacity 0.2s;
 }
-/* The team's dock has a fourth area */
-.foot:has([data-area='account']) { width: 274px; }
+/* The team's dock has a third area */
+.foot:has([data-area='account']) { width: 210px; }
 .foot:has(.mini-player) { width: min(100% - 2rem, 304px); }
 .foot::before {
   content: '';
@@ -347,6 +350,12 @@ body:has(header [aria-expanded="true"]) .tn1-light { display: none; }
   box-shadow: 0 8px 24px rgb(0 0 0 / 0.4);
 }
 .foot .dock-glass { display: none; }
+/* Faded whole, the glass would lose its blur at once and freeze the screen while the card makes it again: each of its parts
+   fades by itself, and the icons, which the lens bends, are already apart */
+.foot::before { transition: opacity 0.2s; }
+.foot > .dock { transition: opacity 0.2s; will-change: opacity; }
+:root[data-quiet] .foot.quiet { opacity: 1; }
+:root[data-quiet] .foot::before, :root[data-quiet] .foot > * { opacity: 0; transition: opacity 1.6s var(--calm); }
 .mini-player {
   position: relative;
   width: 100%;
@@ -381,6 +390,23 @@ body:has(header [aria-expanded="true"]) .tn1-light { display: none; }
 .tn1-glow {
   overflow: visible;
   filter: drop-shadow(0 0 3px rgb(255 255 255 / 0.4)) drop-shadow(0 0 8px rgb(90 130 255 / 0.85));
+}
+
+/* The discs (data-calm): only the CD and its songs are lit. The logo, the scanner and the dock stay within reach, unlit */
+.tn1-glow, .dock-icons > span, .dock-icons svg, .dock-lens { transition: filter 0.5s ease, color 0.3s ease, opacity 0.5s ease; }
+:root:has([data-calm]) {
+  /* No blur over the black: taking it away for the rest froze the screen */
+  .top-bar { background-color: rgb(0 0 0 / 0.95); -webkit-backdrop-filter: none; backdrop-filter: none; }
+  .tn1-glow { filter: none; opacity: 0.8; }
+  .top-bar button { color: var(--color-muted); }
+  .top-bar .glass-button { background-color: transparent; box-shadow: none; }
+  .top-bar button:is(:hover, :focus-visible) { color: var(--color-ink); }
+  .top-bar .glass-button::before { opacity: 0; }
+  .dock-glass, .foot::before { background: rgb(13 16 26 / 0.7); }
+  .dock-lens { box-shadow: none; background: rgb(255 255 255 / 0.05); }
+  .dock-lens::before { opacity: 0.35; }
+  .dock-icons .is-current { color: var(--color-ink); }
+  .dock-icons .is-current svg { filter: none; }
 }
 
 /* The glass bars (GlassBar), the floating dock and the switch of the map: blurred night-blue glass, and a clear lens that
@@ -483,9 +509,8 @@ body:has(header [aria-expanded="true"]) .tn1-light { display: none; }
 }
 .glass-bar button:focus-visible { outline-offset: -8px; }
 .dock svg { transition: transform 0.16s cubic-bezier(0.23, 1, 0.32, 1), filter 0.2s ease; }
-.dock:has([data-area='shop']:active) [data-icon='shop'] svg,
+.dock:has([data-area='discs']:active) [data-icon='discs'] svg,
 .dock:has([data-area='map']:active) [data-icon='map'] svg,
-.dock:has([data-area='profile']:active) [data-icon='profile'] svg,
 .dock:has([data-area='account']:active) [data-icon='account'] svg { transform: scale(0.92); }
 /* Where the person is: the icon itself is lit */
 .dock-icons .is-current { color: var(--color-athos-100); }
@@ -495,17 +520,14 @@ body:has(header [aria-expanded="true"]) .tn1-light { display: none; }
 }
 /* Each icon makes one small gesture of its own when chosen */
 .dock .is-current svg { animation: 0.42s cubic-bezier(0.23, 1, 0.32, 1); }
-.dock-icons .is-current[data-icon='shop'] svg { animation-name: dock-open; transform-origin: 50% 90%; }
 .dock-icons .is-current[data-icon='map'] svg { animation-name: dock-land; transform-origin: 50% 92%; }
-.dock-icons .is-current[data-icon='profile'] svg { animation-name: dock-lean; transform-origin: 10% 90%; }
+.dock-icons .is-current[data-icon='discs'] svg { animation-name: dock-lean; transform-origin: 10% 90%; }
 .dock-icons .is-current[data-icon='account'] svg { animation-name: dock-land; transform-origin: 50% 92%; }
-@keyframes dock-open { 0% { transform: scaleY(0.9); } 60% { transform: scaleY(1.02); } }
 @keyframes dock-land { 0% { transform: translateY(-3px); } 55% { transform: translateY(0) scale(1.03, 0.97); } }
 @keyframes dock-lean { 0% { transform: rotate(7deg); } 60% { transform: rotate(-1.5deg); } }
 @media (hover: hover) {
-  .dock:has([data-area='shop']:hover) [data-icon='shop'],
+  .dock:has([data-area='discs']:hover) [data-icon='discs'],
   .dock:has([data-area='map']:hover) [data-icon='map'],
-  .dock:has([data-area='profile']:hover) [data-icon='profile'],
   .dock:has([data-area='account']:hover) [data-icon='account'] { color: var(--color-athos-100); }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -520,9 +542,22 @@ body:has(header [aria-expanded="true"]) .tn1-light { display: none; }
   }
 }
 
-/* The glass of the dock on the pages: the shop, "Meus discos" and the profile. Over plain black there is nothing
+/* The glass of the dock on the pages: the discs and the profile. Over plain black there is nothing
    to blur, so these panels do without it: it would only weigh on slow computers */
 .glass-panel { border-radius: 28px; background: rgb(16 24 54 / 0.62); }
+/* The app moves like water: things come up slowly, settle without bouncing and sink back.
+   What is behind a window goes out: one thing lit at a time (leaving is in useDialog.ts) */
+.rise, .lights-out > * {
+  transition: opacity 0.6s ease, translate 0.8s cubic-bezier(0.23, 1, 0.32, 1);
+  @starting-style { opacity: 0; translate: 0 14px; }
+}
+/* Words that change under the cases: only the light, the place is the same */
+.rise--still { transition: opacity 0.6s ease; @starting-style { translate: none; } }
+@media (prefers-reduced-motion: reduce) {
+  .rise, .lights-out > * { transition: opacity 0.3s ease; @starting-style { translate: none; } }
+}
+.lights-out { background: rgb(0 0 0 / 0.86); animation: lights-out 0.5s ease; }
+@keyframes lights-out { from { background: transparent; } }
 /* A window over the page: here there is something behind, and the glass shows it */
 .glass-sheet {
   border-radius: 32px;
@@ -558,7 +593,7 @@ body:has(header [aria-expanded="true"]) .tn1-light { display: none; }
 .glass-action, .glass-button {
   position: relative;
   border-radius: 999px;
-  transition: scale 0.45s linear(0, 0.45 12%, 0.88 24%, 1.12 38%, 1.1 46%, 0.98 64%, 1), background-color 0.2s ease;
+  transition: scale 0.7s cubic-bezier(0.23, 1, 0.32, 1), background-color 0.4s ease;
 }
 .glass-action {
   color: #fff;
@@ -572,11 +607,48 @@ body:has(header [aria-expanded="true"]) .tn1-light { display: none; }
   box-shadow: inset 0 3px 5px -2px rgb(255 255 255 / 0.22), inset 0 -5px 8px -4px rgb(140 170 255 / 0.35);
 }
 .glass-button::before { opacity: 0.6; }
-.glass-action:active, .glass-button:active { scale: 0.96; transition-duration: 0.12s; }
+.glass-action:active, .glass-button:active { scale: 0.97; transition-duration: 0.2s; }
 @media (hover: hover) {
   .glass-action:hover { background-color: var(--color-action-hover); }
   .glass-button:hover { background-color: rgb(29 45 85 / 0.7); }
 }
+/* The button to buy (SealedDisc): the same glass as the dock, in the place and the size of the bar Faixas and Informações of a disc the person has. There the dock is unlit, and this is what is lit */
+.shop-buy {
+  position: relative;
+  width: 100%;
+  min-height: 52px;
+  color: #fff;
+  font-size: 1.125rem;
+  font-weight: 700;
+  background-image: linear-gradient(165deg, rgb(255 255 255 / 0.13), rgb(255 255 255 / 0.02) 45%, rgb(150 175 255 / 0.1));
+  box-shadow: inset 0 3px 5px -2px rgb(255 255 255 / 0.4), inset 0 -5px 8px -4px rgb(140 170 255 / 0.5);
+  text-shadow: 0 0 14px rgb(120 155 255 / 0.55);
+}
+.shop-buy::before { opacity: 1; }
+/* A song that waits for the CD was touched: the button answers with one slow breath of light */
+.shop-buy__call {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  opacity: 0;
+  background: rgb(120 155 255 / 0.22);
+  box-shadow: 0 0 26px rgb(110 145 255 / 0.65), inset 0 0 0 1px rgb(200 215 255 / 0.7);
+  animation: shop-call 1.3s ease-in-out;
+}
+@keyframes shop-call { 35% { opacity: 1; } }
+
+/* The search of the discs (DiscSearch): the list goes out, and the field takes the place of the bar at the top */
+.disc-search { position: fixed; inset: 0; z-index: 50; overflow-y: auto; overscroll-behavior: contain; padding-inline: env(safe-area-inset-left, 0px) env(safe-area-inset-right, 0px); }
+.disc-search.lights-out { background: #000; }
+.disc-search__field { position: sticky; top: 0; z-index: 1; display: flex; align-items: center; gap: 0.875rem; padding-top: 0.5rem; background: #000; border-bottom: 1px solid var(--color-line); transition: border-color 0.3s ease; }
+.disc-search__field:focus-within { border-color: var(--color-ink); }
+/* The line under it already says where the writing goes */
+.disc-search__field input:focus-visible { outline: none; }
+.disc-search__disc { width: 100%; min-height: 76px; display: flex; align-items: center; gap: 1rem; text-align: left; transition: opacity 0.3s ease; }
+.disc-search__disc:active { opacity: 0.6; }
+@media (hover: hover) { .disc-search ul:hover .disc-search__disc:not(:hover) { opacity: 0.55; } }
+
 /* The tiles of the profile (TeamTools): the same dark glass, lit while what is in them is open */
 .tile, .tile-inside, .launch-box {
   position: relative;
@@ -798,7 +870,7 @@ body:has(header [aria-expanded="true"]) .tn1-light { display: none; }
     inset 0 -5px 8px -4px rgb(140 170 255 / 0.45);
   transition: opacity 0.18s ease, scale 0.2s cubic-bezier(0.23, 1, 0.32, 1);
 }
-.is-searching .map-glass { opacity: 1; scale: 1; transition-duration: 0.16s, 0.42s; transition-timing-function: ease, linear(0, 0.45 12%, 0.88 24%, 1.12 38%, 1.1 46%, 0.98 64%, 1); }
+.is-searching .map-glass { opacity: 1; scale: 1; transition-duration: 0.16s, 0.42s; transition-timing-function: ease, cubic-bezier(0.23, 1, 0.32, 1); }
 /* The light it catches as it forms, all along the bar at the same time */
 .map-glass::after {
   content: '';
@@ -816,7 +888,7 @@ body:has(header [aria-expanded="true"]) .tn1-light { display: none; }
 /* The ring of the keyboard is the rim of the glass */
 .map-field input:focus-visible { outline: none; }
 .map-field > * { opacity: 0; transition: opacity 0.12s ease, scale 0.12s ease, color 0.2s ease; }
-.is-searching .map-field > * { opacity: 1; transition: opacity 0.2s ease 0.2s, scale 0.34s linear(0, 0.5 18%, 1.12 42%, 0.97 68%, 1) 0.2s, color 0.2s ease; }
+.is-searching .map-field > * { opacity: 1; transition: opacity 0.2s ease 0.2s, scale 0.5s cubic-bezier(0.23, 1, 0.32, 1) 0.2s, color 0.2s ease; }
 .map-field-icon { position: absolute; left: 16px; top: 16px; width: 20px; height: 20px; color: #fff; pointer-events: none; }
 .map-field-icon, .map-field button { scale: 0.5; }
 .is-searching .map-field-icon, .is-searching .map-field button { scale: 1; }
@@ -830,6 +902,11 @@ body:has(header [aria-expanded="true"]) .tn1-light { display: none; }
 .map-search { position: relative; display: grid; place-items: center; width: 52px; height: 52px; border-radius: 26px; color: #b4bdd2; transition: color 0.2s ease, opacity 0.18s ease 0.06s, scale 0.18s ease 0.06s; }
 .map-search:active { color: #fff; }
 @media (hover: hover) { .map-search:hover { color: var(--color-ink); } }
+/* With a pin open, what the map shows steps back until it is looked for */
+.map-bar { transition: opacity 0.6s ease; }
+.map-bar.is-away:not(:focus-within) { opacity: 0.45; }
+@media (hover: hover) { .map-bar.is-away:hover { opacity: 1; } }
+.city-stepper.is-raised small { display: none; }
 /* Within reach of the thumb, above the dock; it steps over the card of the open pin */
 .map-controls {
   position: absolute;
@@ -841,6 +918,8 @@ body:has(header [aria-expanded="true"]) .tn1-light { display: none; }
   transition: translate 0.24s cubic-bezier(0.23, 1, 0.32, 1);
 }
 .map-controls > div { overflow: hidden; border-radius: 18px; }
+/* Fingers zoom the map themselves, and the arrows of the cities go close with one */
+@media (pointer: coarse) { .map-controls > div { display: none; } }
 .map-controls button { display: grid; place-items: center; width: 48px; height: 48px; }
 .map-controls > button { border-radius: 18px; }
 .map-controls > div > button + button { border-top: 1px solid rgb(255 255 255 / 0.07); }
@@ -849,51 +928,43 @@ body:has(header [aria-expanded="true"]) .tn1-light { display: none; }
 @media (width < 40rem) { .map-controls.is-raised { translate: 0 -112px; } }
 @media (width >= 40rem) { .map-controls { right: 24px; bottom: 56px; } }
 
-/* The cities, one by one, risen from the map's icon in the dock (CityStepper) */
+/* The cities, one by one (CityStepper): the glass of the dock below it, with no lens: here nothing is chosen, the map only moves on */
 .city-stepper {
   position: absolute;
   z-index: 20;
   left: 50%;
-  bottom: calc(88px + var(--mini) + env(safe-area-inset-bottom));
-  width: 210px;
-  margin-left: -105px;
+  bottom: calc(90px + var(--mini) + env(safe-area-inset-bottom));
+  width: 248px;
+  margin-left: -124px;
+  min-height: 52px;
   display: flex;
-  align-items: center;
-  border-radius: 18px;
-  background: rgb(0 0 0 / 0.92);
+  align-items: stretch;
+  border-radius: 26px;
+  background: rgb(13 19 42 / 0.94);
+  box-shadow: 0 8px 24px rgb(0 0 0 / 0.4);
   color: var(--color-ink);
   transform-origin: 50% 100%;
   transition: opacity 0.24s cubic-bezier(0.23, 1, 0.32, 1), transform 0.24s cubic-bezier(0.23, 1, 0.32, 1),
     translate 0.24s cubic-bezier(0.23, 1, 0.32, 1);
 }
-/* The point that ties it to the icon below; the team's dock has a fourth area, and the map is half an area to the left */
-.city-stepper::after {
-  content: '';
-  position: absolute;
-  left: 50%;
-  bottom: -5px;
-  width: 14px;
-  height: 5px;
-  margin-left: -7px;
-  background: inherit;
-  clip-path: polygon(0 0, 100% 0, 50% 100%);
+@supports (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px)) {
+  .city-stepper { background: rgb(16 24 54 / 0.62); -webkit-backdrop-filter: blur(10px) saturate(170%); backdrop-filter: blur(10px) saturate(170%); }
 }
-body:has(.dock [data-area='account']) .city-stepper::after { left: calc(50% - 32px); }
+@media (prefers-reduced-transparency: reduce) { .city-stepper { background: rgb(13 19 42); -webkit-backdrop-filter: none; backdrop-filter: none; } }
 /* Over the card of the open pin; on a wide screen the card is at the left, and nothing moves */
-@media (width < 65rem) {
-  .city-stepper.is-raised { translate: 0 -120px; }
-  .city-stepper.is-raised::after { opacity: 0; }
-}
+@media (width < 65rem) { .city-stepper.is-raised { translate: 0 -120px; } }
 @starting-style { .city-stepper { opacity: 0; transform: translateY(14px) scale(0.94); } }
-.city-stepper button { display: grid; place-items: center; width: 46px; height: 52px; border-radius: 18px; flex-shrink: 0; }
+.city-stepper button { display: grid; place-items: center; width: 48px; border-radius: 26px; flex-shrink: 0; color: #b4bdd2; transition: color 0.2s ease; }
+.city-stepper button:active { color: #fff; }
+@media (hover: hover) { .city-stepper button:hover { color: var(--color-ink); } }
 .city-stepper button svg { transition: transform 0.16s cubic-bezier(0.23, 1, 0.32, 1); }
 .city-stepper button:active svg { transform: scale(0.85); }
-.city-stepper p { flex: 1; min-width: 0; padding: 7px 0; text-align: center; }
-.city-stepper p > span { display: block; transition: opacity 0.2s ease; }
-@starting-style { .city-stepper p > span { opacity: 0; } }
+.city-stepper p { flex: 1; min-width: 0; display: grid; place-items: center; padding: 8px 4px; text-align: center; }
+.city-name { display: block; transition: opacity 0.2s ease; }
+@starting-style { .city-name { opacity: 0; } }
 .city-stepper b, .city-stepper small { display: block; text-wrap: balance; }
 .city-stepper b { font-size: 15px; line-height: 18px; }
-.city-stepper small { font-size: 12px; line-height: 15px; color: var(--color-muted); }
+.city-stepper small { font-size: 12px; line-height: 15px; color: #b4bdd2; }
 @media (prefers-reduced-motion: reduce) { .city-stepper { transition-property: opacity; } @starting-style { .city-stepper { transform: none; } } }
 
 /* Quick taps are taps, never the double tap that zooms the page */
@@ -1039,7 +1110,7 @@ body:has(.dock [data-area='account']) .city-stepper::after { left: calc(50% - 32
   clip-path: polygon(40% 100%, 60% 100%, 100% 0, 0 0);
 }
 .loc__solid--music { perspective: 180px; transform-origin: 50% 100%; }
-.loc__solid--music { transition: scale 0.5s linear(0, 0.36 9%, 0.86 18%, 1.14 28%, 1.18 34%, 1.07 46%, 0.97 58%, 0.98 70%, 1.01 84%, 1); }
+.loc__solid--music { transition: scale 0.8s cubic-bezier(0.23, 1, 0.32, 1); }
 /* 42px for a case 1.42 wide, and room around it to turn (VIEW in pinCases.ts) */
 .loc__case { position: absolute; left: -26.3px; top: -28.8px; width: 94.6px; height: 94.6px; pointer-events: none; }
 .has-case > b { visibility: hidden; }

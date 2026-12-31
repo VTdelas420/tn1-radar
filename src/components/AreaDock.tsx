@@ -1,15 +1,14 @@
 import React from 'react';
-import { LayoutGrid, Library, MapPin, Store } from 'lucide-react';
+import { LayoutGrid, Library, MapPin } from 'lucide-react';
 import { GlassBar, type GlassItem } from './GlassBar';
 import type { AppTab } from '../utils/routes';
 
 const icon = (Icon: typeof MapPin) => <Icon className="w-[22px] h-[22px]" />;
 const areas = (hasNews: boolean, isTeam: boolean): GlassItem<AppTab>[] => [
-  { id: 'shop', label: 'Loja', drawn: icon(Store) },
   { id: 'map', label: 'Mapa', drawn: icon(MapPin) },
   {
-    id: 'profile',
-    label: hasNews ? 'Meus discos, com novidade' : 'Meus discos',
+    id: 'discs',
+    label: hasNews ? 'Discos, com novidade' : 'Discos',
     drawn: (
       <span className="relative">
         {icon(Library)}

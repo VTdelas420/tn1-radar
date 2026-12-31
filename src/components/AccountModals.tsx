@@ -29,25 +29,25 @@ const Shell: React.FC<{ title: string; subtitle?: string; onClose: () => void; c
 }) => {
   const box = useDialog(onClose);
   return (
-  <div className="fixed inset-0 z-[70] flex items-start justify-center p-3 sm:p-4 overflow-y-auto overscroll-contain bg-black/70">
+  <div className="fixed inset-0 z-[70] flex items-start justify-center p-3 sm:p-4 overflow-y-auto overscroll-contain lights-out">
     <div
       ref={box}
       tabIndex={-1}
       role="dialog"
       aria-modal="true"
       aria-label={title}
-      className="relative w-full max-w-md bg-panel border border-line rounded-3xl shadow-xl my-auto"
+      className="relative w-full max-w-md glass-sheet my-auto"
     >
-      <div className="p-5 border-b border-line flex items-start justify-between gap-3">
+      <div className="p-6 pb-0 flex items-start justify-between gap-3">
         <div>
-          <h2 className="text-lg font-bold text-ink">{title}</h2>
-          {subtitle && <p className="text-xs text-muted mt-1">{subtitle}</p>}
+          <h2 className="text-2xl font-bold text-ink">{title}</h2>
+          {subtitle && <p className="mt-2 text-muted">{subtitle}</p>}
         </div>
         <button onClick={onClose} aria-label="Fechar" className="w-11 h-11 -m-2 shrink-0 flex items-center justify-center text-muted hover:text-ink">
           <X className="w-5 h-5" />
         </button>
       </div>
-      <div className="p-5">{children}</div>
+      <div className="p-6 pt-8">{children}</div>
     </div>
   </div>
   );
@@ -85,7 +85,7 @@ const LoginModal: React.FC<{ reason: AuthReason }> = ({ reason }) => {
         type="button"
         disabled={busy}
         onClick={() => run(signInWithGoogle)}
-        className="w-full min-h-[48px] flex items-center justify-center gap-2.5 rounded-2xl bg-control border border-line text-ink font-semibold text-sm hover:bg-control-hover disabled:opacity-60"
+        className="glass-button w-full min-h-[56px] flex items-center justify-center gap-3 text-ink font-bold disabled:opacity-60"
       >
         <svg viewBox="0 0 24 24" className="w-5 h-5" aria-hidden="true">
           <path fill="#4285F4" d="M23.5 12.3c0-.8-.1-1.6-.2-2.3H12v4.4h6.5a5.6 5.6 0 0 1-2.4 3.7v3h3.9c2.3-2.1 3.5-5.2 3.5-8.8z" />

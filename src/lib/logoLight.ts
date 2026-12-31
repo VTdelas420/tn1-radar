@@ -49,7 +49,9 @@ export function createLogoLight(
   /** The cases stand in rows */
   rows: boolean,
   /** How many pixels of the stage, at its foot, are water and not the window the cases are in */
-  below: () => number
+  below: () => number,
+  /** Without the haze in the air, only the cases are lit */
+  hazy = true
 ): LogoLight {
   const lamp = new THREE.PointLight(0xf1f5ff, 0, 0, 2);
   scene.add(lamp);
@@ -186,7 +188,7 @@ export function createLogoLight(
       // The logo itself stands still: tried moving with the tilt, it drew too much attention
       sign?.classList.add('is-lit');
       const logo = sign?.getBoundingClientRect();
-      if (!air.isConnected && logo) document.body.append(air);
+      if (hazy && !air.isConnected && logo) document.body.append(air);
       // The disc's own page has no logo: the light still comes from its corner
       const past = Math.min(1, (performance.now() - before.since) / 520);
       const go = past * past * (3 - 2 * past);

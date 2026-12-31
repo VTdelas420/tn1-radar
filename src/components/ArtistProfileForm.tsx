@@ -84,7 +84,7 @@ export const ArtistProfileForm: React.FC<{ artistName: string; onSaved: () => vo
           <img src={photo} alt="Sua foto" className="w-24 h-24 shrink-0 rounded-full object-cover bg-control" />
         ) : (
           <span aria-hidden="true" className="w-24 h-24 shrink-0 rounded-full bg-control text-ink text-3xl font-bold flex items-center justify-center">
-            {name.trim().charAt(0).toUpperCase()}
+            {name.trim().charAt(0)}
           </span>
         )}
         <div>

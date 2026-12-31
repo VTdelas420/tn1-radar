@@ -62,3 +62,6 @@ export function redeemLink(code: string, baseUrl: string): string {
 
 /** With the artist and not sold in the app yet: the code does not open the disc. */
 export const isLocked = (c: { withArtist?: boolean; saleId?: string }): boolean => Boolean(c.withArtist && !c.saleId);
+
+/** Which copy of the CD the person has, as printed on it */
+export const copyText = ({ copy, of }: { copy: number; of: number }) => `Cópia ${copy} de ${of}`;

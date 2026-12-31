@@ -32,12 +32,12 @@ export class ErrorScreen extends React.Component<{ children: React.ReactNode }, 
     return (
       <main role="alert" className="min-h-dvh px-6 flex flex-col items-center justify-center bg-page text-center font-sans">
         <h1 className="text-2xl font-bold text-ink">Esta tela não abriu</h1>
-        <p className="mt-2 max-w-sm text-muted">Seus discos continuam guardados. Abra de novo ou volte para a Loja.</p>
+        <p className="mt-2 max-w-sm text-muted">Seus discos continuam guardados. Abra de novo ou volte para o início.</p>
         <button onClick={() => location.reload()} className="glass-action mt-6 min-h-[56px] px-10 font-bold">
           Abrir de novo
         </button>
         <a href="/" className="mt-2 min-h-[48px] px-5 flex items-center text-muted hover:text-ink">
-          Ir para a Loja
+          Ir para o início
         </a>
       </main>
     );

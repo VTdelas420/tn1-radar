@@ -10,3 +10,8 @@ export function splitSale(priceBrl: number): { artistBrl: number; tn1Brl: number
 export function formatBrl(amount: number): string {
   return new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(amount);
 }
+
+/** "R$ 25": without the cents when there are none, where the price has to be read at a glance */
+export function shortBrl(amount: number): string {
+  return Number.isInteger(amount) ? formatBrl(amount).replace(/,00$/, '') : formatBrl(amount);
+}

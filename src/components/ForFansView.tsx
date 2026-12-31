@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { ArrowDown, ArrowUp, ArrowUpRight, ChevronRight, HandCoins, MapPin, MessageSquareText, UserRound, X } from 'lucide-react';
+import { ArrowDown, ArrowUp, ArrowUpRight, ChevronRight, HandCoins, LockOpen, MapPin, MessageSquareText, UserRound, X } from 'lucide-react';
 import { OPEN_TEST } from '../config/phase';
 import { REGION_LOCATIONS, REGION_NAME, findRegionLocation, isInRegion } from '../config/region';
 import { shownName } from '../data/artists';
@@ -7,6 +7,7 @@ import type { MusicFiles } from '../lib/dropsCloud';
 import { listSent, saveDrop, takeBack } from '../lib/dropsStore';
 import { listRegionSales } from '../lib/ordersStore';
 import { MAX_PLACE_SONGS, OPEN_METERS, songCount, type ArtistDrop } from '../types/artistDrops';
+import type { MusicProject } from '../types/music';
 import type { RegionSales } from '../utils/orders';
 import { shrinkPhoto } from '../utils/shrinkPhoto';
 import { songLength, songTitle, songType } from '../utils/songFile';
@@ -14,14 +15,15 @@ import { ArtistFace } from './ArtistFace';
 import { ArtistProfileForm } from './ArtistProfileForm';
 import { FieldGroup } from './BoxParts';
 import { GlassGroup } from './GlassGroup';
+import { OpenSongsForm } from './OpenSongsForm';
 import { PinDropMiniMap } from './PinDropMiniMap';
 
 export interface FansArtist {
   name: string;
   city: string;
   state: string;
-  discs: { id: string; title: string }[];
-  /** This account is the artist's; the team only helps with the profile */
+  discs: MusicProject[];
+  /** This account is the artist's; the team only helps with the profile and the open songs */
   mine: boolean;
 }
 
@@ -40,6 +42,7 @@ interface ForFansViewProps {
 
 const KINDS = [
   ['profile', 'Perfil', 'Foto, nome, bio e links', UserRound],
+  ['open', 'O que fica aberto', 'As faixas que tocam antes de comprar', LockOpen],
   ['note', 'Recado', 'Uma mensagem junto do disco', MessageSquareText],
   ['music', 'Música no mapa', 'Faixas que abrem num lugar', MapPin],
 ] as const;
@@ -83,6 +86,7 @@ const describe = (d: ArtistDrop, artist: FansArtist): [title: string, line: stri
 export const ForFansView: React.FC<ForFansViewProps> = ({ artists, editing, onOpenPage, onSellInPerson, onChanged }) => {
   const [name, setName] = useState(editing ?? artists.find((a) => a.mine)?.name ?? artists[0].name);
   const artist = artists.find((a) => a.name === name) ?? artists[0];
+  const withPlayer = artist.discs.filter((d) => d.player && d.tracks.length > 0);
   const [sent, setSent] = useState<ArtistDrop[]>();
   const [regions, setRegions] = useState<RegionSales[]>([]);
   const [kind, setKind] = useState<Kind | null>(editing ? 'profile' : null);
@@ -131,6 +135,10 @@ export const ForFansView: React.FC<ForFansViewProps> = ({ artists, editing, onOp
     setMessage(
       kind === 'profile'
         ? 'Pronto. O perfil já está no ar.'
+        : kind === 'open'
+          ? OPEN_TEST
+            ? 'Salvo. Na fase de teste todas as faixas ainda tocam para todo mundo.'
+            : 'Salvo. Já está valendo no disco.'
         : kind === 'note'
           ? 'Pronto. O recado já está no disco.'
           : 'Enviado. Assim que a equipe aprovar, aparece no app.'
@@ -173,7 +181,7 @@ export const ForFansView: React.FC<ForFansViewProps> = ({ artists, editing, onOp
       )}
 
       <div role="group" aria-label="O que você quer fazer" className="mt-4"><GlassGroup>
-        {KINDS.filter(([id]) => artist.mine || id === 'profile').map(([id, title, about, Icon]) => (
+        {KINDS.filter(([id]) => (id === 'open' ? withPlayer.length > 0 : artist.mine || id === 'profile')).map(([id, title, about, Icon]) => (
           <button
             key={id}
             data-glass
@@ -209,6 +217,8 @@ export const ForFansView: React.FC<ForFansViewProps> = ({ artists, editing, onOp
       )}
       {kind === 'profile' ? (
         <ArtistProfileForm key={name} artistName={name} onSaved={() => void onSaved()} />
+      ) : kind === 'open' ? (
+        <OpenSongsForm key={name} discs={withPlayer} onSaved={() => void onSaved()} />
       ) : kind === 'music' ? (
         <MusicForm key={name} artist={artist} onSaved={onSaved} />
       ) : (

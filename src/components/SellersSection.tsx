@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { shownName } from '../data/artists';
 import { FieldGroup, FieldRow } from './BoxParts';
 import { GlassGroup } from './GlassGroup';
 import { db } from '../lib/firebase';
@@ -46,7 +47,9 @@ export const SellersSection: React.FC<{ artists: string[] }> = ({ artists }) => 
           <FieldRow name="Artista">
             <select value={artist} onChange={(e) => setArtist(e.target.value)}>
               {artists.map((name) => (
-                <option key={name}>{name}</option>
+                <option key={name} value={name}>
+                  {shownName(name)}
+                </option>
               ))}
             </select>
           </FieldRow>
@@ -68,7 +71,7 @@ export const SellersSection: React.FC<{ artists: string[] }> = ({ artists }) => 
         {sellers.map((s) => (
           <li key={s.email} data-glass className="min-h-[64px] py-2 pl-4 pr-2 flex items-center gap-4">
             <span className="flex-1 min-w-0">
-              <span className="block font-bold text-ink truncate">{s.artistName}</span>
+              <span className="block font-bold text-ink truncate">{shownName(s.artistName)}</span>
               <span className="block text-sm text-muted truncate">{s.email}</span>
             </span>
             <button

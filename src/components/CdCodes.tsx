@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
+import { shownName } from '../data/artists';
 import { createPortal } from 'react-dom';
 import QRCode from 'qrcode';
 import { ChevronDown, FileDown, Plus, Printer, Trash2 } from 'lucide-react';
@@ -30,7 +31,7 @@ function csvFor(project: MusicProject, codes: CdCopyCode[], base: string): strin
   const esc = (v: string | number) => `"${String(v).replace(/"/g, '""')}"`;
   const rows = [['lancamento', 'artista', 'tiragem', 'copia', 'de', 'codigo', 'link_do_qr']];
   codes.forEach((c) =>
-    rows.push([project.title, project.artistName, String(c.batch), String(c.copy), String(c.of), formatCode(c.code), redeemLink(c.code, base)])
+    rows.push([project.title, shownName(project.artistName), String(c.batch), String(c.copy), String(c.of), formatCode(c.code), redeemLink(c.code, base)])
   );
   return '﻿' + rows.map((r) => r.map(esc).join(',')).join('\r\n');
 }
@@ -288,7 +289,7 @@ export const CdCodes: React.FC<CdCodesProps> = ({ project, counted, onTestRedeem
                   <QrImage text={redeemLink(c.code, base)} className="mx-auto w-28 h-28" />
                   <p className="mt-2 font-mono text-sm font-bold tracking-wider">{formatCode(c.code)}</p>
                   <p className="text-[10px] leading-tight mt-1">
-                    {project.title} · {project.artistName}
+                    {project.title} · {shownName(project.artistName)}
                   </p>
                   <p className="text-[10px] leading-tight">
                     Cópia {c.copy} de {c.of}

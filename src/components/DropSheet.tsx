@@ -17,7 +17,7 @@ interface DropSheetProps {
   canReport: boolean;
   /** The person is in the place and wants the music */
   onRedeem: () => Promise<void>;
-  /** Goes to it in "Meus discos" */
+  /** Opens it, as a disc */
   onListen: () => void;
   onHidden: () => void;
   onClose: () => void;
@@ -55,7 +55,7 @@ export const DropSheet: React.FC<DropSheetProps> = ({ drop, redeemed, isTeam, ca
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/70" onClick={onClose}>
+    <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center lights-out" onClick={onClose}>
       <div
         ref={box}
         tabIndex={-1}
@@ -88,7 +88,7 @@ export const DropSheet: React.FC<DropSheetProps> = ({ drop, redeemed, isTeam, ca
 
         {redeemed ? (
           <button onClick={onListen} className={main}>
-            Ouvir em Meus discos
+            Ouvir agora
           </button>
         ) : (
           <WayThere drop={drop} onRedeem={onRedeem} />
@@ -163,7 +163,7 @@ const WayThere: React.FC<{ drop: PlaceMusic; onRedeem: () => Promise<void> }> = 
           : distance.state === 'failed'
             ? 'Não deu para achar sua localização. Tente num lugar aberto.'
             : arrived
-              ? 'Resgate e a música fica em Meus discos para sempre.'
+              ? 'Resgate e a música fica com os seus discos para sempre.'
               : near
                 ? 'O celular ainda não sabe direito onde você está. Vá para um lugar aberto e veja se a localização exata está ligada.'
                 : 'Esta música só abre no lugar. Chegue perto para resgatar.'}

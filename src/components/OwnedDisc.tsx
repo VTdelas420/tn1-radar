@@ -1,14 +1,14 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { ChevronRight } from 'lucide-react';
-import { shownName } from '../data/artists';
+import { OPEN_TEST } from '../config/phase';
 import type { OwnedCd } from '../lib/cdStore';
-import { withOwnedSongs } from '../lib/songs';
+import { usePlayer } from '../lib/player';
+import { withSongs } from '../lib/songs';
 import { dropsOfDisc, noteParts, songCount, type ArtistDrop, type PlaceMusic } from '../types/artistDrops';
-import { stillWater, type WaterState } from '../lib/water';
 import type { MusicProject } from '../types/music';
 import { playableTracks } from '../utils/discExtras';
 import { ArtistFace } from './ArtistFace';
-import { CaseStage } from './CaseStage';
+import { DiscFoot } from './DiscFoot';
 import { DiscPlayer, TrackList } from './DiscPlayer';
 import { DiscProject } from './DiscProject';
 import { GlassBar, type GlassItem } from './GlassBar';
@@ -25,48 +25,16 @@ export interface FromArtists {
   onSeen: (ids: string[]) => void;
   /** The point on the map */
   onOpenMusic: (music: PlaceMusic) => void;
-  /** The artist's page, by the name on the disc */
-  onOpenArtist: (artistName: string) => void;
 }
-
-interface DiscCasesProps {
-  discs: MusicProject[];
-  ownedCd: (project: MusicProject) => OwnedCd | undefined;
-  fromArtists: FromArtists;
-  /** Comes to the front: the disc just scanned, the music just got or one with something new */
-  startId?: string;
-  /** A disc just scanned opens with the artist's video the first time */
-  justScanned?: string;
-}
-
-/** The person's CDs in their cases, and under them everything about the one in front. */
-export const DiscCases: React.FC<DiscCasesProps> = ({ discs, ownedCd, fromArtists, startId, justScanned }) => {
-  const water = useRef(stillWater());
-  return (
-    <CaseStage discs={discs} screen="library" startId={startId} water={water}>
-      {/* Each disc has its own page, hence the key; the music does not stop with it (src/lib/player.ts) */}
-      {(disc, index, shore) => (
-        <OwnedDisc
-          key={`${index}-${disc.id}`}
-          disc={disc}
-          cd={ownedCd(disc)}
-          fromArtists={fromArtists}
-          justScanned={justScanned === disc.id}
-          water={water}
-          shore={shore}
-        />
-      )}
-    </CaseStage>
-  );
-};
 
 interface OwnedDiscProps {
   disc: MusicProject;
+  /** This disc's address, to share */
+  path: string;
   cd?: OwnedCd;
   fromArtists: FromArtists;
+  /** It opens with the artist's video, if it was never seen */
   justScanned: boolean;
-  water: React.RefObject<WaterState>;
-  shore: HTMLElement | null;
 }
 
 type View = 'songs' | 'project';
@@ -79,9 +47,16 @@ const VIEWS_SIZE = { side: 4, bar: 52, lens: 44, magnify: 1.06 };
 const VIEWS_AROUND = { ...VIEWS_SIZE, gap: 56 };
 const NOTHING = { note: undefined, music: [] };
 
-/** The player, the artist's note, the songs with the trailer, or the project's information. */
-const OwnedDisc: React.FC<OwnedDiscProps> = ({ disc, cd, fromArtists, justScanned, water, shore }) => {
-  const { drops, redeemed, isNew, onSeen, onOpenMusic, onOpenArtist } = fromArtists;
+/** Something the person has not seen yet */
+export const NewDot = () => (
+  <span className="ml-2 inline-block w-2 h-2 rounded-full bg-athos-300 align-middle">
+    <span className="sr-only">novo</span>
+  </span>
+);
+
+/** Under a disc of the person's: the player, the artist's note, the songs with the trailer, or the project's information. */
+export const OwnedDisc: React.FC<OwnedDiscProps> = ({ disc, path, cd, fromArtists, justScanned }) => {
+  const { drops, redeemed, isNew, onSeen, onOpenMusic } = fromArtists;
   // Music got in a place is already the end of the way: nothing more hangs on it
   const { note, music } = disc.fromMap ? NOTHING : dropsOfDisc(drops, disc, redeemed);
   const [video, setVideo] = useState<'first' | 'again' | null>(() =>
@@ -93,16 +68,10 @@ const OwnedDisc: React.FC<OwnedDiscProps> = ({ disc, cd, fromArtists, justScanne
   useEffect(() => {
     if (inSight.length > 0) onSeen(inSight);
   }, [inSight.join()]);
-  const newDot = <span className="ml-2 inline-block w-2 h-2 rounded-full bg-athos-300 align-middle"><span className="sr-only">novo</span></span>;
-  const tracks = playableTracks(withOwnedSongs(disc, cd !== undefined));
-  const name = (
-    <div aria-live="polite" className="disc-name flex flex-wrap items-baseline justify-center gap-x-3 text-center text-[22px] md:text-2xl leading-tight">
-      <h2 className="min-w-0 font-bold text-ink break-words text-balance">{disc.title}</h2>
-      <button onClick={() => onOpenArtist(disc.artistName)} className="min-h-[44px] min-w-[44px] text-muted hover:text-ink break-words">
-        {shownName(disc.artistName)}
-      </button>
-    </div>
-  );
+  // In the test phase the discs are everyone's, with no code
+  const tracks = playableTracks(withSongs(disc, OPEN_TEST || cd !== undefined));
+  const now = usePlayer();
+  const isFull = now?.disc.id === disc.id && now.full;
   const frame = (songs: React.ReactNode, play?: React.ReactNode) => (
     <div className="disc-rest quiet">
       {note && (
@@ -111,7 +80,7 @@ const OwnedDisc: React.FC<OwnedDiscProps> = ({ disc, cd, fromArtists, justScanne
           <div className="min-w-0">
             <figcaption className="text-[13px] leading-[18px] text-muted">
               Recado
-              {isNew(note.id) && newDot}
+              {isNew(note.id) && <NewDot />}
             </figcaption>
             <blockquote className="text-ink leading-snug whitespace-pre-line break-words">
               {noteParts(note.text).map((part, i) =>
@@ -144,9 +113,14 @@ const OwnedDisc: React.FC<OwnedDiscProps> = ({ disc, cd, fromArtists, justScanne
               Ver o trailer
             </button>
           )}
+          {isFull && <p className="rise rise--still mt-3 text-center text-sm text-muted">Som sem compressão, igual ao CD</p>}
         </>
       ) : (
-        <DiscProject disc={disc} cd={cd} />
+        <>
+          <DiscProject disc={disc} cd={cd} />
+          {/* Music got in a place opens only for who got it */}
+          {!disc.fromMap && <DiscFoot disc={disc} path={path} />}
+        </>
       )}
     </div>
   );
@@ -154,14 +128,9 @@ const OwnedDisc: React.FC<OwnedDiscProps> = ({ disc, cd, fromArtists, justScanne
   return (
     <>
       {tracks.length > 0 ? (
-        <DiscPlayer project={disc} tracks={tracks} water={water} shore={shore} frame={frame}>
-          {name}
-        </DiscPlayer>
+        <DiscPlayer project={disc} tracks={tracks} frame={frame} />
       ) : (
-        <>
-          {name}
-          {frame(<TrackList tracks={disc.tracks} />)}
-        </>
+        frame(<TrackList tracks={disc.tracks} />)
       )}
       {music.length > 0 && (
         <section aria-labelledby="waiting-music" className="disc-rest quiet mt-8">
@@ -176,7 +145,7 @@ const OwnedDisc: React.FC<OwnedDiscProps> = ({ disc, cd, fromArtists, justScanne
                     <span className="flex-1 min-w-0">
                       <span className="block text-ink truncate">
                         {m.title}
-                        {isNew(m.id) && newDot}
+                        {isNew(m.id) && <NewDot />}
                       </span>
                       <span className="block text-sm text-muted">
                         {songCount(m.songs.length)} em {m.city}

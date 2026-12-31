@@ -31,8 +31,8 @@ test('the sign of something new counts each thing once, until it is seen', () =>
 });
 
 test('the promise uses the article only when we know it', () => {
-  assert.equal(musicPromise('Malcher', 'o', false), 'Com este disco, você resgata a música que o Malcher deixa pela cidade.');
-  assert.equal(musicPromise('Ana', undefined, true), 'A música que Ana deixa pela cidade aparece no seu mapa.');
+  assert.equal(musicPromise('Malcher', 'o'), 'Com este disco, você resgata a música que o Malcher deixa pela cidade.');
+  assert.equal(musicPromise('Ana', undefined), 'Com este disco, você resgata a música que Ana deixa pela cidade.');
 });
 
 test('links in a note open with a tap, and only web ones', () => {

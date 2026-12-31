@@ -1,0 +1,175 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Banquinha com 10, 30 e 50 CDs (ideia)</title>
+<style>
+  * { box-sizing: border-box; margin: 0; }
+  [hidden] { display: none !important; }
+  body { background: #05070d; color: #f2f5fa; font: 16px/1.45 Helvetica, Arial, sans-serif; padding: 28px 20px 80px; }
+  header, main { max-width: 1290px; margin: 0 auto; }
+  h1 { font-size: 32px; line-height: 1.15; } header p { color: #98a1b3; margin-top: 8px; max-width: 64ch; }
+  .many { display: inline-flex; margin: 20px 0 32px; border-radius: 99px; background: rgb(16 24 54 / .9); }
+  .many button { min-height: 48px; padding: 0 20px; border: 0; border-radius: 99px; background: none; color: #98a1b3; font: 700 15px Helvetica, Arial, sans-serif; cursor: pointer; }
+  .many [aria-pressed=true] { color: #fff; background: rgb(147 175 255 / .13); box-shadow: inset 0 0 0 1px rgb(190 208 255 / .5); }
+  main { display: flex; flex-wrap: wrap; gap: 40px; }
+  section { flex: 0 0 390px; max-width: 100%; } section.wide { flex: 1 1 600px; min-width: 0; }
+  section > h2 { font-size: 20px; } section > p { color: #98a1b3; margin: 4px 0 16px; min-height: 48px; }
+  .phone { position: relative; height: 760px; background: #000; border-radius: 44px; overflow: hidden; box-shadow: 0 0 0 1px #26345a; }
+  .wide .phone { border-radius: 28px; }
+  .scroll { position: absolute; inset: 0; overflow: hidden auto; scrollbar-width: none; }
+  .bar { position: relative; display: flex; align-items: center; gap: 6px; min-height: 88px; padding: 24px 20px 0 24px; transition: opacity .3s; }
+  .bar h3 { flex: 1; min-width: 0; font-size: 30px; line-height: 1.1; } .icon { width: 48px; height: 48px; flex: none; border: 0; border-radius: 50%; background: none; color: #f2f5fa; cursor: pointer; display: grid; place-items: center; }
+  .icon svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; } .back { margin-left: -14px; }
+  .bar input { flex: 1; min-width: 0; height: 48px; padding: 0 20px; border: 0; border-radius: 99px; background: rgb(16 24 54 / .9); color: #f2f5fa; font: 16px Helvetica, Arial, sans-serif; } .bar input::placeholder { color: #98a1b3; }
+  .table { position: relative; pointer-events: none; }
+  .none { padding: 60px 24px; text-align: center; color: #98a1b3; }
+  .cd { position: absolute; left: 0; top: 0; width: 240px; border: 0; padding: 0; background: none; color: #fff; text-align: left; font: inherit; cursor: grab; pointer-events: auto; touch-action: pan-y; transform-origin: 0 0; user-select: none; -webkit-user-select: none; transition: transform .55s cubic-bezier(.23,1,.32,1), opacity .3s, visibility .3s; }
+  .cd.off { opacity: 0; visibility: hidden; } .cd.under { pointer-events: none; }
+  .cd.held { transition-duration: .08s, .3s, .3s; cursor: grabbing; z-index: 900 !important; }
+  .cd::before { content: ''; position: absolute; inset: 5%; box-shadow: 0 10px 26px 10px rgb(0 0 0 / .8); }
+  .case { position: relative; display: block; aspect-ratio: 334 / 300; overflow: hidden; }
+  .case canvas { display: block; width: 100%; height: 100%; }
+  /* Only on the big one and on the one in the hand: one thing calls the eye, and the table scrolls light */
+  .shine { position: absolute; inset: 4% 2.6% 4.5%; overflow: hidden; display: none; } .lit .shine, .up .shine { display: block; }
+  .light { position: absolute; inset: 0 -60%; background: linear-gradient(105deg, transparent 42%, rgb(205 220 255 / .26) 48%, rgb(205 220 255 / .05) 52%, rgb(205 220 255 / .13) 55%, transparent 60%); }
+  .under .tag { display: none; }
+  .tag { position: absolute; left: 7%; bottom: 8%; padding: .4em .7em .45em; border-radius: .4em; background: #1c1cf0; line-height: 1.2; box-shadow: 0 1px 0 rgb(255 255 255 / .35) inset, 0 2px 5px rgb(0 0 0 / .5); transform: rotate(-2deg); transition: opacity .25s; white-space: nowrap; }
+  .tag b, .tag span { display: block; } .up .tag { opacity: 0; }
+  button:focus-visible, input:focus-visible { outline: 2px solid #93afff; outline-offset: 3px; }
+  .hand { position: absolute; inset: 0; opacity: 0; visibility: hidden; transition: opacity .3s, visibility .3s; }
+  .hand.on { opacity: 1; visibility: visible; } .away .bar { opacity: .14; pointer-events: none; } .away .table { z-index: 2; }
+  .info { position: absolute; left: 24px; right: 24px; top: 446px; max-width: 390px; margin: auto; }
+  .row { display: flex; justify-content: space-between; gap: 16px; } .name { font-size: 28px; font-weight: 700; line-height: 1.15; } .muted { color: #98a1b3; } .price { font-size: 23px; font-weight: 700; padding-top: 4px; white-space: nowrap; }
+  .go { display: flex; align-items: center; justify-content: center; width: 100%; min-height: 56px; margin-top: 16px; border: 0; border-radius: 999px; background: #1c1cf0; color: #fff; font: 700 16px Helvetica, Arial, sans-serif; box-shadow: inset 0 3px 5px -2px rgb(255 255 255 / .45), inset 0 -6px 10px -5px rgb(150 175 255 / .6); }
+  .put { background: rgb(16 24 54 / .9); cursor: pointer; margin-top: 10px; box-shadow: inset 0 3px 5px -2px rgb(255 255 255 / .22), inset 0 -5px 8px -4px rgb(140 170 255 / .35); }
+  @media (max-width: 430px) { body { padding-inline: 0; } header, section > h2, section > p { padding-inline: 20px; } section { flex-basis: 100%; } .many button { padding: 0 15px; } }
+  @media (prefers-reduced-motion: reduce) { .cd { transition: opacity .2s; } }
+</style>
+</head>
+<body>
+<header>
+  <h1>A banquinha cheia</h1>
+  <p>Até uns 12 CDs, todos soltos. Passou disso, quem tem mais de um vira uma pilha: toque nela e os CDs se espalham na mesa. A ordem, o lugar e o tamanho são sorteados a cada vez que se abre o app. Os coloridos com número são CDs de exemplo.</p>
+  <div class="many" id="many"><button data-n="4">4 CDs</button><button data-n="10">10</button><button data-n="30">30</button><button data-n="50">50</button></div>
+</header>
+<main>
+  <section><h2>No celular</h2><p class="size"></p><div class="phone" data-box></div></section>
+  <section class="wide"><h2>No computador</h2><p class="size"></p><div class="phone" data-box></div></section>
+</main>
+<script>
+  const REAL = [['subterraneo', 'Subterrâneo', 'vt2000'], ['1999', '1999.', 'Savita'], ['piramide', 'Pirâmide', 'Malcher'], ['braxilia', 'Braxília', 'Arbage']];
+  const HUES = ['#7d2f2a', '#2c5a4a', '#8a6a1f', '#3b3f78', '#6b2f5c', '#2d6275', '#8c4a24', '#4b5a2a', '#59606e'];
+  const LOOSE = 12; // more CDs than this, and each artist's become a pile
+  const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  /** The four real discs, and numbered examples by artists that do not exist */
+  function stock(n) {
+    const list = REAL.map(([slug, title, artist]) => ({ slug, title, artist })), artists = n === 50 ? 14 : n === 30 ? 8 : 4;
+    for (let i = 4; i < n; i++) { const a = i < 4 + artists ? i - 4 : (i * i * 7 + i) % artists; list.push({ n: i + 1, title: `Disco ${i + 1}`, artist: `Artista ${a + 1}`, hue: HUES[(i * 4) % 9] }); }
+    return list;
+  }
+  /** The order is drawn, so nobody has the best place. The big one goes by artist: more discs are not more chances */
+  function draw(list) {
+    const mix = (l) => { const out = [...l]; for (let i = out.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [out[i], out[j]] = [out[j], out[i]]; } return out; };
+    const first = mix([...new Set(list.map((d) => d.artist))])[0], rest = mix(list), lead = rest.find((d) => d.artist === first);
+    if (rest.filter((d) => d !== lead).length < LOOSE) return [lead, ...rest.filter((d) => d !== lead)];
+    // On a table of piles, each artist has one place, drawn among the artists
+    return [first, ...mix([...new Set(list.map((d) => d.artist))].filter((a) => a !== first))].flatMap((a) => rest.filter((d) => d.artist === a));
+  }
+  const deal = () => Math.floor(Math.random() * 2 ** 31);
+  /** The same numbers for the same draw, so the table does not jump when someone comes back to it */
+  const seeded = (n) => () => { n = (n + 0x6d2b79f5) | 0; let t = Math.imul(n ^ (n >>> 15), 1 | n); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 2 ** 32; };
+  const noise = (i) => ((Math.sin(i * 12.9898) * 43758.5453) % 1);
+  const ICON = { back: '<svg viewBox="0 0 24 24"><path d="M19 12H5m7-7-7 7 7 7"/></svg>', find: '<svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>', close: '<svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg>' };
+
+  /** The case, the cover and the plastic in one picture, made once: nothing to mix while the table moves */
+  function picture(d, i) {
+    const c = document.createElement('canvas'), W = (c.width = 501), H = (c.height = 450), g = c.getContext('2d');
+    g.beginPath(); [[2.4, 3.7], [97.7, 2.5], [97.9, 97.2], [2.2, 96]].forEach(([x, y]) => g.lineTo((x * W) / 100, (y * H) / 100)); g.clip();
+    g.drawImage(PICS[d.slug ?? 'braxilia'], 0, 0, W, H);
+    if (!d.slug) { g.fillStyle = d.hue; g.fillRect(W * .13, H * .054, W * .824, H * .888); g.fillStyle = 'rgb(255 255 255 / .8)'; g.font = '700 150px Helvetica, Arial, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(d.n, W * .54, H * .5); }
+    g.globalCompositeOperation = 'screen'; g.translate(W / 2, H / 2); g.scale(i % 2 ? -1 : 1, i % 3 ? 1 : -1); g.drawImage(PICS.film, -W * .48, -H * .4725, W * .96, H * .945);
+    return c;
+  }
+  const PICS = {}, load = (key, src) => new Promise((ok) => { const im = (PICS[key] = new Image()); im.onload = ok; im.src = src; });
+
+  function shop(box) {
+    box.innerHTML = `<div class="scroll"><div class="bar"><button class="icon back" aria-label="Voltar para a mesa">${ICON.back}</button><h3 aria-live="polite"></h3><input type="search" aria-label="Buscar disco ou artista" placeholder="Disco ou artista" /><button class="icon find" aria-label="Buscar"></button></div><p class="none" hidden>Nenhum CD com esse nome.</p><div class="table"></div></div>
+      <div class="hand"><div class="info"><div class="row"><div><div class="name"></div><div class="muted who"></div></div><div class="price">R$ 25,00</div></div><div class="go">Comprar</div><button class="go put">Pôr de volta</button></div></div>`;
+    const $ = (q) => box.querySelector(q), t = $('.table'), scroll = $('.scroll'), hand = $('.hand'), input = $('input'); let all = [], seed = 1, pile = null, finding = false, held = null, kept = 0;
+    const move = (d, x, y, w, a, extra = '') => { d.at = { x, y, w, a }; d.el.style.transform = `translate(${x}px, ${y}px) ${extra} rotate(${a}deg) scale(${w / 240})`; d.el.querySelector('.tag').style.fontSize = `${(w > 280 ? 17 : 13) / (w / 240)}px`; };
+    /** Thrown on the table: the row, the size, the tilt and the gaps are drawn, and stay until the next draw.
+     *  A row lies under the one above it and, inside it, the left one under the right one: no sticker is ever covered. */
+    function places(k) {
+      const W = box.clientWidth, wide = W > 560, rnd = seeded(seed), between = (a, b) => a + rnd() * (b - a), out = [], floor = new Array(Math.ceil(W / 10) + 4).fill(wide ? 14 : 8);
+      let last = 0, same = 0, row = 0;
+      while (out.length < k) {
+        // One alone, two together (three or four on the computer), never the same row three times
+        const most = wide ? 4 : 2, least = wide ? 2 : 1; let n = least + Math.floor(rnd() * (most - least + 1));
+        if (n === last && ++same > (n === 1 ? 0 : 1)) n = n === most ? n - 1 : n + 1;
+        if (n !== last) same = 0; last = n; n = Math.min(n, k - out.length);
+        // Alone, a CD is big enough not to leave a hole
+        const room = W - 20, large = Math.min(wide ? 330 : 318, W * .84), small = Math.min(large - 30, Math.max(wide ? 168 : 152, (room * .62) / n)), above = [...floor];
+        let ws = Array.from({ length: n }, () => between(small, large)); const sum = ws.reduce((x, y) => x + y, 0), fit = room * between(1, 1.1);
+        if (sum > fit) { const extra = (sum - fit) / ws.reduce((x, y) => x + y - small, 0); ws = ws.map((w) => w - (w - small) * extra); }
+        let free = Math.max(0, room - ws.reduce((x, y) => x + y, 0)), x = 8; const over = Math.max(0, ws.reduce((p, q) => p + q, 0) - room) / Math.max(1, n - 1);
+        ws.forEach((w, i) => {
+          const gap = i === n - 1 && n > 1 ? free * between(.5, 1) : free * between(.1, n === 1 ? .9 : .6); free -= gap; x += gap;
+          const a = between(-1, 1) * (w > 260 ? 5 : 9), tilt = Math.sin((a * Math.PI) / 180) * w, from = Math.max(0, Math.floor(x / 10)), to = Math.min(floor.length, Math.ceil((x + w) / 10));
+          // Turning is around the top left corner, so the tilt is given back to stay in place
+          const y = Math.max(...above.slice(from, to)) + between(-w * .07, 10) + (i % 2 ? between(0, 22) : 0);
+          out.push([x + Math.max(0, tilt) * .45 + Math.min(0, tilt) * .45, y - tilt / 2, w, a, row * 10 - i]);
+          for (let c = from; c < to; c++) floor[c] = Math.max(floor[c], y + w * .9 + Math.abs(tilt) * .25);
+          x += w - over;
+        });
+        row++;
+      }
+      return out;
+    }
+    function lay() {
+      const q = input.value.trim().toLocaleLowerCase('pt-BR'), whole = !pile && !(finding && q), piles = whole && all.length > LOOSE;
+      const seen = pile ? all.filter((d) => d.artist === pile) : whole ? all : all.filter((d) => `${d.title} ${d.artist}`.toLocaleLowerCase('pt-BR').includes(q));
+      const groups = piles ? [...Map.groupBy(seen, (d) => d.artist).values()] : seen.map((d) => [d]);
+      const spots = places(groups.length); let end = 0; all.forEach((d) => d.el.classList.add('off'));
+      groups.forEach((g, i) => { const [x, y, w, a, depth] = spots[i]; end = Math.max(end, y + w * .98);
+        g.forEach((d, j) => { const under = Math.min(j, 2), s = i % 2 ? -1 : 1; d.pile = j === 0 && g.length > 1 ? d.artist : null; move(d, x + (under ? s * 5 + (under === 1 ? 9 : -7) : 0), y + (under === 1 ? -4 : under ? 12 : 0), w, a + (under === 1 ? 6.5 : under ? -5.5 : 0) + (under ? noise(i + j) * 2 : 0));
+          d.el.classList.toggle('off', j > 2); d.el.classList.toggle('lit', whole && !i && !j); d.el.classList.toggle('under', j > 0); d.el.style.zIndex = 880 - depth * 4 - under; d.el.tabIndex = j ? -1 : 0;
+          d.el.querySelector('.tag').innerHTML = d.pile ? `<b>${d.artist}</b><span>${g.length} CDs</span>` : `<b>${d.title}</b><span>${d.artist}</span><b>R$ 25</b>`; d.el.setAttribute('aria-label', d.pile ? `${d.artist}, ${g.length} CDs` : `${d.title}, de ${d.artist}, R$ 25`); }); });
+      t.style.height = end + 50 + 'px'; $('.none').hidden = seen.length > 0; $('h3').textContent = pile ?? 'Loja'; $('h3').hidden = finding; input.hidden = !finding; $('.back').hidden = !pile;
+      const find = $('.find'); find.hidden = !!pile || all.length <= LOOSE; find.innerHTML = finding ? ICON.close : ICON.find; find.setAttribute('aria-label', finding ? 'Fechar a busca' : 'Buscar');
+      if (whole) box.parentElement.querySelector('.size').textContent = `${all.length} CDs de ${new Set(all.map((d) => d.artist)).size} artistas, em ${(scroll.scrollHeight / box.clientHeight).toLocaleString('pt-BR', { maximumFractionDigits: 1 })} telas de rolagem.`;
+      shine();
+    }
+    const put = () => { if (!held) return; const d = held; held = null; box.classList.remove('away'); hand.classList.remove('on'); scroll.style.overflow = ''; d.el.classList.remove('up'); lay(); d.el.focus({ preventScroll: true }); };
+    const take = (d) => { const W = box.clientWidth, w = Math.min(340, W - 50), y = 92 + scroll.scrollTop - t.offsetTop; held = d; all.forEach((o) => o !== d && o.el.classList.add('off')); d.el.classList.add('up'); d.el.style.zIndex = 950; box.classList.add('away'); scroll.style.overflow = 'hidden'; move(d, (W - w) / 2, y, w, 0); $('.name').textContent = d.title; $('.who').textContent = d.artist; hand.classList.add('on'); shine(); };
+    const spread = (artist) => { kept = scroll.scrollTop; pile = artist; scroll.scrollTop = 0; lay(); $('.back').focus({ preventScroll: true }); };
+    const gather = () => { pile = null; lay(); scroll.scrollTop = kept; };
+    hand.onclick = (e) => { if (e.target === hand || e.target.closest('.put')) put(); }; $('.back').onclick = gather; input.oninput = lay;
+    $('.find').onclick = () => { finding = !finding; input.value = ''; lay(); if (finding) input.focus(); };
+    box.onkeydown = (e) => { if (e.key === 'Escape') held ? put() : pile ? gather() : finding && $('.find').click(); };
+    /** Left the app: the table is dealt again while nobody looks. Not with a CD in the hand, a pile open or a search */
+    document.addEventListener('visibilitychange', () => { if (document.hidden && all.length && !held && !pile && !finding) { all = draw(all); seed = deal(); scroll.scrollTop = 0; lay(); } });
+    return (n) => {
+      held = null; pile = null; finding = false; input.value = ''; box.classList.remove('away'); hand.classList.remove('on'); scroll.style.overflow = ''; scroll.scrollTop = 0; t.replaceChildren();
+      all = draw(stock(n)); seed = deal(); all.forEach((d) => {
+        const el = (d.el = document.createElement('button')); el.className = 'cd'; el.innerHTML = '<span class="case"><span class="shine"><span class="light"></span></span></span><span class="tag"></span>'; el.firstChild.prepend(picture(d, all.indexOf(d))); t.append(el);
+        let from = null, moved = false;
+        el.onpointerdown = (e) => { if (held) return; from = [e.clientX, e.clientY]; moved = false; el.setPointerCapture(e.pointerId); el.classList.add('held'); };
+        el.onpointermove = (e) => { if (!from) return; const dx = e.clientX - from[0], dy = e.clientY - from[1]; if (Math.hypot(dx, dy) > 6) moved = true; if (moved) { const { x, y, w, a } = d.at; el.style.transform = `translate(${x + dx}px, ${y + dy}px) rotate(${a + dx * .03}deg) scale(${w / 232})`; } };
+        const drop = () => { if (!from) return; from = null; el.classList.remove('held'); if (moved) move(d, d.at.x, d.at.y, d.at.w, d.at.a); }; el.onpointerup = drop; el.onpointercancel = () => { moved = true; drop(); };
+        el.onclick = () => { if (moved) return void (moved = false); if (held) put(); else if (d.pile) spread(d.pile); else take(d); };
+      }); lay();
+    };
+  }
+  let at = innerWidth / 2, asked = 0;
+  function shine() { asked = 0; const mid = innerHeight / 2; const lit = []; document.querySelectorAll('.cd:is(.lit, .up):not(.off)').forEach((c) => { const r = c.getBoundingClientRect(); if (r.bottom > 0 && r.top < innerHeight) lit.push([c, r]); }); for (const [c, r] of lit) c.querySelector('.light').style.transform = `translateX(${Math.max(-32, Math.min(32, (at - r.left - r.width / 2) / 14 + (r.top - mid) / 16))}%)`; }
+  const ask = () => { asked ||= requestAnimationFrame(shine); };
+  if (!calm) { addEventListener('pointermove', (e) => { at = e.clientX; ask(); }); addEventListener('scroll', ask, { capture: true, passive: true }); }
+  const shops = [...document.querySelectorAll('[data-box]')].map(shop);
+  const fill = (n) => { document.querySelectorAll('#many button').forEach((b) => b.setAttribute('aria-pressed', +b.dataset.n === n)); shops.forEach((s) => s(n)); };
+  document.getElementById('many').onclick = (e) => { const b = e.target.closest('button'); if (b) fill(+b.dataset.n); };
+  Promise.all([load('film', 'film.png'), ...REAL.map(([slug]) => load(slug, `cx-${slug}.jpg`))]).then(() => fill(+(new URLSearchParams(location.search).get('n') ?? 30)));
+</script>
+</body>
+</html>

@@ -4,17 +4,22 @@ import fs from 'fs';
 import path from 'path';
 import {defineConfig, loadEnv, type Plugin} from 'vite';
 import {OPEN_TEST} from './src/config/phase';
+import {shownName} from './src/data/artists';
 import {DISC_NAMES} from './src/data/discNames';
 
-const MEDIA: Record<string, string> = {'.m4a': 'audio/mp4', '.mp3': 'audio/mpeg', '.mp4': 'video/mp4', '.webm': 'video/webm'};
+const MEDIA: Record<string, string> = {'.m4a': 'audio/mp4', '.flac': 'audio/flac', '.mp3': 'audio/mpeg', '.mp4': 'video/mp4', '.webm': 'video/webm'};
 
 /**
  * The songs in `material/musicas` (out of Git): served to the dev server and, in the test
- * phase, copied to the site. Nothing else from `material` leaves this computer.
+ * phase, copied to the site, only the light ones: the site has 10 GB a month. Nothing else from `material` leaves this computer.
  */
 const SONGS = path.resolve(__dirname, 'material/musicas');
 // A checkout without the songs still builds, with no player
-if (fs.existsSync(SONGS)) process.env.VITE_SONGS = '1';
+if (fs.existsSync(SONGS)) {
+  process.env.VITE_SONGS = '1';
+  // Only for the dev server (src/data/tn1Discs.ts)
+  process.env.VITE_FULL_SONGS = fs.readdirSync(SONGS).filter((disc) => fs.existsSync(path.join(SONGS, disc, '1.flac'))).join();
+}
 
 function discSongs(): Plugin {
   const root = SONGS;
@@ -78,7 +83,7 @@ function discLinks(site: string): Plugin {
       if (page?.type !== 'asset') return this.error('index.html não encontrado para os links dos discos');
       const html = String(page.source);
       for (const {slug, title, artistName} of Object.values(DISC_NAMES)) {
-        const name = escapeHtml(`${title}, de ${artistName}`);
+        const name = escapeHtml(`${title}, de ${shownName(artistName)}`);
         this.emitFile({
           type: 'asset',
           fileName: `disco/${slug}.html`,

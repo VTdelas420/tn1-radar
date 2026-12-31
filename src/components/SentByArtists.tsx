@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { shownName } from '../data/artists';
 import { decideDrop, listSent, placeSongAddress, usePlaceCovers } from '../lib/dropsStore';
 import { holdPlayer } from '../lib/player';
 import { prepareSong } from '../lib/songs';
@@ -53,7 +54,7 @@ export const SentByArtists: React.FC<{ projects: MusicProject[]; onChanged: () =
           <div className="min-w-0">
             <p className="font-bold text-ink break-words whitespace-pre-line">{isPlaceMusic(d) ? d.title : d.text}</p>
             <p className="text-sm text-muted">
-              {d.artistName} · {place}
+              {shownName(d.artistName)} · {place}
             </p>
           </div>
         </div>

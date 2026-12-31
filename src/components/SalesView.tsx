@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { shownName } from '../data/artists';
 import { ChevronDown, MessageCircle } from 'lucide-react';
 import { OPEN_TEST } from '../config/phase';
 import { isFirebaseEnabled } from '../lib/firebase';
@@ -252,7 +253,7 @@ export const SalesView: React.FC<SalesViewProps> = ({ projects, stock, onStockCh
             {payouts.map((p) => (
               <li key={p.artistName} data-glass className="p-3 pl-4 flex items-center gap-3">
                 <p className="flex-1 min-w-0 text-ink">
-                  <span className="font-bold">{p.artistName}</span>
+                  <span className="font-bold">{shownName(p.artistName)}</span>
                   <span className="block text-sm text-muted">
                     {formatBrl(p.totalBrl)} de {p.orders.length} {p.orders.length === 1 ? 'CD entregue' : 'CDs entregues'}
                   </span>
@@ -260,7 +261,7 @@ export const SalesView: React.FC<SalesViewProps> = ({ projects, stock, onStockCh
                 <button
                   disabled={busy}
                   onClick={() =>
-                    confirm(`Você já passou ${formatBrl(p.totalBrl)} para ${p.artistName}?`) && act(() => markArtistPaid(p.orders))
+                    confirm(`Você já passou ${formatBrl(p.totalBrl)} para ${shownName(p.artistName)}?`) && act(() => markArtistPaid(p.orders))
                   }
                   className="min-h-[48px] px-5 glass-button font-bold text-ink disabled:opacity-40"
                 >

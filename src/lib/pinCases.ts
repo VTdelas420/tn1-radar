@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { createCaseKit, type CaseDisc } from './discCase';
 
 /**
- * The cases of the shop, standing on the map. One hidden renderer draws every case in turn
+ * The cases of the discs, standing on the map. One hidden renderer draws every case in turn
  * and copies it to the canvas of its pin, so many pins cost one 3D context.
  */
 export interface PinCases {
@@ -118,7 +118,7 @@ export function createPinCases(): PinCases {
       const model = kit.make(disc);
       model.visible = false;
       scene.add(model);
-      // It arrives turning, as in the shop
+      // It arrives turning, as in the list
       pins.set(el, { canvas, model, phase: pins.size * 1.9, x: null, open: el.classList.contains('is-open'), turn: still ? 0 : -2.2, turning: 0, lift: 0, lifting: 0 });
     },
     remove(el) {

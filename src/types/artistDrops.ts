@@ -72,11 +72,9 @@ export function unseenDrops(drops: ArtistDrop[], discs: Disc[], redeemed: string
 }
 
 /** The promise under a disc whose artist has music in the city. The article only when the artist told us which. */
-export function musicPromise(artistName: string, article: 'o' | 'a' | undefined, owned: boolean): string {
+export function musicPromise(artistName: string, article: 'o' | 'a' | undefined): string {
   const name = article ? `${article} ${artistName}` : artistName;
-  return owned
-    ? `A música que ${name} deixa pela cidade aparece no seu mapa.`
-    : `Com este disco, você resgata a música que ${name} deixa pela cidade.`;
+  return `Com este disco, você resgata a música que ${name} deixa pela cidade.`;
 }
 
 /** A note cut where its links are, so that they open with a tap. */

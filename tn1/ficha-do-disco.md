@@ -24,7 +24,7 @@ O que mandar para o Claude publicar um CD no app. Copie, preencha e mande junto 
 ## 3. Música e vídeo
 
 - [ ] **Onde a música toca:** só no app, no app e no Spotify, ou sem player
-- [ ] **Arquivos das faixas** em WAV, com os nomes 1.wav, 2.wav, 3.wav… (se tiver player)
+- [ ] **Arquivos das faixas** em WAV, com o número na frente do nome: `1 - nome.wav`, `2 - nome.wav`… (se tiver player). MP3 não serve para o som sem compressão
 - [ ] **Vídeo pessoal do artista** para quem escaneia o CD: MP4, até uns 2 minutos
 
 ## 4. Área Informações
@@ -52,7 +52,7 @@ O próprio artista preenche no app, em Área do artista. Só mande por aqui se e
 
 ## O que falta dos discos que já estão no app
 
-| | Braxília (Arbage) | Pirâmide (Malcher) | 1999. (Savita) | Subterrâneo (vt2000) |
+| | Braxília (Arbage) | Pirâmide (Malcher) | 1999. (savita) | Subterrâneo (vt2000) |
 |---|---|---|---|---|
 | Cidade | tem | tem | tem | tem |
 | Data exata | falta (só 2026) | falta (só 2025) | 02/02/2027 | 15/11/2026 |

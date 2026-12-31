@@ -1,0 +1,239 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>Loja: a roda (ideia)</title>
+<style>
+  * { box-sizing: border-box; margin: 0; }
+  [hidden] { display: none !important; }
+  body { background: #05070d; color: #f2f5fa; font: 16px/1.45 Helvetica, Arial, sans-serif; padding: 24px 20px 40px; }
+  .about { max-width: 1240px; margin: 0 auto; display: flex; flex-wrap: wrap; gap: 12px 24px; align-items: center; justify-content: space-between; }
+  .about p { color: #98a1b3; max-width: 60ch; }
+  .set { display: flex; flex-wrap: wrap; gap: 10px; }
+  .many { display: inline-flex; border-radius: 99px; background: rgb(16 24 54 / .9); }
+  .many button { min-height: 48px; padding: 0 18px; border: 0; border-radius: 99px; background: none; color: #98a1b3; font: 700 15px Helvetica, Arial, sans-serif; cursor: pointer; transition: color .4s, background .4s; }
+  .many [aria-pressed=true] { color: #fff; background: rgb(147 175 255 / .13); }
+  .screen { position: relative; width: 390px; height: 844px; margin: 24px auto 0; border-radius: 44px; overflow: hidden; background: #000; box-shadow: 0 0 0 1px #1c2747; touch-action: none; user-select: none; -webkit-user-select: none; cursor: grab; }
+  .screen:active { cursor: grabbing; }
+  .screen.wide { width: 100%; max-width: 1240px; height: 700px; border-radius: 28px; }
+  .screen > canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+  .title { position: absolute; inset: 26px 24px auto; display: flex; align-items: baseline; justify-content: space-between; pointer-events: none; transition: opacity .9s ease; }
+  .title h1 { font-size: 30px; line-height: 1.1; } .title p { color: #98a1b3; }
+  .cd { position: absolute; left: 0; top: 0; border: 0; padding: 0; background: none; color: #b8c1d4; font: 13px Helvetica, Arial, sans-serif; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+  .cd span { position: absolute; top: 100%; left: 50%; translate: -50% 3px; white-space: nowrap; max-width: 128%; overflow: hidden; text-overflow: ellipsis; text-shadow: 0 0 6px #000, 0 0 2px #000; }
+  .cd:focus-visible, .screen button:focus-visible, .many button:focus-visible { outline: 2px solid #93afff; outline-offset: 3px; border-radius: 8px; }
+  .info { position: absolute; left: 24px; right: 24px; bottom: 98px; opacity: 0; visibility: hidden; translate: 0 14px; transition: opacity .35s ease, translate .9s cubic-bezier(.23,1,.32,1), visibility .35s; }
+  .wide .info { left: 60%; right: auto; width: 340px; bottom: auto; top: 50%; margin-top: -110px; }
+  .in .info { opacity: 1; visibility: visible; translate: 0 0; transition-delay: .8s; } .in .title { opacity: .14; }
+  .words { transition: opacity .3s ease; } .words.is-off { opacity: 0; }
+  .row { display: flex; justify-content: space-between; gap: 16px; font-size: 28px; font-weight: 700; line-height: 1.15; } .row span { font-size: 23px; white-space: nowrap; padding-top: 3px; }
+  .who { display: flex; align-items: center; gap: 14px; min-height: 44px; font-size: 18px; }
+  .who button, .put { min-height: 44px; border: 0; background: none; color: #98a1b3; font: 16px Helvetica, Arial, sans-serif; cursor: pointer; }
+  .go { width: 100%; min-height: 56px; margin-top: 8px; border: 0; border-radius: 999px; background: #1c1cf0; color: #fff; font: 700 16px Helvetica, Arial, sans-serif; cursor: pointer; box-shadow: inset 0 3px 5px -2px rgb(255 255 255 / .45), inset 0 -6px 10px -5px rgb(150 175 255 / .6); }
+  .put { width: 100%; margin-top: 6px; }
+  .dock { position: absolute; left: 50%; bottom: 20px; width: 210px; height: 58px; margin-left: -105px; border-radius: 29px; background: rgb(16 24 54 / .72); display: flex; align-items: center; justify-content: space-around; padding: 0 9px; pointer-events: none; z-index: 60; }
+  .dock svg { width: 24px; fill: none; stroke: #b8c1d4; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; } .dock span { display: grid; place-items: center; width: 62px; height: 46px; border-radius: 23px; } .dock span:first-child { box-shadow: inset 0 0 0 1px rgb(190 208 255 / .5); }
+  /* On a real phone the lake is the whole screen */
+  @media (max-width: 600px) { body { padding: 0; } .about p { display: none; } .about { position: fixed; z-index: 90; top: 6px; left: 0; right: 0; justify-content: center; } .shape { display: none; } body { background: #000; } .title { top: 60px; } .many button { min-height: 40px; padding: 0 14px; font-size: 13px; } .screen, .screen.wide { width: 100%; height: 100dvh; margin: 0; border-radius: 0; box-shadow: none; } }
+</style>
+</head>
+<body>
+<div class="about">
+  <p>Uma roda não tem primeiro lugar. Gire com o dedo, toque num CD para descer até a água.</p>
+  <div class="set">
+    <div class="many shape" id="shape"><button data-w="">Celular</button><button data-w="wide">Computador</button></div>
+    <div class="many" id="many"><button data-n="4">4 CDs</button><button data-n="10">10</button><button data-n="30">30</button><button data-n="50">50</button></div>
+  </div>
+</div>
+<div class="screen" id="lake">
+  <canvas aria-hidden="true"></canvas>
+  <div class="title"><h1>Loja</h1><p>Cada CD, R$ 25</p></div>
+  <div class="cds"></div>
+  <div class="info"><div class="words"><div class="row"><div class="name"></div><span>R$ 25,00</span></div><div class="who"><span></span><button class="more"></button></div></div><button class="go">Comprar o CD</button><button class="put">Voltar</button></div>
+  <div class="dock" aria-hidden="true"><span><svg viewBox="0 0 24 24"><path d="M3 9l2-5h14l2 5M4 9v11h16V9M3 9a3 3 0 0 0 6 0 3 3 0 0 0 6 0 3 3 0 0 0 6 0M9 20v-6h6v6"/></svg></span><span><svg viewBox="0 0 24 24"><path d="M12 21c4-4.500 7-8 7-11a7 7 0 1 0-14 0c0 3 3 6.500 7 11z"/><circle cx="12" cy="10" r="2.500"/></svg></span><span><svg viewBox="0 0 24 24"><path d="M5 4v16M9 4v16M13 4v16M16 5l4 15"/></svg></span></div>
+</div>
+<script type="module">
+  import * as THREE from 'three';
+  const REAL = [['subterraneo', 'Subterrâneo', 'vt2000'], ['1999', '1999.', 'Savita'], ['piramide', 'Pirâmide', 'Malcher'], ['braxilia', 'Braxília', 'Arbage']];
+  const HUES = ['#7d2f2a', '#2c5a4a', '#8a6a1f', '#3b3f78', '#6b2f5c', '#2d6275', '#8c4a24', '#4b5a2a', '#59606e'];
+  const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  /** The four real discs, and numbered examples by artists that do not exist */
+  function stock(n) {
+    const list = REAL.map(([slug, title, artist]) => ({ slug, title, artist })), artists = n === 50 ? 14 : n === 30 ? 8 : 4;
+    for (let i = 4; i < n; i++) { const a = i < 4 + artists ? i - 4 : (i * i * 7 + i) % artists; list.push({ n: i + 1, title: `Disco ${i + 1}`, artist: `Artista ${a + 1}`, hue: HUES[(i * 4) % 9] }); }
+    return list;
+  }
+  const mix = (l) => { const o = [...l]; for (let i = o.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [o[i], o[j]] = [o[j], o[i]]; } return o; };
+  const PICS = {}, load = (key, src) => new Promise((ok) => { const im = (PICS[key] = new Image()); im.onload = ok; im.src = src; });
+
+  /** The case, the cover and the plastic in one picture, made once; and the colour the water takes from it */
+  function picture(d) {
+    if (d.map) return d;
+    const c = document.createElement('canvas'), W = (c.width = 512), H = (c.height = 460), g = c.getContext('2d');
+    g.beginPath(); [[2.4, 3.7], [97.7, 2.5], [97.9, 97.2], [2.2, 96]].forEach(([x, y]) => g.lineTo((x * W) / 100, (y * H) / 100)); g.clip();
+    g.drawImage(PICS[d.slug ?? 'braxilia'], 0, 0, W, H);
+    if (!d.slug) { g.fillStyle = d.hue; g.fillRect(W * .13, H * .054, W * .824, H * .888); g.fillStyle = 'rgb(255 255 255 / .8)'; g.font = '700 150px Helvetica, Arial, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(d.n, W * .54, H * .5); }
+    g.globalCompositeOperation = 'screen'; g.drawImage(PICS.film, W * .02, H * .0275, W * .96, H * .945);
+    const one = document.createElement('canvas'); one.width = one.height = 1; const o = one.getContext('2d'); o.drawImage(c, W * .15, H * .1, W * .75, H * .75, 0, 0, 1, 1);
+    const [r, gr, b] = o.getImageData(0, 0, 1, 1).data, top = Math.max(r, gr, b, 40); d.glow = new THREE.Vector3(r / top, gr / top, b / top).lerp(new THREE.Vector3(.4, .53, 1), .35);
+    d.map = new THREE.CanvasTexture(c); d.map.anisotropy = 4; return d;
+  }
+
+  const BANK = .66, LEAN = .26, LENS = 6, STAND = .415, TALL = .9, DROPS = 8, SPEED = 2.1, LIFE = 4.5;
+  const box = document.getElementById('lake'), $ = (q) => box.querySelector(q);
+  const renderer = new THREE.WebGLRenderer({ canvas: $('canvas'), antialias: true, powerPreference: 'low-power' });
+  const scene = new THREE.Scene(), mirror = new THREE.Group(), camera = new THREE.PerspectiveCamera(34, 1, .1, 200);
+  mirror.scale.y = -1; scene.add(mirror);
+
+  const drops = Array.from({ length: DROPS }, () => new THREE.Vector4(0, 0, -99, 0)), shapes = Array.from({ length: DROPS }, () => new THREE.Vector2(1, 1));
+  const shared = { now: { value: 0 }, dive: { value: 0 } };
+  const water = new THREE.Mesh(new THREE.PlaneGeometry(160, 160).rotateX(-Math.PI / 2), new THREE.ShaderMaterial({
+    depthWrite: false, depthTest: false,
+    uniforms: { ...shared, drops: { value: drops }, shapes: { value: shapes }, glow: { value: new THREE.Vector3(.4, .53, 1) }, lit: { value: 0 }, sky: { value: new THREE.Vector2(0, -6) } },
+    vertexShader: 'varying vec3 at; void main(){ vec4 w = modelMatrix * vec4(position, 1.); at = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }',
+    fragmentShader: `varying vec3 at; uniform float now, dive, lit; uniform vec4 drops[${DROPS}]; uniform vec2 shapes[${DROPS}]; uniform vec3 glow; uniform vec2 sky;
+      void main(){
+        vec2 p = at.xz, s = vec2(0.);
+        for (int i = 0; i < ${DROPS}; i++) {
+          vec4 d = drops[i]; float age = now - d.z; if (age < 0. || age > ${LIFE.toFixed(1)}) continue;
+          vec2 v = (p - d.xy) / shapes[i]; float far = length(v) + .001, q = (far - age * ${SPEED.toFixed(1)}) / .55; if (abs(q) > 2.6) continue;
+          s += v / far * sin(q * 7.) * exp(-q * q) * d.w * pow(1. - age / ${LIFE.toFixed(1)}, 1.5);
+        }
+        // The water is never quite still
+        s += .035 * vec2(sin(p.x * 2.3 + now * .5 + sin(p.y * 1.7 + now * .3)), sin(p.y * 2.9 - now * .42 + sin(p.x * 1.3)));
+        float shine = max(0., dot(s, vec2(-.35, -.94)));
+        float moon = exp(-dot(p - sky, p - sky) * mix(.035, .012, dive));
+        float near = exp(-dot(p * vec2(.75, .6), p * vec2(.75, .6)) * .8) * lit;
+        vec3 c = vec3(.012, .02, .055) * moon * 2.4 + vec3(.5, .63, 1.) * shine * (.42 + moon * .5) + glow * near * (.1 + shine * 1.6);
+        float haze = mix(1., smoothstep(26., 4., length(at - cameraPosition)), smoothstep(.2, 1., dive));
+        gl_FragColor = vec4(c * haze, 1.);
+      }`,
+  }));
+  water.renderOrder = 0; scene.add(water);
+
+  const flat = new THREE.PlaneGeometry(1, TALL);
+  const paint = (map, turned) => new THREE.ShaderMaterial({
+    transparent: true, depthWrite: false, depthTest: false, side: THREE.DoubleSide,
+    uniforms: { ...shared, map: { value: map }, light: { value: 0 }, seen: { value: 0 } },
+    vertexShader: 'varying vec2 u; varying float y; void main(){ u = uv; vec4 w = modelMatrix * vec4(position, 1.); y = w.y; gl_Position = projectionMatrix * viewMatrix * w; }',
+    fragmentShader: turned
+      ? `varying vec2 u; varying float y; uniform sampler2D map; uniform float light, seen, now, dive; void main(){ if (y > 0.) discard; float d = -y;
+          vec2 at = u + vec2(sin(d * 34. - now * 1.5) * .008 + sin(d * 13. + now) * .016 * d, sin(d * 21. - now * 1.1) * .008); vec4 c = texture2D(map, at);
+          gl_FragColor = vec4(c.rgb * light * mix(.5, .62, dive), c.a * seen * smoothstep(mix(.6, .72, dive), 0., d)); }`
+      : 'varying vec2 u; varying float y; uniform sampler2D map; uniform float light, seen, dive; void main(){ if (y < 0.) discard; vec4 c = texture2D(map, u); gl_FragColor = vec4(c.rgb * light, c.a * seen); }',
+  });
+
+  let W = 1, H = 1, focal = 1, wide = false, ring = [], size = 100, road = [], half = [1, 1], mid = 0, birth = 1e9, at = 0, turn = 0, speed = 0, goal = 0, dive = 0, dip = 0, down = false, now = 0, before = 0, nextDrop = 6, slot = 0, R = 2, big = 290, nudge = null;
+  const drop = (x, z, force, shape) => { if (calm) return; drops[slot].set(x, z, now, force); shapes[slot].copy(shape ?? { x: 1, y: 1 }); slot = (slot + 1) % DROPS; };
+
+  /** A drop in the middle: its wave gets to everyone at the same moment */
+  const pulse = (force) => { const r = Math.max(half[0], half[1]); drop(0, 0, force, new THREE.Vector2(half[0] / r, half[1] / r)); };
+  /** The shore everyone sits on, walked at an even pace so the space between two CDs is always the same */
+  function shore(s, b) {
+    const a = Math.min((W - 20 - s) / 2, b * 2.1), pts = [], m = wide ? 2.2 : 2 + Math.max(0, Math.min(.7, (b / a - 1.2) * .8)); let long = 0;
+    for (let k = 0; k <= 240; k++) { const t = (k / 240) * Math.PI * 2, c = Math.cos(t), q = Math.sin(t), x = a * Math.sign(q) * Math.abs(q) ** (2 / m), y = b * Math.sign(c) * Math.abs(c) ** (2 / m); if (k) long += Math.hypot(x - pts[k - 1][0], y - pts[k - 1][1]); pts.push([x, y, long]); }
+    return { pts, long, a, b };
+  }
+  /** Nobody covers anybody, wherever the water takes them */
+  function clear(road, s, n) {
+    for (let ph = 0; ph < 8; ph++) { const at = Array.from({ length: n }, (_, i) => on(road, (i + ph / 8) / n)); for (let i = 0; n > 1 && i < n; i++) { const [x, y] = at[i], [x2, y2] = at[(i + 1) % n]; if (Math.abs(x - x2) < s && Math.abs(y - y2) < s * .82 + 17) return false; } }
+    return true;
+  }
+  function on(road, u) { const far = (((u % 1) + 1) % 1) * road.long, p = road.pts; let lo = 0, hi = 240; while (hi - lo > 1) { const k = (lo + hi) >> 1; p[k][2] <= far ? (lo = k) : (hi = k); } const f = (far - p[lo][2]) / (p[hi][2] - p[lo][2] || 1); return [p[lo][0] + (p[hi][0] - p[lo][0]) * f, p[lo][1] + (p[hi][1] - p[lo][1]) * f]; }
+  function lay() {
+    W = box.clientWidth; H = box.clientHeight; wide = box.classList.contains('wide') && W > 700; 
+    renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5)); renderer.setSize(W, H, false); camera.aspect = W / H;
+    const n = ring.length, top = 96, foot = wide ? 104 : 108; let s = Math.min(wide ? 190 : 136, (W - 96) / 2, (H - 330) / 2);
+    // As big as it can be, and then the smallest circle that holds everyone: what is left is water
+    size: for (; ; s -= 2) { const most = (H - top - foot - s * .82) / 2; for (let b = s * .82 + 26; b <= most || s <= 44; b += 8) { road = shore(s, Math.min(b, most)); if (clear(road, s, n) || s <= 44) break size; } }
+    size = s; half = [road.a / s, road.b / s / Math.sin(BANK)]; mid = (top + H - foot) / 2 - (wide ? 0 : 6); R = Math.max(1.5, (1.32 * n) / (2 * Math.PI)); big = wide ? Math.min(400, H * .56) : Math.min(292, W * .75, H * .36);
+    box.dataset.size = Math.round(s); water.material.uniforms.sky.value.set(0, -half[1] - 1);
+  }
+
+  const ease = (x) => x * x * (3 - 2 * x), lerp = (a, b, t) => a + (b - a) * t, v3 = new THREE.Vector3();
+  function step(t) {
+    requestAnimationFrame(step); t /= 1000; const dt = Math.min(.05, t - before);
+    if (document.hidden) { before = t; return; }
+    const still = !down && !nudge && Math.abs(dip) < .002 && dive < .002 && now - lastTouch > 3 && !drops.some((d) => now - d.z < LIFE);
+    if (still && dt < .03) return; // what only drifts needs half the frames
+    before = t; now += dt; const n = ring.length; if (!n) return;
+    // Camera and current are springs without bounce: they leave slowly and arrive slowly
+    const w = calm ? 40 : 4.1, want = down ? 1 : 0; dip += (w * w * (want - dive) - 2 * w * dip) * dt; dive = Math.max(0, Math.min(1.001, dive + dip * dt));
+    if (nudge) { /* the hand has it */ } else if (down) { const k = calm ? 40 : 4.6; speed += (k * k * (goal - turn) - 2 * k * speed) * dt; turn += speed * dt; } else { const flow = calm ? 0 : n / 260; speed += (flow - speed) * Math.min(1, dt * 1.1); turn += speed * dt; }
+    if (!calm && !down && now > nextDrop) { pulse(.42); nextDrop = now + 8; }
+
+    const e = ease(Math.min(1, dive)), pitch = lerp(BANK, wide ? .2 : .27, e), lens = Math.exp(lerp(Math.log(LENS), Math.log(34), e)); focal = H / 2 / Math.tan((lens * Math.PI) / 360); camera.fov = lens; const far = Math.exp(lerp(Math.log(focal / size), Math.log(focal / big), e)), cx = lerp(W / 2, wide ? W * .33 : W / 2, e), cy = lerp(mid, wide ? H * .47 : H * .335, e);
+    camera.position.set(0, STAND + Math.sin(pitch) * far, Math.cos(pitch) * far); camera.rotation.set(-pitch, 0, 0); camera.setViewOffset(W, H, W / 2 - cx, H / 2 - cy, W, H); camera.updateMatrixWorld();
+    shared.now.value = now; shared.dive.value = e;
+    const front = ((Math.round(turn) % n) + n) % n;
+    ring.forEach((a, i) => {
+      let u = (i - turn) / n; u -= Math.round(u); const [x, y] = on(road, u), ang = u * Math.PI * 2, mine = i === front;
+      const born = calm ? 1 : ease(Math.max(0, Math.min(1, (now - birth) / 1.9)));
+      let heave = 0, lean = 0; for (const d of drops) { const age = now - d.z; if (age > LIFE || age < 0) continue; const q = (Math.hypot(a.group.position.x - d.x, a.group.position.z - d.y) - age * SPEED) / .7, f = Math.exp(-q * q) * d.w * (1 - age / LIFE); heave += f; lean += f * Math.sign(a.group.position.x - d.x || 1); }
+      const sway = calm ? 0 : Math.sin(now * .55 + i * 2.1), p = [lerp(x / size, R * Math.sin(ang), e), STAND + sway * .012 + heave * .06 - a.sunk * 1.05 - (1 - born) * .95, lerp(y / size / Math.sin(BANK), R * Math.cos(ang) - R, e)];
+      for (const g of [a.group, a.twin]) { g.position.set(...p); g.rotation.set(-LEAN * (1 - e), Math.sin(ang) * .5 * e, sway * .008 + lean * .1, 'YXZ'); g.renderOrder = (g === a.twin ? 1 : 500) + Math.round(p[2] * 20) + 240; }
+      const lit = down ? (mine ? 1 : .24 + .1 * Math.cos(ang)) : 1; a.lit += (lit - a.lit) * (1 - Math.exp(-dt * 3.4));
+      a.group.material.uniforms.light.value = a.twin.material.uniforms.light.value = a.lit * lerp(.45, 1, born);
+      // On the computer the words are on this side, and nothing passes behind them
+      a.group.material.uniforms.seen.value = a.twin.material.uniforms.seen.value = wide && !mine && ang > 0 && ang < 1.5 ? lerp(1, .06, e) : 1;
+      // A second disc of the same artist: this one sinks, the other comes up
+      if (a.next !== undefined) { a.sunk += dt / .75; if (a.sunk >= 1) { a.sunk = 1; a.on = a.next; a.next = undefined; wear(a); if (down && mine) drop(0, 0, .5); } } else if (a.sunk > 0) a.sunk = Math.max(0, a.sunk - (dt / .5) * Math.min(1, a.sunk + .08));
+      v3.copy(a.group.position).project(camera); const wpx = (focal / Math.max(.1, camera.position.distanceTo(a.group.position))), sx = (v3.x + 1) / 2 * W, sy = (1 - v3.y) / 2 * H;
+      a.el.style.width = wpx.toFixed(1) + 'px'; a.el.style.height = (wpx * .82).toFixed(1) + 'px'; a.el.style.transform = `translate(${(sx - wpx / 2).toFixed(1)}px, ${(sy - wpx * .41).toFixed(1)}px)`; a.el.style.zIndex = down ? Math.round(Math.cos(ang) * 20) + 21 : 1; a.el.firstChild.style.opacity = Math.max(0, (born - .7) / .3 - e * 3).toFixed(2);
+    });
+    const wu = water.material.uniforms, tint = ring[front].discs[ring[front].on].glow; if (tint) wu.glow.value.lerp(tint, 1 - Math.exp(-dt * 3)); wu.lit.value = e * (1 - ring[front].sunk);
+    if (!calm && now >= birth - 1.15 && !ring.dropped) { ring.dropped = true; }
+    renderer.render(scene, camera);
+  }
+  let lastTouch = 0;
+  const wear = (a) => { const d = picture(a.discs[a.on]); a.group.material.uniforms.map.value = a.twin.material.uniforms.map.value = d.map; a.el.setAttribute('aria-label', `${d.title}, de ${d.artist}, R$ 25`); };
+  const who = () => ring[((goal % ring.length) + ring.length) % ring.length];
+  let words;
+  function say() { const go = () => { const a = who(), d = a.discs[a.next ?? a.on], more = a.discs.length - 1; $('.name').textContent = d.title; $('.who span').textContent = d.artist; $('.more').textContent = more === 1 ? 'Outro disco' : `Mais ${more} discos`; $('.more').hidden = !more; $('.words').classList.remove('is-off'); }; clearTimeout(words); if (!down) return; if (box.classList.contains('in')) { $('.words').classList.add('is-off'); words = setTimeout(go, 280); } else go(); }
+  const reach = () => ring.forEach((a, i) => (a.el.tabIndex = !down || a === who() ? 0 : -1));
+  /** Down to the water, in front of this one */
+  function enter(i) { const n = ring.length; let by = (i - turn) % n; if (by > n / 2) by -= n; if (by < -n / 2) by += n; goal = Math.round(turn + by); const was = down; down = true; say(); box.classList.add('in'); reach(); if (!was) setTimeout(() => down && drop(0, 0, .55), 620); }
+  function leave() { if (!down) return; down = false; speed = 0; lastTouch = now; box.classList.remove('in'); reach(); who().el.focus({ preventScroll: true }); }
+  const pass = (by) => { goal += by; say(); reach(); };
+
+  function fill(count) {
+    ring.forEach((a) => { scene.remove(a.group); mirror.remove(a.twin); a.group.material.dispose(); a.twin.material.dispose(); a.discs.forEach((d) => d.map?.dispose()); a.el.remove(); });
+    down = false; dive = dip = 0; box.classList.remove('in'); const all = stock(count);
+    ring = mix([...new Set(all.map((d) => d.artist))]).map((name) => { const a = { discs: mix(all.filter((d) => d.artist === name)), on: 0, sunk: 0, lit: 1 }; a.el = document.createElement('button'); a.el.className = 'cd'; a.el.append(Object.assign(document.createElement('span'), { textContent: name })); const d = picture(a.discs[0]); a.group = new THREE.Mesh(flat, paint(d.map)); a.twin = new THREE.Mesh(flat, paint(d.map, true)); scene.add(a.group); mirror.add(a.twin); a.el.onclick = () => { if (moved) return; const i = ring.indexOf(a); if (!down || a !== who()) enter(i); else leave(); }; $('.cds').append(a.el); wear(a); return a; });
+    turn = Math.floor(Math.random() * ring.length) + .1; speed = 0; lay();
+    // The first drop: everyone comes up together
+    const r = Math.max(half[0], half[1]); drops.forEach((d) => (d.z = -99)); birth = now + (calm ? 0 : .5 + r / SPEED * .62); lastTouch = now; pulse(.8); nextDrop = birth + 7; drops[(slot + DROPS - 1) % DROPS].z = now + .3; reach();
+  }
+
+  const lakeAt = ([x, y]) => [(x - W / 2) / size, (y - mid) / size / Math.sin(BANK)];
+  let from = null, moved = false, trail = null;
+  const spot = (e) => { const r = box.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; }, angle = ([x, y]) => Math.atan2((x - W / 2) / half[0], (y - mid) / half[1] / Math.sin(BANK));
+  box.addEventListener('pointerdown', (e) => { from = spot(e); moved = false; trail = from; lastTouch = now; from.t = performance.now(); from.turn = turn; from.target = e.target; if (!down && !e.target.closest('.cd')) drop(...lakeAt(from), .4); });
+  addEventListener('pointermove', (e) => {
+    if (!from) return; const p = spot(e); lastTouch = now; if (!moved && Math.hypot(p[0] - from[0], p[1] - from[1]) > 8) { moved = true; nudge = [p[0], p[1], performance.now()]; } if (!moved) return;
+    const n = ring.length, t = performance.now(), gap = Math.max(.008, (t - nudge[2]) / 1000); let by;
+    if (down) by = -(p[0] - nudge[0]) / (big * 1.15); else { by = angle(p) - angle(nudge); if (by > Math.PI) by -= 2 * Math.PI; if (by < -Math.PI) by += 2 * Math.PI; by *= -n / (2 * Math.PI); }
+    turn += by; speed = lerp(speed, by / gap, .35); nudge = [p[0], p[1], t];
+    if (!down && Math.hypot(p[0] - trail[0], p[1] - trail[1]) > 60) { drop(...lakeAt(p), .28); trail = p; }
+  });
+  const let_go = (e) => { if (!from) return; const p = spot(e), dx = p[0] - from[0], dy = p[1] - from[1]; if (nudge) { nudge = null; if (down) { if (dy > 80 && dy > Math.abs(dx) * 1.3) { goal = Math.round(from.turn); leave(); } else { goal = Math.round(turn + Math.max(-.6, Math.min(.6, speed * .16))); speed = Math.max(-4, Math.min(4, speed)); say(); reach(); drop(0, 0, .3); } } else speed = Math.max(-ring.length / 3, Math.min(ring.length / 3, speed)); } else if (down && !from.target.closest('.info, .cd')) leave(); from = null; };
+  addEventListener('pointerup', let_go); addEventListener('pointercancel', let_go);
+  $('.put').onclick = leave; $('.more').onclick = () => { const a = who(); if (a.next !== undefined || a.sunk > .3) return; a.next = (a.on + 1) % a.discs.length; picture(a.discs[a.next]); drop(0, 0, .4); say(); };
+  box.addEventListener('keydown', (e) => { if (!down) return; if (e.key === 'Escape') leave(); else if (e.key === 'ArrowRight') pass(1); else if (e.key === 'ArrowLeft') pass(-1); });
+
+  const press = (id, b) => document.querySelectorAll(`#${id} button`).forEach((x) => x.setAttribute('aria-pressed', x === b));
+  let count = +(new URLSearchParams(location.search).get('n') ?? 4);
+  document.getElementById('many').onclick = (e) => { const b = e.target.closest('button'); if (b) { count = +b.dataset.n; press('many', b); fill(count); } };
+  document.getElementById('shape').onclick = (e) => { const b = e.target.closest('button'); if (b) { box.classList.toggle('wide', !!b.dataset.w); press('shape', b); fill(count); } };
+  new ResizeObserver(() => ring.length && lay()).observe(box);
+  // Left the app: other places, while nobody looks
+  document.addEventListener('visibilitychange', () => { if (document.hidden && !down && ring.length) { ring = mix(ring); turn = Math.random() * ring.length; } });
+  if (new URLSearchParams(location.search).has('pc')) box.classList.add('wide');
+  await Promise.all([load('film', 'film.png'), ...REAL.map(([slug]) => load(slug, `cx-${slug}.jpg`))]);
+  press('many', document.querySelector(`#many [data-n="${count}"]`)); press('shape', document.querySelector(`#shape [data-w="${box.classList.contains('wide') ? 'wide' : ''}"]`));
+  fill(count); requestAnimationFrame((t) => { before = t / 1000; step(t); });
+  window.roda = { get ring() { return ring; }, get state() { return { turn, goal, dive, down, size, R }; }, fill, enter, leave };
+</script>
+</body>
+</html>

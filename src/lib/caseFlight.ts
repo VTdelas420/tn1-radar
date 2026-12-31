@@ -9,10 +9,8 @@ import type { CaseScene } from './caseScene';
 interface Leaving {
   host: HTMLElement;
   scene: CaseScene;
-  /** The discs that can go on: the one in front, or any of a row */
-  ids: string[];
-  /** The place in its scene of the only one left, when it was already on its way */
-  only?: number;
+  /** The discs that can go on: the one in front, or any of a row; `index` is the disc's place in its scene */
+  discs: { id: string; index: number }[];
   /** The screen it left; it may be the same one, only with more discs */
   owner: object;
 }
@@ -52,23 +50,23 @@ function offer(next: Leaving) {
 }
 
 /** The new page is already coming in and pushing things: the place that counts is the last one seen. */
-export function leaveCases(host: HTMLElement, scene: CaseScene, ids: string[], owner: object) {
+export function leaveCases(host: HTMLElement, scene: CaseScene, discs: Leaving['discs'], owner: object) {
   const box = scene.box();
   Object.assign(host.style, { left: `${box.left}px`, top: `${box.top}px`, width: `${box.width}px`, height: `${box.height}px` });
   host.classList.add('tn1-flight');
   host.style.visibility = 'hidden';
   document.body.append(host);
-  offer({ host, scene, ids, owner });
+  offer({ host, scene, discs, owner });
 }
 
 /** `ids`: the discs this screen would show at once. */
 export function takeCase(ids: string[], owner: object): CaseFlight | null {
   const taken = leaving;
-  const id = taken?.ids.find((i) => ids.includes(i));
-  if (!taken || id === undefined) return null;
+  const found = taken?.discs.find((d) => ids.includes(d.id));
+  if (!taken || !found) return null;
   leaving = null;
   const { host, scene } = taken;
-  const index = taken.only ?? taken.ids.indexOf(id);
+  const { id, index } = found;
   const samePage = taken.owner === owner;
   scene.leave(index);
   host.style.visibility = '';
@@ -121,7 +119,7 @@ export function takeCase(ids: string[], owner: object): CaseFlight | null {
     },
     offer: (by) => {
       window.removeEventListener('scroll', follow);
-      offer({ host, scene, ids: [id], only: index, owner: by });
+      offer({ host, scene, discs: [found], owner: by });
     },
   };
 }

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 
 /** The dialogs on the screen, the one in front last */
 const open: object[] = [];
@@ -18,6 +18,18 @@ function freePage() {
   document.body.style.paddingRight = '';
 }
 
+/** A closed window sinks instead of vanishing. React already let go of it: what is left is only the picture of it. */
+function sink(veil: HTMLElement) {
+  if (veil.isConnected) return;
+  const at = veil.scrollTop;
+  veil.inert = true;
+  veil.style.cssText += 'animation: none; pointer-events: none;';
+  for (const el of veil.children) (el as HTMLElement).style.transition = 'none';
+  document.body.append(veil);
+  veil.scrollTop = at;
+  veil.animate({ opacity: [1, 0] }, { duration: 350, easing: 'ease' }).finished.finally(() => veil.remove());
+}
+
 /**
  * What every dialog does: Esc closes the one in front, Tab goes around inside it, the page behind
  * does not scroll, and closing gives the focus back. The ref goes on the dialog, with `tabIndex={-1}`.
@@ -29,6 +41,13 @@ export function useDialog<T extends HTMLElement = HTMLDivElement>(onClose: () =>
   close.current = onClose;
   // Read before a field with `autoFocus` takes it
   const [before] = useState(() => document.activeElement);
+
+  useLayoutEffect(() => {
+    const veil = box.current?.closest<HTMLElement>('.lights-out');
+    return () => {
+      if (veil) queueMicrotask(() => sink(veil));
+    };
+  }, []);
 
   useEffect(() => {
     if (!on) return;

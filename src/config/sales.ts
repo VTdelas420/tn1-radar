@@ -31,10 +31,10 @@ export const SELLER: Seller = {
   deliveryDays: 0,
 };
 
-/** How a CD bought in the app reaches the person, only in DF + Entorno (tn1/decisoes.md, 30/12). */
+/** How a CD bought in the app reaches the person, the first one already chosen; only in DF + Entorno (tn1/decisoes.md, 30/12). */
 export const DELIVERY = [
+  { id: 'retirada', label: 'Retirada', about: 'Grátis. Você busca o CD no ponto, no dia combinado.' },
   { id: 'uber', label: 'Uber Moto', about: 'A corrida é por sua conta, combinada antes.' },
-  { id: 'retirada', label: 'Retirada', about: 'Você busca o CD no ponto, no dia combinado.' },
 ] as const;
 
 /** Where a CD can be picked up, as "Name, city" (tn1/decisoes.md, 31/12). With none, the shop only offers the delivery. */

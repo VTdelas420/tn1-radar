@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { ArrowLeft, ArrowRight, Play } from 'lucide-react';
 import { shownName } from '../data/artists';
 import { holdPlayer } from '../lib/player';
@@ -43,7 +44,8 @@ export const VideoWindow: React.FC<{ project: MusicProject; first: boolean; onDo
   useEffect(() => markVideoSeen(project.id), [project.id]);
   const box = useDialog(onDone);
 
-  return (
+  // Out of the disc's page, which stands under the dock: there the dock would cover the arrow
+  return createPortal(
     <div
       ref={box}
       tabIndex={-1}
@@ -89,6 +91,7 @@ export const VideoWindow: React.FC<{ project: MusicProject; first: boolean; onDo
       >
         {first ? <ArrowRight className="w-7 h-7" /> : <ArrowLeft className="w-7 h-7" />}
       </button>
-    </div>
+    </div>,
+    document.body
   );
 };

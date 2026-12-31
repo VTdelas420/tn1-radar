@@ -7,8 +7,20 @@ export interface Track {
   trackNumber: number;
   /** The song's file, only for people who have the CD */
   audio?: string;
+  /** The same song without compression (FLAC), as it is on the CD: only for who has it, and only if the artist sent the WAV */
+  full?: string;
   /** File with the display's bars for this song (src/utils/songBars.ts) */
   bars?: string;
+}
+
+/** The songs of a disc open to anyone, always whole, by their numbers */
+export interface DiscOpening {
+  /** Chosen by the artist */
+  open: number[];
+  /** Only who has the CD hears this one, always */
+  bonus?: number;
+  /** From this moment on all the others are open too: the disc is on Spotify */
+  opensAt?: number;
 }
 
 export interface MusicProject {
@@ -37,6 +49,8 @@ export interface MusicProject {
   linerNotes: string;
   /** Who did what, as printed on the disc: ["Produção", "Nome"] */
   credits?: [role: string, name: string][];
+  /** What anyone hears of it before buying the CD (src/lib/discOpenings.ts) */
+  opening?: DiscOpening;
   tags: string[];
   tracks: Track[];
   /** Where anyone can listen (Spotify) */

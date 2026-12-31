@@ -43,7 +43,7 @@ export const turned = (discId: string) =>
     return before >= TURNS_A_DAY ? {} : { hours: hours + TURN_HOURS, day: today, turns: before + 1 };
   });
 
-/** Only on this computer: /meus-discos?horas=10,100,300,1000 shows the discs after those hours, in order; &sorte=2 gives them other pasts */
+/** Only on this computer: /?horas=10,100,300,1000 shows the discs after those hours, in order; &sorte=2 gives them other pasts */
 const tried = import.meta.env.DEV ? (new URLSearchParams(location.search).get('horas') ?? '').split(',').filter(Boolean).map(Number) : [];
 const luck = import.meta.env.DEV ? Number(new URLSearchParams(location.search).get('sorte')) : 0;
 const order: string[] = [];

@@ -21,7 +21,7 @@ test('what the artist saved takes the place of what came with the app', () => {
   assert.equal(shownName('Malcher'), 'Malcher DF');
   assert.equal(artistInfo('Malcher')?.from, undefined);
   assert.equal(artistInfo('Malcher')?.article, 'o');
-  assert.equal(shownName('Savita'), 'Savita');
+  assert.equal(shownName('Savita'), 'savita');
   setArtistProfiles([]);
   assert.equal(artistInfo('Malcher')?.from, 'Samambaia, DF');
 });

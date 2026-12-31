@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { normalize, searchMap, type SearchPlace } from './mapSearch';
+import { normalize, searchMap, type SearchPlace, searchDiscs } from './mapSearch';
 import type { MusicProject } from '../types/music';
 import type { CityEvent } from '../types/events';
 
@@ -55,4 +55,18 @@ test('an artist comes before the places with a name alike', () => {
   const projects = [rel('x', { artistName: 'Malcher' })];
   const fumal: SearchPlace = { name: 'Setor Fumal', sub: 'Bairro de Luziânia', lat: -16.2, lng: -47.9, zoom: 14 };
   assert.deepEqual(searchMap('mal', { projects, events: [], places: [fumal] }).map((r) => r.label), ['Malcher', 'Setor Fumal']);
+});
+
+test('the list is searched by artist or disc, without accents, and nobody comes first', () => {
+  const discs = [
+    { title: 'Pirâmide', artistName: 'Malcher' },
+    { title: 'Braxília', artistName: 'Arbage' },
+    { title: 'Outro', artistName: 'Arbage' },
+  ];
+  const titles = (q: string) => searchDiscs(q, discs).map((d) => d.title);
+  assert.deepEqual(titles(''), ['Braxília', 'Outro', 'Pirâmide']);
+  assert.deepEqual(titles('arb'), ['Braxília', 'Outro']);
+  assert.deepEqual(titles(' PIRAMIDE '), ['Pirâmide']);
+  assert.deepEqual(titles('m'), ['Pirâmide']);
+  assert.deepEqual(titles('xyz'), []);
 });

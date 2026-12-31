@@ -159,7 +159,7 @@ export const NewEventModal: React.FC<NewEventModalProps> = ({ onClose, onSaveEve
   );
 
   return (
-    <div className={inline ? '' : 'fixed inset-0 z-50 flex items-start justify-center p-3 sm:p-4 overflow-y-auto bg-black/70'}>
+    <div className={inline ? '' : 'fixed inset-0 z-50 flex items-start justify-center p-3 sm:p-4 overflow-y-auto lights-out'}>
       <div
         ref={box}
         tabIndex={inline ? undefined : -1}

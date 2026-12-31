@@ -9,7 +9,7 @@ import { PageBar } from './PageBar';
 import { PixToPay } from './PixToPay';
 
 const day = (at: number) => new Date(at).toLocaleDateString('pt-BR');
-const quiet = 'min-h-[44px] text-muted hover:text-ink underline decoration-line underline-offset-4';
+const quiet = 'min-h-[48px] text-muted hover:text-ink';
 
 /** One order, for who bought it: the Pix to pay, and then where the CD is. */
 export const OrderView: React.FC<{ id: string; onBack: () => void }> = ({ id, onBack }) => {
@@ -17,6 +17,8 @@ export const OrderView: React.FC<{ id: string; onBack: () => void }> = ({ id, on
   const [order, setOrder] = useState<Order | null | undefined>(undefined);
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
+  /** With the code copied, the next step is the one that lights up */
+  const [copied, setCopied] = useState(false);
   const signedOut = enabled && !loading && !user;
 
   useEffect(() => {
@@ -40,7 +42,7 @@ export const OrderView: React.FC<{ id: string; onBack: () => void }> = ({ id, on
   };
 
   return (
-    <div className="max-w-lg mx-auto">
+    <div className="rise max-w-lg mx-auto">
       <PageBar onBack={onBack} />
       {signedOut ? (
         <>
@@ -48,7 +50,7 @@ export const OrderView: React.FC<{ id: string; onBack: () => void }> = ({ id, on
           <p className="mt-2 text-muted">Entre na conta em que você fez a compra.</p>
           <button
             onClick={() => openAuth('buy')}
-            className="mt-6 w-full min-h-[56px] rounded-2xl bg-action hover:bg-action-hover text-white font-bold"
+            className="glass-action mt-8 w-full min-h-[56px] font-bold"
           >
             Entrar
           </button>
@@ -66,15 +68,15 @@ export const OrderView: React.FC<{ id: string; onBack: () => void }> = ({ id, on
             {order.projectTitle}, de {shownName(order.artistName)} · {formatBrl(order.priceBrl)}
           </p>
 
-          <div className="mt-6">
+          <div className="mt-8">
             {order.status === 'waiting' && !order.informedAt && (
               <>
-                <PixToPay order={order} />
+                <PixToPay order={order} own onCopied={() => setCopied(true)} />
                 {autoPix && <p className="mt-6 text-center text-ink">Quando o Pix cair, esta tela muda sozinha.</p>}
                 <button
                   onClick={() => (autoPix ? act(pretendPixArrived, { status: 'paid', paidAt: Date.now() }) : act(informPaid, { informedAt: Date.now() }))}
                   disabled={busy}
-                  className="mt-6 w-full min-h-[56px] rounded-2xl bg-action hover:bg-action-hover text-white font-bold disabled:opacity-40"
+                  className={`${copied ? 'glass-action' : 'glass-button text-ink'} mt-10 w-full min-h-[56px] font-bold disabled:opacity-40`}
                 >
                   {autoPix ? 'Teste: simular o Pix' : 'Já paguei'}
                 </button>
@@ -88,22 +90,22 @@ export const OrderView: React.FC<{ id: string; onBack: () => void }> = ({ id, on
               </>
             )}
             {order.status === 'waiting' && order.informedAt && (
-              <p className="p-4 rounded-2xl bg-panel text-ink">
+              <p className="p-5 glass-panel text-ink">
                 Uma pessoa da equipe confere o Pix. Quando ele aparecer na conta, esta tela muda sozinha.
               </p>
             )}
             {order.status === 'paid' && (
-              <p className="p-4 rounded-2xl bg-panel text-ink">
+              <p className="p-5 glass-panel text-ink">
                 Pix confirmado. A equipe chama você no WhatsApp para combinar a entrega, que acontece em até {seller.deliveryDays} dias.
               </p>
             )}
             {order.status === 'delivered' && (
-              <p className="p-4 rounded-2xl bg-panel text-ink">
-                Escaneie o código que vem no CD para abrir o disco em Meus discos.
+              <p className="p-5 glass-panel text-ink">
+                Escaneie o código que vem no CD e o disco abre no app.
               </p>
             )}
-            {order.status === 'cancelled' && <p className="p-4 rounded-2xl bg-panel text-ink">Este pedido não vale mais.</p>}
-            {order.status === 'refunded' && <p className="p-4 rounded-2xl bg-panel text-ink">O valor voltou por Pix.</p>}
+            {order.status === 'cancelled' && <p className="p-5 glass-panel text-ink">Este pedido não vale mais.</p>}
+            {order.status === 'refunded' && <p className="p-5 glass-panel text-ink">O valor voltou por Pix.</p>}
             {failed && (
               <p role="alert" className="mt-4 text-amber-300">
                 Não deu para salvar. Veja a internet e tente de novo.
@@ -111,7 +113,7 @@ export const OrderView: React.FC<{ id: string; onBack: () => void }> = ({ id, on
             )}
           </div>
 
-          <dl className="mt-8">
+          <dl className="mt-12">
             {(
               [
                 ['Pedido', order.number],
@@ -124,7 +126,7 @@ export const OrderView: React.FC<{ id: string; onBack: () => void }> = ({ id, on
             ).map(
               ([label, value]) =>
                 value && (
-                  <div key={label} className="min-h-[46px] py-2 flex items-center justify-between gap-6 border-b border-line">
+                  <div key={label} className="py-2.5 flex items-baseline justify-between gap-6">
                     <dt className="text-muted">{label}</dt>
                     <dd className="text-right text-ink break-words min-w-0">{value}</dd>
                   </div>

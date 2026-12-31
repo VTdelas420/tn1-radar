@@ -22,6 +22,8 @@ import { DISC_NAMES } from './discNames';
  * the database, only for who has the CD (src/lib/songs.ts).
  */
 const song = (file: string): string | undefined => (OPEN_TEST && import.meta.env.VITE_SONGS ? `/musicas/${file}` : undefined);
+/** Discs whose artist sent the WAV. The songs without compression are never on the site, which is open: here on the dev server, and later only in the database */
+const WITHOUT_COMPRESSION = import.meta.env.DEV && import.meta.env.VITE_SONGS ? (import.meta.env.VITE_FULL_SONGS ?? '').split(',') : [];
 /** The display's bars of each song (`npm run songs`) */
 const bars = import.meta.glob<string>('../assets/discos/*/barras/*.bin', { query: '?url', import: 'default', eager: true });
 
@@ -72,6 +74,7 @@ const tracksOf = (folder: string, tracks: [title: string, durationSec: number][]
     durationSec,
     trackNumber: i + 1,
     audio: song(`${folder}/${i + 1}.m4a`),
+    full: WITHOUT_COMPRESSION.includes(folder) ? song(`${folder}/${i + 1}.flac`) : undefined,
     bars: bars[`../assets/discos/${folder}/barras/${i + 1}.bin`],
   }));
 
@@ -125,9 +128,9 @@ export const TN1_DISCS: MusicProject[] = [
     description: '',
     linerNotes: '',
     credits: [
-      ['Letras e vozes', 'Savita'],
-      ['Produção', 'Guilean (1 e 2), DB (3), Savita (4), Desanta (5), DJ Flexin’ (6)'],
-      ['Captação de áudio', 'Savita'],
+      ['Letras e vozes', 'savita'],
+      ['Produção', 'Guilean (1 e 2), DB (3), savita (4), Desanta (5), DJ Flexin’ (6)'],
+      ['Captação de áudio', 'savita'],
       ['Mixagem e masterização', 'Noze The Boy'],
       ['Arte', 'Torvic'],
     ],

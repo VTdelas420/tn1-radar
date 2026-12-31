@@ -7,7 +7,7 @@ export function releaseText(releaseDate: string): string {
 }
 
 /** Its day is known and has not come yet */
-function comesLater(releaseDate: string, now: number): boolean {
+export function comesLater(releaseDate: string, now = Date.now()): boolean {
   const [y, m, d] = releaseDate.split('-').map(Number);
   return Boolean(d) && new Date(y, m - 1, d).getTime() > now;
 }

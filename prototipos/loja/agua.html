@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Loja: os CDs na água (ideia)</title>
+<style>
+  * { box-sizing: border-box; margin: 0; }
+  [hidden] { display: none !important; }
+  body { background: #05070d; color: #f2f5fa; font: 16px/1.45 Helvetica, Arial, sans-serif; padding: 28px 20px 80px; }
+  header, main { max-width: 1290px; margin: 0 auto; }
+  h1 { font-size: 32px; line-height: 1.15; } header p { color: #98a1b3; margin-top: 8px; max-width: 62ch; }
+  .many { display: inline-flex; margin: 20px 0 32px; border-radius: 99px; background: rgb(16 24 54 / .9); }
+  .many button { min-height: 48px; padding: 0 20px; border: 0; border-radius: 99px; background: none; color: #98a1b3; font: 700 15px Helvetica, Arial, sans-serif; cursor: pointer; transition: color .4s, background .4s; }
+  .many [aria-pressed=true] { color: #fff; background: rgb(147 175 255 / .13); }
+  main { display: flex; flex-wrap: wrap; gap: 40px; }
+  section { flex: 0 0 390px; max-width: 100%; } section.wide { flex: 1 1 600px; min-width: 0; }
+  section > h2 { font-size: 20px; margin-bottom: 16px; }
+  .screen { position: relative; height: 844px; border-radius: 44px; overflow: hidden; box-shadow: 0 0 0 1px #1c2747; touch-action: none; user-select: none; -webkit-user-select: none;
+    background: radial-gradient(120% 60% at 18% -8%, rgb(62 92 190 / .3), transparent 62%), radial-gradient(130% 60% at 80% 112%, rgb(24 42 108 / .42), transparent 65%), #000; }
+  .wide .screen { border-radius: 28px; }
+  .rings { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .bar { position: absolute; inset: 28px 24px auto; display: flex; align-items: baseline; justify-content: space-between; transition: opacity .7s ease; pointer-events: none; }
+  .bar h3 { font-size: 30px; line-height: 1.1; } .bar p { color: #98a1b3; }
+  .cd { position: absolute; left: 0; top: 0; width: 240px; border: 0; padding: 0; background: none; color: inherit; font: inherit; cursor: pointer; transform-origin: 0 0; will-change: transform; }
+  .cd canvas { display: block; width: 240px; height: 215.6px; }
+  .cd::before { content: ''; position: absolute; inset: 6%; border-radius: 6px; box-shadow: 0 0 60px 14px rgb(96 134 255 / .2); }
+  .cd > * { position: relative; }
+  .name { position: absolute; left: 0; top: 0; width: 140px; margin-left: -70px; text-align: center; font-size: 13px; color: #b8c1d4; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; pointer-events: none; z-index: 2; text-shadow: 0 0 6px #000, 0 0 3px #000; }
+  .cd:focus-visible canvas { outline: 6px solid #93afff; outline-offset: 6px; border-radius: 6px; }
+  .info { position: absolute; left: 24px; right: 24px; max-width: 342px; margin: auto; opacity: 0; visibility: hidden; translate: 0 14px; transition: opacity .35s ease, translate .8s cubic-bezier(.23,1,.32,1), visibility .35s; }
+  .up .info { opacity: 1; visibility: visible; translate: 0 0; transition-delay: .25s; } .up .bar { opacity: .14; }
+  .row { display: flex; justify-content: space-between; gap: 16px; font-size: 28px; font-weight: 700; line-height: 1.15; } .row span { font-size: 23px; white-space: nowrap; padding-top: 3px; }
+  .who { font-size: 18px; margin-top: 4px; }
+  .go { width: 100%; min-height: 56px; margin-top: 20px; border: 0; border-radius: 999px; background: #1c1cf0; color: #fff; font: 700 16px Helvetica, Arial, sans-serif; cursor: pointer; box-shadow: inset 0 3px 5px -2px rgb(255 255 255 / .45), inset 0 -6px 10px -5px rgb(150 175 255 / .6); }
+  .put { width: 100%; min-height: 48px; margin-top: 8px; border: 0; background: none; color: #98a1b3; font: 16px Helvetica, Arial, sans-serif; cursor: pointer; }
+  .dock { position: absolute; left: 50%; bottom: 20px; width: 210px; height: 58px; margin-left: -105px; border-radius: 29px; background: rgb(16 24 54 / .72); display: flex; align-items: center; justify-content: space-around; padding: 0 9px; pointer-events: none; transition: opacity .7s ease; }
+  .dock svg { width: 24px; fill: none; stroke: #b8c1d4; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; } .dock span { display: grid; place-items: center; width: 62px; height: 46px; border-radius: 23px; } .dock span:first-child { box-shadow: inset 0 0 0 1px rgb(190 208 255 / .5); }
+  button:focus-visible { outline: 2px solid #93afff; outline-offset: 3px; }
+  @media (max-width: 430px) { body { padding-inline: 0; } header, section > h2 { padding-inline: 20px; } section { flex-basis: 100%; } .many button { padding: 0 15px; } }
+</style>
+</head>
+<body>
+<header>
+  <h1>Os CDs na água</h1>
+  <p>Um CD por artista, todos do mesmo tamanho e na mesma tela. O lugar é sorteado a cada vez que se abre o app. Passe o dedo na água; toque num CD e ele sobe. Quem tem mais de um: puxe para o lado. Os coloridos com número são CDs de exemplo.</p>
+  <div class="many" id="many"><button data-n="4">4 CDs</button><button data-n="10">10</button><button data-n="30">30</button><button data-n="50">50</button></div>
+</header>
+<main>
+  <section><h2>No celular</h2><div class="screen" data-box></div></section>
+  <section class="wide"><h2>No computador</h2><div class="screen" data-box></div></section>
+</main>
+<script>
+  const REAL = [['subterraneo', 'Subterrâneo', 'vt2000'], ['1999', '1999.', 'Savita'], ['piramide', 'Pirâmide', 'Malcher'], ['braxilia', 'Braxília', 'Arbage']];
+  const HUES = ['#7d2f2a', '#2c5a4a', '#8a6a1f', '#3b3f78', '#6b2f5c', '#2d6275', '#8c4a24', '#4b5a2a', '#59606e'];
+  const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  /** The four real discs, and numbered examples by artists that do not exist */
+  function stock(n) {
+    const list = REAL.map(([slug, title, artist]) => ({ slug, title, artist })), artists = n === 50 ? 14 : n === 30 ? 8 : 4;
+    for (let i = 4; i < n; i++) { const a = i < 4 + artists ? i - 4 : (i * i * 7 + i) % artists; list.push({ n: i + 1, title: `Disco ${i + 1}`, artist: `Artista ${a + 1}`, hue: HUES[(i * 4) % 9] }); }
+    return list;
+  }
+  const mix = (l) => { const out = [...l]; for (let i = out.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [out[i], out[j]] = [out[j], out[i]]; } return out; };
+  /** One place for each artist, drawn; and which of their discs comes on top, drawn too */
+  const draw = (list) => mix([...new Set(list.map((d) => d.artist))]).map((a) => mix(list.filter((d) => d.artist === a)));
+
+  const PICS = {}, load = (key, src) => new Promise((ok) => { const im = (PICS[key] = new Image()); im.onload = ok; im.src = src; });
+  /** The case, the cover and the plastic in one picture, made once */
+  function picture(d, i) {
+    const c = document.createElement('canvas'), W = (c.width = 501), H = (c.height = 450), g = c.getContext('2d');
+    g.beginPath(); [[2.4, 3.7], [97.7, 2.5], [97.9, 97.2], [2.2, 96]].forEach(([x, y]) => g.lineTo((x * W) / 100, (y * H) / 100)); g.clip();
+    g.drawImage(PICS[d.slug ?? 'braxilia'], 0, 0, W, H);
+    if (!d.slug) { g.fillStyle = d.hue; g.fillRect(W * .13, H * .054, W * .824, H * .888); g.fillStyle = 'rgb(255 255 255 / .8)'; g.font = '700 150px Helvetica, Arial, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(d.n, W * .54, H * .5); }
+    g.globalCompositeOperation = 'screen'; g.translate(W / 2, H / 2); g.scale(i % 2 ? -1 : 1, i % 3 ? 1 : -1); g.drawImage(PICS.film, -W * .48, -H * .4725, W * .96, H * .945);
+    return c;
+  }
+  const TOP = 92, FOOT = 104, SPEED = 150, LIFE = 3.6;
+
+  function shop(box) {
+    box.innerHTML = `<canvas class="rings" aria-hidden="true"></canvas><div class="bar"><h3>Loja</h3><p>Cada CD, R$ 25</p></div><div class="water"></div>
+      <div class="info"><div class="row"><div class="title"></div><span>R$ 25,00</span></div><div class="who"></div><button class="go">Comprar o CD</button><button class="put">Voltar</button></div>
+      <div class="dock" aria-hidden="true"><span><svg viewBox="0 0 24 24"><path d="M3 9l2-5h14l2 5M4 9v11h16V9M3 9a3 3 0 0 0 6 0 3 3 0 0 0 6 0 3 3 0 0 0 6 0M9 20v-6h6v6"/></svg></span><span><svg viewBox="0 0 24 24"><path d="M12 21c4-4.500 7-8 7-11a7 7 0 1 0-14 0c0 3 3 6.500 7 11z"/><circle cx="12" cy="10" r="2.500"/></svg></span><span><svg viewBox="0 0 24 24"><path d="M5 4v16M9 4v16M13 4v16M16 5l4 15"/></svg></span></div>`;
+    const $ = (q) => box.querySelector(q), water = $('.water'), rings = $('.rings'), g = rings.getContext('2d');
+    let calmer = 1, artists = [], up = null, W = 0, H = 0, waves = [], last = 0, drift = Math.random() * 100, seen = true, nextDrop = 5;
+
+    /** Everyone the same size, as big as it can be with all of them on the screen */
+    function lay() {
+      W = box.clientWidth; H = box.clientHeight; rings.width = W; rings.height = H;
+      const n = artists.length, w = W - 24, h = H - TOP - FOOT; let best = { size: 0 };
+      for (let cols = 1; cols <= n; cols++) { const rows = Math.ceil(n / cols), size = Math.min((w / cols) * .84, (h / rows - 26) / .92, 250); if (size > best.size) best = { size, cols, rows }; }
+      const { size, cols, rows } = best;
+      artists.forEach((a, i) => { const r = Math.floor(i / cols), here = r === rows - 1 ? n - r * cols : cols, cw = w / cols, ch = h / rows, room = [cw - size, ch - size * .9 - 22];
+        // A row with fewer lies in the middle; each one a little out of place, never over another
+        a.home = { x: 12 + (i % cols + .5) * cw + ((cols - here) * cw) / 2 + (a.dice[0] - .5) * room[0] * .6, y: TOP + (r + .5) * ch - 9 + (a.dice[1] - .5) * room[1] * .5, w: size, a: (a.dice[2] - .5) * 11 }; });
+      const big = Math.min(320, W - 70); $('.info').style.top = TOP + 40 + big * .9 + 36 + 'px'; box.dataset.size = Math.round(size); calmer = Math.min(1, size / 170);
+    }
+    const ring = (x, y, force) => { if (!calm) waves.push({ x, y, force, born: last }); if (waves.length > 14) waves.shift(); };
+    /** How the waves move what floats here */
+    function push(x, y) { let dx = 0, dy = 0; for (const v of waves) { const ax = x - v.x, ay = y - v.y, far = Math.hypot(ax, ay) || 1, age = last - v.born, near = (far - age * SPEED) / 46, f = v.force * calmer * Math.exp(-near * near) * Math.max(0, 1 - age / LIFE); dx += (ax / far) * f; dy += (ay / far) * f; } return [dx, dy]; }
+
+    function frame(now) {
+      requestAnimationFrame(frame); now /= 1000; if (!seen || document.hidden) { last = now; return; }
+      const dt = Math.min(.05, now - last);
+      // Half the frames are enough for what only drifts
+      if (dt < .03 && !waves.length && !artists.some((a) => a.busy)) return;
+      last = now; waves = waves.filter((v) => now - v.born < LIFE);
+      if (!calm && !up && now > nextDrop) { ring(Math.random() * W, TOP + Math.random() * (H - TOP), 2.5); nextDrop = now + 6 + Math.random() * 5; }
+      const pull = 1 - Math.exp(-dt * 5.2), big = Math.min(320, W - 70); drift += dt;
+      artists.forEach((a, i) => {
+        const mine = up === a, [px, py] = mine ? [0, 0] : push(a.home.x, a.home.y), s = calm ? 0 : 1; a.busy = false;
+        a.discs.forEach((d, j) => {
+          if (!d.el) return;
+          const goal = mine ? { x: W / 2 + (j - a.at) * big * 1.05 + a.drag, y: TOP + 40 + big * .45, w: big, a: s * Math.sin(drift * .6) * .8, o: 1 }
+            : { x: a.home.x + s * (Math.sin(drift * .33 + i * 2.1) * 4 + px), y: a.home.y + s * (Math.cos(drift * .27 + i * 1.7) * 4 + py), w: a.home.w * (up ? .88 : 1), a: a.home.a + s * (Math.sin(drift * .3 + i) * 1.6 + px * .25), o: up ? 0 : j === a.at ? 1 : 0 };
+          const c = (d.now ??= { ...goal, o: 0, w: goal.w * .9 });
+          for (const k in goal) { const by = goal[k] - c[k]; c[k] += by * (k === 'o' && mine ? Math.min(1, pull * 1.4) : pull); if (Math.abs(by) > (k === 'o' ? .01 : .6)) a.busy = true; }
+          d.el.style.transform = `translate(${c.x}px, ${c.y}px) rotate(${c.a}deg) scale(${c.w / 240}) translate(-120px, -108px)`; d.el.style.opacity = c.o.toFixed(3); d.el.style.visibility = c.o < .01 ? 'hidden' : ''; d.el.style.zIndex = mine ? 50 - Math.abs(j - a.at) : 1;
+        });
+        const c = a.discs[a.at].now; a.label.style.transform = `translate(${c.x}px, ${c.y + c.w * .47 + 4}px)`; a.label.style.opacity = up ? Math.min(+a.label.style.opacity || 0, Math.max(0, c.o - .3)) * .85 : c.o;
+      });
+      g.clearRect(0, 0, W, H);
+      for (const v of waves) { const age = now - v.born, fade = (1 - age / LIFE) ** 2 * Math.min(1, v.force / 9); for (let k = 0; k < 3; k++) { const r = age * SPEED - k * 17; if (r <= 0) continue; g.strokeStyle = `rgb(150 180 255 / ${fade * (.34 - k * .1)})`; g.lineWidth = 1.5 + age * 1.2; g.beginPath(); g.ellipse(v.x, v.y, r, r * .94, 0, 0, 7); g.stroke(); } }
+    }
+    const show = (a, d) => { if (!d.el) { d.el = document.createElement('button'); d.el.className = 'cd'; d.el.append(picture(d, all.indexOf(d))); d.el.setAttribute('aria-label', `${d.title}, de ${d.artist}, R$ 25`); d.el.onclick = (e) => { if (moved) return; e.stopPropagation(); if (up !== a) lift(a, d); else if (a.discs[a.at] !== d) turn(a.discs.indexOf(d)); else put(); }; if (a.discs[a.at].now) d.now = { ...a.discs[a.at].now, o: 0 }; water.append(d.el); } };
+    const say = () => { const d = up.discs[up.at]; $('.title').textContent = d.title; $('.who').textContent = d.artist; };
+    const reach = () => artists.forEach((a) => a.discs.forEach((d, j) => { if (d.el) { d.el.tabIndex = up ? (up === a ? 0 : -1) : j === a.at ? 0 : -1; d.el.style.pointerEvents = up ? (up === a ? '' : 'none') : j === a.at ? '' : 'none'; } }));
+    function lift(a) { ring(a.home.x, a.home.y, 12); up = a; a.drag = 0; a.discs.forEach((d) => show(a, d)); say(); box.classList.add('up'); reach(); }
+    function turn(to) { up.at = Math.max(0, Math.min(up.discs.length - 1, to)); say(); reach(); }
+    function put() { if (!up) return; const a = up; up = null; a.drag = 0; box.classList.remove('up'); reach(); setTimeout(() => ring(a.home.x, a.home.y, 10), 260); a.discs[a.at].el.focus({ preventScroll: true }); }
+    let from = null, moved = false, trail = null; const all = [];
+    box.onpointerdown = (e) => { const r = box.getBoundingClientRect(); from = [e.clientX, e.clientY]; moved = false; trail = [e.clientX, e.clientY]; if (!up && !e.target.closest('.cd')) ring(e.clientX - r.left, e.clientY - r.top, 9); };
+    box.onpointermove = (e) => { const r = box.getBoundingClientRect(); if (from && Math.hypot(e.clientX - from[0], e.clientY - from[1]) > 8) moved = true;
+      if (up) { if (from && moved) { const to = e.clientX - from[0], edge = (to > 0 && up.at === 0) || (to < 0 && up.at === up.discs.length - 1); up.drag = edge ? to * .25 : to; } return; }
+      if (!trail || Math.hypot(e.clientX - trail[0], e.clientY - trail[1]) > (from ? 46 : 110)) { if (trail) ring(e.clientX - r.left, e.clientY - r.top, from ? 7 : 3); trail = [e.clientX, e.clientY]; } };
+    addEventListener('pointerup', (e) => { if (!from) return; const dx = e.clientX - from[0], dy = e.clientY - from[1]; from = null; if (up && moved) { up.drag = 0; if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy)) turn(up.at - Math.sign(dx)); else if (dy > 70) put(); } });
+    box.onclick = (e) => { if (up && !moved && !e.target.closest('.info, .cd')) put(); }; $('.put').onclick = put; $('.go').onclick = (e) => e.stopPropagation();
+    box.onkeydown = (e) => { if (!up) return; if (e.key === 'Escape') put(); else if (e.key === 'ArrowRight') turn(up.at + 1); else if (e.key === 'ArrowLeft') turn(up.at - 1); };
+    new IntersectionObserver(([v]) => (seen = v.isIntersecting)).observe(box); new ResizeObserver(() => artists.length && lay()).observe(box);
+    // Left the app: other places, while nobody looks
+    document.addEventListener('visibilitychange', () => { if (document.hidden && !up && artists.length) { artists = mix(artists); artists.forEach((a) => { a.dice = [Math.random(), Math.random(), Math.random()]; }); lay(); } });
+    requestAnimationFrame(frame);
+    return (n) => { up = null; box.classList.remove('up'); water.replaceChildren(); all.splice(0, all.length, ...stock(n)); waves = [];
+      artists = draw(all).map((discs) => ({ discs, at: 0, drag: 0, dice: [Math.random(), Math.random(), Math.random()] })); lay();
+      artists.forEach((a) => { show(a, a.discs[0]); a.label = document.createElement('span'); a.label.className = 'name'; a.label.textContent = a.discs[0].artist; a.label.setAttribute('aria-hidden', 'true'); water.append(a.label); }); reach(); };
+  }
+  const shops = [...document.querySelectorAll('[data-box]')].map(shop);
+  const fill = (n) => { document.querySelectorAll('#many button').forEach((b) => b.setAttribute('aria-pressed', +b.dataset.n === n)); shops.forEach((s) => s(n)); };
+  document.getElementById('many').onclick = (e) => { const b = e.target.closest('button'); if (b) fill(+b.dataset.n); };
+  Promise.all([load('film', 'film.png'), ...REAL.map(([slug]) => load(slug, `cx-${slug}.jpg`))]).then(() => fill(+(new URLSearchParams(location.search).get('n') ?? 4)));
+</script>
+</body>
+</html>

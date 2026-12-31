@@ -6,7 +6,7 @@ Tudo o que foi pedido em 30/12/2026 está programado e testado, fora do site. De
 
 ## Falta o usuário responder
 
-- Quais são os e-mails do Google de Arbage, Malcher e Savita, para liberar cada um em Vendas.
+- Quais são os e-mails do Google de Arbage, Malcher e savita, para liberar cada um em Vendas.
 - O app passa a abrir no mapa, em vez da Loja? Hoje abre na Loja.
 
 ## Para depois

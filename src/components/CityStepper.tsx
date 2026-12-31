@@ -11,14 +11,14 @@ interface CityStepperProps {
   raised: boolean;
 }
 
-/** Rises over the map's icon in the dock: from one city with artists (or events) to the next, without looking for them on the map. */
+/** The same glass as the dock, over it: from one city with artists (or events) to the next, without looking for them on the map. */
 export const CityStepper: React.FC<CityStepperProps> = ({ city, idle, onStep, raised }) => (
   <div role="group" aria-label="Cidades" className={`city-stepper ${raised ? 'is-raised' : ''}`}>
     <button onClick={() => onStep(-1)} aria-label="Cidade anterior">
       <ChevronLeft className="w-5 h-5" aria-hidden="true" />
     </button>
     <p aria-live="polite">
-      <span key={city?.name ?? ''}>
+      <span key={city?.name ?? ''} className="city-name">
         <b>{city?.name ?? 'Cidades'}</b>
         <small>{city?.line ?? idle}</small>
       </span>

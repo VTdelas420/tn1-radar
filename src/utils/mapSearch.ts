@@ -49,6 +49,15 @@ function best<T>(items: T[], texts: (item: T) => string[], q: string, limit: num
     .map((x) => x.item);
 }
 
+/** The shop's search, by the name of the artist or of the disc. With nothing written, all of them, from A to Z by artist: nobody comes first. */
+export function searchDiscs<T extends Pick<MusicProject, 'title' | 'artistName'>>(query: string, discs: T[]): T[] {
+  const byName = [...discs].sort(
+    (a, b) => shownName(a.artistName).localeCompare(shownName(b.artistName), 'pt-BR') || a.title.localeCompare(b.title, 'pt-BR')
+  );
+  const q = normalize(query);
+  return q ? best(byName, (d) => [shownName(d.artistName), d.artistName, d.title], q, byName.length) : byName;
+}
+
 /**
  * Results for the map search, grouped: artists first, then releases on the
  * map, events still to come and places. Order inside each group is by how well the text

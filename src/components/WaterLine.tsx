@@ -208,9 +208,11 @@ export const WaterLine: React.FC<WaterLineProps> = ({ clock, src, cover, playing
           className="absolute inset-0 w-full h-full opacity-0 pointer-events-none"
         />
         {/* Only where there is no water: a device without 3D, or a phone on its side */}
-        <span aria-hidden className="water-line__plain">
-          <span style={{ transform: `scaleX(${part})` }} />
-        </span>
+        {on && (
+          <span aria-hidden className="water-line__plain">
+            <span style={{ transform: `scaleX(${part})` }} />
+          </span>
+        )}
         <span
           aria-hidden
           style={{ left: `clamp(1.5rem, ${part * 100}%, 100% - 1.5rem)` }}
