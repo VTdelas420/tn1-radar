@@ -1,6 +1,6 @@
 import { artistKey } from './activeReleases';
 
-export type AppTab = 'shop' | 'cd' | 'map' | 'profile' | 'sales' | 'hand' | 'fans' | 'privacy' | 'terms';
+export type AppTab = 'shop' | 'cd' | 'map' | 'profile' | 'account' | 'sales' | 'hand' | 'fans' | 'privacy' | 'terms';
 
 /** Where the person is: one of the main screens, with a disc, an artist or an event open on top of it. */
 export interface Route {
@@ -24,6 +24,7 @@ const TAB_PATHS: Record<AppTab, string> = {
   map: '/mapa',
   cd: '/escanear',
   profile: '/meus-discos',
+  account: '/perfil',
   sales: '/vendas',
   hand: '/vender',
   fans: '/para-os-fas',
@@ -55,11 +56,12 @@ export function parsePath(pathname: string): Route {
   if (id && kind === 'evento') return { tab: 'map', event: id };
   if (id && kind === 'musica') return { tab: 'map', drop: id };
   if (id && kind === 'comprar') return { tab: 'shop', buy: id };
-  if (id && kind === 'pedido') return { tab: 'profile', order: id };
+  if (id && kind === 'pedido') return { tab: 'account', order: id };
   // The QR code of each CD opens /resgatar?codigo=…
   if (kind === 'resgatar' || kind === 'escanear') return { tab: 'cd' };
   if (kind === 'mapa') return { tab: 'map' };
   if (kind === 'meus-discos') return { tab: 'profile' };
+  if (kind === 'perfil') return { tab: 'account' };
   if (kind === 'vendas') return { tab: 'sales' };
   if (kind === 'vender') return { tab: 'hand' };
   if (kind === 'para-os-fas') return { tab: 'fans' };

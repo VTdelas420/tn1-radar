@@ -50,3 +50,9 @@ test('better matches come first, never by popularity', () => {
   const r = searchMap('gama', { projects, events: [], places: [] }).filter((x) => x.kind === 'release');
   assert.deepEqual(r.map((x) => x.label), ['Gama Noturno', 'Noite no Gama']);
 });
+
+test('an artist comes before the places with a name alike', () => {
+  const projects = [rel('x', { artistName: 'Malcher' })];
+  const fumal: SearchPlace = { name: 'Setor Fumal', sub: 'Bairro de Luziânia', lat: -16.2, lng: -47.9, zoom: 14 };
+  assert.deepEqual(searchMap('mal', { projects, events: [], places: [fumal] }).map((r) => r.label), ['Malcher', 'Setor Fumal']);
+});

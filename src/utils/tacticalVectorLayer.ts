@@ -12,7 +12,7 @@ import { createTacticalUrbanCanvasLayer } from './tacticalUrbanLayer';
  * Zoom levels below are LEAFLET zooms. MapLibre inside Leaflet runs one level
  * lower (512 px tiles), so every value goes through `gl()`.
  */
-const gl = (leafletZoom: number) => leafletZoom - 1;
+export const gl = (leafletZoom: number) => leafletZoom - 1;
 
 const OPENFREEMAP = 'https://tiles.openfreemap.org/planet';
 
@@ -30,7 +30,7 @@ const C = {
 };
 
 /** Line width that grows with zoom: [leafletZoom, px] pairs. */
-const width = (...stops: [number, number][]): ExpressionSpecification =>
+export const width = (...stops: [number, number][]): ExpressionSpecification =>
   ['interpolate', ['exponential', 1.6], ['zoom'], ...stops.flatMap(([z, w]) => [gl(z), w])] as ExpressionSpecification;
 
 // Roads only as lines: area features (squares, parking) in the same layer would be painted as solid blocks
@@ -38,7 +38,7 @@ const roadClass = (...classes: string[]): ExpressionSpecification =>
   ['all', ['==', ['geometry-type'], 'LineString'], ['match', ['get', 'class'], classes, true, false]] as unknown as ExpressionSpecification;
 
 
-function buildStyle(): StyleSpecification {
+export function buildStyle(): StyleSpecification {
   const layers: LayerSpecification[] = [
     { id: 'bg', type: 'background', paint: { 'background-color': C.bg } },
 

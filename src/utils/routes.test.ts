@@ -8,6 +8,7 @@ test('every screen has an address that opens it again', () => {
     { tab: 'map' },
     { tab: 'cd' },
     { tab: 'profile' },
+    { tab: 'account' },
     { tab: 'shop', disc: 'braxilia' },
     { tab: 'shop', artist: 'arbage' },
     { tab: 'map', event: 'ev-1' },
@@ -31,7 +32,7 @@ test('two discs with the same name keep different addresses', () => {
 test('buying, orders and the legal pages have addresses that open again', () => {
   for (const route of [
     { tab: 'shop', buy: 'braxilia' },
-    { tab: 'profile', order: 'tn1-braxilia_aB3_1' },
+    { tab: 'account', order: 'tn1-braxilia_aB3_1' },
     { tab: 'sales' },
     { tab: 'hand' },
     { tab: 'fans' },

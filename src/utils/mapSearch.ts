@@ -50,8 +50,8 @@ function best<T>(items: T[], texts: (item: T) => string[], q: string, limit: num
 }
 
 /**
- * Results for the map search, grouped: places, artists, releases on the map,
- * events still to come. Order inside each group is by how well the text
+ * Results for the map search, grouped: artists first, then releases on the
+ * map, events still to come and places. Order inside each group is by how well the text
  * matches (never by popularity). Archived releases are not searched.
  */
 export function searchMap(
@@ -103,5 +103,5 @@ export function searchMap(
     event: e,
   }));
 
-  return [...places, ...artistResults, ...releases, ...events];
+  return [...artistResults, ...releases, ...events, ...places];
 }

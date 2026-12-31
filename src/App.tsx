@@ -11,9 +11,11 @@ import { LIBRARY_SAMPLE_IDS, TN1_DISCS } from './data/tn1Discs';
 import { artistKey, resolveActiveReleases } from './utils/activeReleases';
 import { discSlug, findDisc, routePath, type AppTab } from './utils/routes';
 import { useRoute } from './lib/useRoute';
+import { AreaDock } from './components/AreaDock';
+import { LibraryView } from './components/LibraryView';
 import { TopNav } from './components/TopNav';
 import { ProjectDetailView } from './components/ProjectDetailView';
-import { RegionalMapSearch } from './components/RegionalMapSearch';
+import { RegionalMapSearch, type MapSection } from './components/RegionalMapSearch';
 import { ShopView } from './components/ShopView';
 import { UserProfileView } from './components/UserProfileView';
 import { CheckoutView } from './components/CheckoutView';
@@ -72,7 +74,6 @@ export default function App() {
   const selectedArtist = route.artist && projects.find((p) => artistKey(p.artistName) === route.artist)?.artistName;
   const buyingProject = (route.buy && findDisc(route.buy, projects)) || null;
   const openCheckout = (p: MusicProject) => go({ tab: route.tab, buy: discSlug(p, projects) });
-  const openDisc = (p: MusicProject) => go({ tab: route.tab, disc: discSlug(p, projects) });
   const removeEvent = (ev: CityEvent) => {
     setEvents((prev) => prev.filter((e) => e.id !== ev.id));
     if (isFirebaseEnabled) {
@@ -235,6 +236,8 @@ export default function App() {
   }, [activeTab, route.disc, route.artist, route.buy, route.order]);
 
   // Modals
+  // The map shows the artists or the events, and remembers which one
+  const [mapSection, setMapSection] = useState<MapSection>('artists');
   const [focusedMapProjectId, setFocusedMapProjectId] = useState<string | null>(null);
 
   // These screens bring their own bar with the back button
@@ -242,33 +245,26 @@ export default function App() {
     route.order || buyingProject || selectedProject || selectedArtist || ['privacy', 'terms'].includes(activeTab) || (activeTab === 'sales' && isTeam) || (activeTab === 'hand' && canSell) || (activeTab === 'fans' && hasFans)
   );
 
+  /** An area from the top or from the dock, always on its first screen */
+  const openArea = (tab: AppTab) => {
+    go({ tab });
+    setInitialCdCode(undefined);
+    setScannedDiscId(undefined);
+    setEditingArtist(undefined);
+  };
+
   return (
     <div className="min-h-dvh bg-page text-ink flex flex-col font-sans selection:bg-action selection:text-white">
-      {!isInnerPage && (
-      <TopNav
-        activeTab={activeTab}
-        setActiveTab={(tab) => {
-          go({ tab });
-          setInitialCdCode(undefined);
-          setScannedDiscId(undefined);
-          setEditingArtist(undefined);
-        }}
-        isTeam={isTeam}
-        hasArtistArea={hasFans}
-        hasNews={hasNews}
-        onOpenNewEvent={openNewEvent}
-        onOpenModeration={() => setIsModerationOpen(true)}
-      />
-      )}
+      {!isInnerPage && <TopNav activeTab={activeTab} setActiveTab={openArea} />}
 
       {/* Main Container */}
       <main
         className={`flex-1 max-w-6xl w-full mx-auto ${
-          activeTab === 'map' && !isInnerPage ? '' : 'px-6 pb-20'
+          activeTab === 'map' && !isInnerPage ? '' : 'px-6 pb-32'
         }`}
       >
         {route.order ? (
-          <OrderView id={route.order} onBack={() => back({ tab: 'profile' })} />
+          <OrderView id={route.order} onBack={() => back({ tab: 'account' })} />
         ) : buyingProject ? (
           <CheckoutView
             project={buyingProject}
@@ -308,7 +304,13 @@ export default function App() {
           /* The collective's guide to the local scene */
           <RegionalMapSearch
             projects={projects}
-            onSelectProject={openDisc}
+            section={mapSection}
+            onSection={setMapSection}
+            onOpenArtist={(p) => {
+              // Coming back, the map opens on this artist again
+              setFocusedMapProjectId(p.id);
+              openArtist(p.artistName);
+            }}
             focusedProjectId={focusedMapProjectId}
             onClearFocusedProject={() => setFocusedMapProjectId(null)}
             events={events}
@@ -337,7 +339,7 @@ export default function App() {
             onOpenDisc={openScannedDisc}
           />
         ) : activeTab === 'profile' ? (
-          <UserProfileView
+          <LibraryView
             projects={projects}
             ownedCds={ownedCds}
             library={library}
@@ -352,9 +354,19 @@ export default function App() {
             }}
             onOpenScanner={() => openScanner()}
             justScanned={scannedDiscId}
+          />
+        ) : activeTab === 'account' ? (
+          <UserProfileView
+            tools={{
+              isTeam,
+              onOpenArtistArea: hasFans ? () => openArea('fans') : undefined,
+              onOpenSales: () => openArea('sales'),
+              onOpenNewEvent: openNewEvent,
+              onOpenModeration: () => setIsModerationOpen(true),
+            }}
             teamReleases={isTeam ? projects : undefined}
             onOpenCdCodes={(proj) => setCdCodesProject(proj)}
-            onOpenOrder={(order) => go({ tab: 'profile', order: order.id })}
+            onOpenOrder={(order) => go({ tab: 'account', order: order.id })}
             onOpenPrivacy={() => go({ tab: 'privacy' })}
             onOpenTerms={() => go({ tab: 'terms' })}
           />
@@ -410,10 +422,13 @@ export default function App() {
         )}
       </main>
 
+      {/* A disc or an artist stays in the area it was opened from */}
+      <AreaDock current={activeTab} onPick={openArea} hasNews={hasNews} />
+
       {syncStatus && (
         <div
           role="status"
-          className={`fixed bottom-[calc(env(safe-area-inset-bottom,0px)+1.5rem)] left-1/2 -translate-x-1/2 z-[60] w-max max-w-[calc(100%-2rem)] px-5 py-3 rounded-2xl text-white text-[15px] flex items-center gap-3 ${
+          className={`fixed bottom-[calc(env(safe-area-inset-bottom,0px)+6rem)] left-1/2 -translate-x-1/2 z-[60] w-max max-w-[calc(100%-2rem)] px-5 py-3 rounded-2xl text-white text-[15px] flex items-center gap-3 ${
             syncStatus.kind === 'error'
               ? 'bg-red-700'
               : 'bg-action'

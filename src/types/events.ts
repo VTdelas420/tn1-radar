@@ -1,6 +1,6 @@
 /**
  * An event in the city that the collective recommends, its own or not: only what, when, where and a link.
- * Shown on the map as an inverted triangle; releases are spheres.
+ * Shown on the map as an inverted pyramid; artists are the case of their CD.
  */
 export type EventRecurrence = 'none' | 'weekly' | 'biweekly';
 

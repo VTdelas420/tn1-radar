@@ -5,33 +5,33 @@ Demonstração: https://tn1-app.web.app (versão antiga até a próxima publica�
 
 ## As telas
 
-Fundo preto, logo da TN1, capas grandes e poucos botões, no espírito do [untitled]. O menu (três riscos) tem **Loja e Mapa**. No topo ficam sempre o botão de **escanear** e o **perfil** (Meus discos e a conta).
+Fundo preto, logo da TN1, capas grandes e poucos botões, no espírito do [untitled]. O rodapé flutuante tem **Loja, Mapa e Meus discos**. No topo ficam sempre o botão de **escanear** e o **perfil** (a conta, os pedidos e, para artistas e equipe, as ferramentas).
 
 - **Loja:** os CDs em caixinhas 3D, como em Meus discos, um por vez, com preço e Comprar embaixo. A compra pede login, nome, WhatsApp e lugar, e mostra o Pix. Está fechada até os dados de quem vende estarem completos.
 - **Página do disco:** capa que vira, "Ouvir no Spotify" (só quando há link), "Já tenho este CD" e um texto curto. O que está vazio não aparece.
 - **Escanear CD:** câmera, foto ou código digitado. Avisa quando o código não existe, já foi usado, ou quando a pessoa já tem o disco (o código não é gasto).
 - **Meus discos:** os CDs da pessoa em caixinhas de acrílico em 3D. Puxar para o lado passa os discos, tocar vira a caixinha, e embaixo ficam o player, as faixas, o vídeo do artista, o número da cópia e os links. Com o banco ligado, os discos ficam na conta e aparecem em qualquer celular; no modo demonstração, só neste navegador.
 - **Página do artista:** foto, nome, de onde é, bio, links e discos. O artista preenche na Área do artista; a equipe corrige pelo lápis na página.
-- **Mapa:** ocupa a tela toda. Tem busca, aproximar, afastar e os pinos. Esfera = disco, triângulo invertido = evento. Tocar no pino abre um cartão; tocar no cartão abre a página. Limitado ao DF e Entorno.
+- **Mapa:** em 3D, ocupa a tela toda. Tem busca, aproximar, afastar, setas para passar pelas cidades e o seletor Artistas ou Eventos. Caixinha do CD = artista, pirâmide invertida = evento, rosto num círculo = música que o artista deixou. Tocar no pino leva a câmera até os prédios e abre um cartão; tocar no cartão abre a página. Limitado ao DF e Entorno.
 
-- **Área do artista**, no menu (só artistas liberados): perfil, recado, música no mapa e venda em mãos.
+- **Área do artista**, no perfil (só artistas liberados): perfil, recado, música no mapa e venda em mãos.
 - **Vender em mãos** (na Área do artista): escanear o CD, mostrar o Pix e entregar. O código da cópia só abre depois disso.
-- **Pedido:** Pix, andamento e contato. **Privacidade** e **Termos de compra** ficam no fim de Meus discos, com Apagar minha conta.
+- **Pedido:** Pix, andamento e contato. **Privacidade** e **Termos de compra** ficam no fim do perfil, com Apagar minha conta.
 
 ## Ferramentas da equipe
 
 Sem banco, abrir o app uma vez com `?equipe=1` no fim do endereço (`?equipe=0` esconde).
 
-- **Vendas**, no menu: conferir o Pix, marcar a entrega, repassar ao artista e pôr o estoque.
+- **Vendas**, no perfil: conferir o Pix, marcar a entrega, repassar ao artista e pôr o estoque.
 - **Acesso de artista**, em Vendas: liberar o e-mail do Google de cada artista, que passa a ter a Área do artista. **Cópias com o artista**, nos códigos do disco: marcar as que foram entregues a ele.
-- **Novo evento**, no menu: nome, data, hora, lugar e link, sem dizer quem publicou. Editar e Apagar ficam no cartão do evento.
-- **Códigos dos CDs**, no fim de Meus discos: gerar uma tiragem, imprimir com QR code, baixar a lista para a gráfica, testar o resgate e liberar um código de novo.
-- **Denúncias**, no menu, só com o banco ligado.
+- **Novo evento**, no perfil: nome, data, hora, lugar e link, sem dizer quem publicou. Editar e Apagar ficam no cartão do evento.
+- **Códigos dos CDs**, no perfil: gerar uma tiragem, imprimir com QR code, baixar a lista para a gráfica, testar o resgate e liberar um código de novo.
+- **Denúncias**, no perfil, só com o banco ligado.
 
 ## Como testar
 
 1. Rodar `npx vite --port=3001 --mode demo` e abrir http://localhost:3001/?equipe=1.
-2. Em Meus discos, abrir os códigos do Braxília, gerar 2 e clicar em "Testar resgate".
+2. No perfil, abrir os códigos do Braxília, gerar 2 e clicar em "Testar resgate".
 3. O disco aparece em Meus discos, com o número da cópia.
 
 A câmera só abre em https ou no localhost; fora disso, ler de uma foto e digitar funcionam.

@@ -42,7 +42,7 @@ export const SellersSection: React.FC<{ artists: string[] }> = ({ artists }) => 
       <h2 id="sales-sellers" className="text-lg font-bold text-ink">
         Acesso de artista
       </h2>
-      <p className="text-sm text-muted">Libere o e-mail do Google do artista. Ele entra no app com esse e-mail e ganha no menu a Área do artista, com tudo: perfil, recado, música no mapa e venda em mãos.</p>
+      <p className="text-sm text-muted">Libere o e-mail do Google do artista. Ele entra no app com esse e-mail e ganha no perfil a Área do artista, com tudo: perfil, recado, música no mapa e venda em mãos.</p>
       <ul className="mt-1">
         {sellers.map((s) => (
           <li key={s.email} className="min-h-[64px] py-2 border-b border-line flex items-center gap-4">

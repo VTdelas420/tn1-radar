@@ -22,7 +22,7 @@ const LIGHT: Record<PinState, [number[], number[]]> = {
 };
 
 // The light is this many times wider than the pin
-export const LIGHT_SCALE = 2.2;
+const LIGHT_SCALE = 2.2;
 const GRID = 28; // pixels across the light texture (small steps still show at the edges)
 const STEPS = 12; // brightness steps, so the falloff still bands slightly like the artwork
 
@@ -41,7 +41,7 @@ function reach(dx: number, dy: number, shape: PinShape) {
 }
 
 /** Pixel-stepped light as a tiny PNG (cached per shape and state). */
-function lightTexture(state: PinState, shape: PinShape = 'music'): string {
+export function lightTexture(state: PinState, shape: PinShape = 'music'): string {
   const key = `${shape}:${state}`;
   const cached = textureCache.get(key);
   if (cached) return cached;
@@ -89,7 +89,7 @@ function hash(text: string): number {
  * redrawn on every zoom, so the phase comes from the clock, not from when the
  * element was created. Each pin is offset by its id so they don't move in sync.
  */
-function phase(seed: string, period: number): string {
+export function phase(seed: string, period: number): string {
   const offset = (hash(seed) % 1000) / 1000;
   const t = performance.now() / 1000 / period + offset;
   return `-${((t % 1) * period).toFixed(2)}s`;

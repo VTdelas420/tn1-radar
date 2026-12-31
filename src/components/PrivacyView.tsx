@@ -49,7 +49,7 @@ export const PrivacyView: React.FC<{ onBack: () => void }> = ({ onBack }) => (
       ['No seu celular', 'O app guarda no navegador o necessário para manter você conectado e para não baixar de novo as músicas dos seus CDs.'],
       [
         'Por quanto tempo',
-        'Os dados ficam enquanto você tiver a conta. Para apagar, abra Meus discos e toque em Apagar minha conta.',
+        'Os dados ficam enquanto você tiver a conta. Para apagar, abra o perfil e toque em Apagar minha conta.',
         'Ao apagar, seu login, sua lista de discos, as músicas que você resgatou, seu nome, seu WhatsApp e o lugar da entrega somem. Da compra ficam só o disco, a cidade, a data, o valor e um código, porque precisamos prestar contas das vendas. Com um pedido pago e ainda não entregue, a conta só pode ser apagada depois da entrega.',
         'Se você é artista, seu perfil e tudo o que mandou somem junto com a conta, até as músicas que já resgataram.',
       ],

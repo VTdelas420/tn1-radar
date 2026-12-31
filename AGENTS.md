@@ -39,7 +39,7 @@ O disco é a obra; o mapa é o principal do app, porque faz a pessoa voltar. **2
 - As cores têm nome em `src/index.css`: `page`, `panel`, `control`, `line`, `ink`, `muted`, `action` (azul do logo, clareado). Usar esses nomes, não `neutral-*` nem branco solto. QR code fica sempre sobre branco.
 - Botão principal azul (`bg-action`), secundário azul escuro (`bg-control`). Uma ação principal por tela. Antes de pôr um botão novo, ver se dá para não pôr.
 - Azul Athos (`athos-*`) no mapa e em links. Amarelo ipê (`ipe`) só no botão do Pix. Helvetica.
-- Esfera = música; triângulo invertido = evento; luz azul levemente pixelada.
+- No mapa grande, a caixinha do CD = artista, a pirâmide invertida = evento e o rosto num círculo = música que o artista deixou; nos mapas pequenos, esfera e triângulo. Luz azul levemente pixelada.
 - Os textos **não usam** palavras de ônibus e metrô (parada, estação, linha, rota, partida), mesmo que documentos antigos usem.
 - Tem que funcionar no celular; botões com pelo menos 44 px de altura.
 - Material do coletivo (slides, cartazes) usa a identidade do TN1: logo com triângulo invertido, azul royal e cinza, janelas de computador antigo.
@@ -64,10 +64,10 @@ React 19, TypeScript, Vite, Tailwind 4, Leaflet + MapLibre, Firebase. Não há s
 | Assunto | Arquivos |
 |---|---|
 | Logo oficial (só no topo) | `Tn1Logo.tsx` |
-| Menu (Loja, Mapa); no topo à direita, escanear e perfil (Meus discos) | `TopNav.tsx`; disco e artista usam `PageBar.tsx` (voltar) |
+| Rodapé flutuante de vidro (Loja, Mapa, Meus discos) e o seletor Artistas e Eventos do mapa | `AreaDock.tsx`; o vidro dos dois é `GlassBar.tsx`, com a lente em `src/lib/dockLens.ts` e `.glass-bar` e `.dock` em `src/index.css`; não há menu de três riscos. O topo (logo, escanear, perfil) é `TopNav.tsx`; disco e artista usam `PageBar.tsx` (voltar) |
 | Início: a Loja | `ShopView.tsx` (só vitrine, sem compra; só os discos que a pessoa não tem), com as caixinhas de `CaseStage.tsx` e nome, preço e Comprar em `BuyDisc.tsx` |
 | Quem é da equipe | `src/lib/team.ts`; com banco, é a coleção `admins` |
-| Mapa, pinos, busca | `src/components/RegionalMapSearch.tsx` (mais de 1.100 linhas: buscar o trecho, não ler inteiro), `src/utils/pin.ts`, `mapSearch.ts`, `tacticalVectorLayer.ts` |
+| Mapa, pinos, busca | `src/components/RegionalMapSearch.tsx` (seções Artistas e Eventos), em 3D com MapLibre: visual em `src/utils/cityMapStyle.ts`, pinos em `pin3d.ts` (a caixinha em 3D em `src/lib/pinCases.ts` e `discCase.ts`), busca em `mapSearch.ts`, setas das cidades em `CityStepper.tsx` e `cityTour.ts`. Os mapas pequenos são planos (Leaflet): `pin.ts`, `tacticalVectorLayer.ts` |
 | Região permitida | `src/config/region.ts` e `inRegion` em `firestore.rules` (mudar os dois juntos) |
 | Publicar disco | Sem tela: o usuário manda a ficha (`tn1/ficha-do-disco.md`) e o disco entra em `tn1Discs.ts` e `discNames.ts` |
 | Página do lançamento e do artista | `ProjectDetailView.tsx`, `ArtistPageView.tsx` (foto, nome, de onde é, bio e links: o que o artista salvou, em `artistProfiles`, ou então `src/data/artists.ts`; na tela usar `shownName(nome)`, porque o nome do disco é a chave e não muda; tocar no CD abre Meus discos ou a Loja; a luz sai do nome; com mais discos, fileiras de 3 em `CaseRows.tsx`, que se testa com `?estante=7`); o disco usa a mesma caixinha e o mesmo `BuyDisc.tsx` da Loja; `DiscCover.tsx` é a capa simples, para aparelho sem 3D |
@@ -82,7 +82,8 @@ React 19, TypeScript, Vite, Tailwind 4, Leaflet + MapLibre, Firebase. Não há s
 | Vídeo do artista e player (de quem tem o CD) | `VideoWindow.tsx` (o trailer), `DiscPlayer.tsx`; o visor de rádio com as barras em `RadioLine.tsx` e `src/utils/songBars.ts`; `src/utils/discExtras.ts`; no disco, `artistVideo`, `player` e `tracks[].audio` |
 | O que o artista manda | `ForFansView.tsx` (a Área do artista: perfil em `ArtistProfileForm.tsx` (ajuste da foto em `PhotoFrame.tsx`) e `src/lib/artistProfiles.ts`, recado, música no mapa, venda em mãos, regiões), `SentByArtists.tsx` (aprovação, em Vendas), `DropSheet.tsx` (resgatar no lugar), `DiscCases.tsx` (recado no disco), `src/types/artistDrops.ts`, `src/lib/dropsStore.ts` (navegador), `dropsCloud.ts` (banco), `seenDrops.ts` (o sinal de novo); testes em `scripts/test-artist-map.ts` |
 | Links (Spotify, YouTube…) | `src/utils/listen.ts`; no disco, `listenUrl` e `links` |
-| Meus discos e códigos da equipe | `UserProfileView.tsx`; o disco da frente em `DiscCases.tsx`, com Faixas e Informações (`DiscProject.tsx`, onde ficam os créditos), as caixinhas em `CaseStage.tsx`, a cena 3D (Three.js, carregada à parte) em `src/lib/caseScene.ts`, o CD que desliza de uma página para a outra em `caseFlight.ts` e `useCases.ts`, a luz que sai do logo do topo em `src/lib/logoLight.ts` e o fim de `src/index.css` |
+| Perfil (`/perfil`): conta, pedidos, Área do artista, ferramentas e códigos da equipe | `UserProfileView.tsx`, `TeamTools.tsx` |
+| Meus discos (`/meus-discos`) | `LibraryView.tsx`; o disco da frente em `DiscCases.tsx`, com Faixas e Informações (`DiscProject.tsx`, onde ficam os créditos), as caixinhas em `CaseStage.tsx`, a cena 3D (Three.js, carregada à parte) em `src/lib/caseScene.ts`, o CD que desliza de uma página para a outra em `caseFlight.ts` e `useCases.ts`, a luz que sai do logo do topo em `src/lib/logoLight.ts` e o fim de `src/index.css` |
 | Contas e moderação | `src/lib/auth.tsx`, `AccountModals.tsx`, `ModerationPanel.tsx`; instalar no celular: `src/lib/install.ts`, `public/manifest.webmanifest`, `public/icones/` (sem service worker, de propósito: o site abre sempre na versão nova) |
 | Ler e gravar no banco | `src/lib/persistence.ts`, `src/lib/firebase.ts`, `firestore.rules` (não usar o Storage: é pago) |
 | Sem banco (navegador) | `src/lib/cdStore.ts`, `ordersStore.ts` |

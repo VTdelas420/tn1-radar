@@ -323,7 +323,8 @@ body { padding-inline: env(safe-area-inset-left, 0px) env(safe-area-inset-right,
 }
 /* The logo, lit while there are cases under it */
 [data-logo-light] { filter: drop-shadow(0 0 0 transparent); transition: filter 900ms; }
-[data-logo-light].is-lit { filter: drop-shadow(0 0 9px rgb(205 220 255 / 0.5)); }
+/* The logo at the top has its own light (.tn1-glow): a second one would go past the bar and be cut */
+[data-logo-light].is-lit:not(:has(.tn1-glow)) { filter: drop-shadow(0 0 9px rgb(205 220 255 / 0.5)); }
 /* The open menu is not lit */
 body:has(header [aria-expanded="true"]) .tn1-light { display: none; }
 @keyframes tn1-light { from { opacity: 0; } }
@@ -361,3 +362,447 @@ body:has(header [aria-expanded="true"]) .tn1-light { display: none; }
 .tn1-line { appearance: none; }
 .tn1-line::-webkit-slider-thumb { appearance: none; width: 14px; height: 44px; }
 .tn1-line::-moz-range-thumb { width: 14px; height: 44px; border: 0; }
+
+/* The logo at the top, softly lit in the blue of the brand. The light has to die out inside the bar (28px around the logo,
+   three times the blur): past its edge it is cut in a straight line */
+.tn1-glow {
+  overflow: visible;
+  filter: drop-shadow(0 0 3px rgb(255 255 255 / 0.4)) drop-shadow(0 0 8px rgb(90 130 255 / 0.85));
+}
+
+/* The glass bars (GlassBar), the floating dock and the switch of the map: blurred night-blue glass, and a clear lens that
+   slides to what is chosen and bends the icons on its way (src/lib/dockLens.ts) */
+.dock {
+  position: fixed;
+  z-index: 40;
+  left: 50%;
+  bottom: calc(20px + env(safe-area-inset-bottom));
+  transform: translateX(-50%);
+}
+.glass-bar {
+  display: flex;
+  padding: 0 var(--side);
+  touch-action: none;
+  user-select: none;
+}
+.dock-glass {
+  position: absolute;
+  inset: 0;
+  border-radius: calc(var(--bar) / 2);
+  background: rgb(13 19 42 / 0.94);
+  box-shadow: 0 8px 24px rgb(0 0 0 / 0.4);
+}
+@supports (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px)) {
+  .dock-glass {
+    background: rgb(16 24 54 / 0.62);
+    -webkit-backdrop-filter: blur(10px) saturate(170%);
+    backdrop-filter: blur(10px) saturate(170%);
+  }
+}
+.dock-icons {
+  position: absolute;
+  left: 0;
+  top: 0;
+  display: flex;
+  padding: 0 var(--side);
+  transform-origin: 0 0;
+  pointer-events: none;
+}
+.dock-icons > span {
+  width: var(--area);
+  height: var(--bar);
+  display: grid;
+  place-items: center;
+  color: #b4bdd2;
+  transition: color 0.2s ease;
+}
+/* Clear glass: nothing in the middle, light caught along the edge, brighter where it comes from */
+.dock-lens {
+  --fast: 0;
+  position: absolute;
+  left: var(--side);
+  top: calc((var(--bar) - var(--lens)) / 2);
+  width: var(--area);
+  height: var(--lens);
+  border-radius: calc(var(--lens) / 2);
+  pointer-events: none;
+  background: linear-gradient(165deg, rgb(255 255 255 / 0.13), rgb(255 255 255 / 0.02) 45%, rgb(150 175 255 / 0.1));
+  box-shadow:
+    inset 0 3px 5px -2px rgb(255 255 255 / 0.4),
+    inset 0 -5px 8px -4px rgb(140 170 255 / 0.5),
+    0 3px 10px rgb(0 0 0 / 0.28);
+  transition: opacity 0.2s ease;
+}
+.dock-bend { overflow: hidden; border-radius: inherit; }
+.dock-bend, .dock-bend > span { position: absolute; inset: 0; }
+.dock-lens::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  padding: 1px;
+  border-radius: inherit;
+  background: linear-gradient(
+    calc(135deg + var(--fast) * 60deg),
+    rgb(255 255 255 / 0.85),
+    rgb(255 255 255 / 0.12) 34%,
+    rgb(255 255 255 / 0.06) 62%,
+    rgb(200 215 255 / 0.6)
+  );
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+}
+/* The light it catches while it moves */
+.dock-lens::after {
+  content: '';
+  position: absolute;
+  inset: 1px;
+  border-radius: inherit;
+  opacity: var(--fast);
+  background:
+    radial-gradient(60% 45% at 30% 6%, rgb(255 255 255 / 0.34), transparent),
+    radial-gradient(70% 40% at 70% 100%, rgb(110 150 255 / 0.55), transparent);
+}
+.glass-bar button {
+  position: relative;
+  width: var(--area);
+  height: var(--bar);
+  border-radius: 20px;
+  cursor: pointer;
+}
+.glass-bar button:focus-visible { outline-offset: -8px; }
+.dock svg { transition: transform 0.16s cubic-bezier(0.23, 1, 0.32, 1), filter 0.2s ease; }
+.dock:has([data-area='shop']:active) [data-icon='shop'] svg,
+.dock:has([data-area='map']:active) [data-icon='map'] svg,
+.dock:has([data-area='library']:active) [data-icon='library'] svg { transform: scale(0.92); }
+/* Where the person is: the icon itself is lit */
+.dock-icons .is-current { color: var(--color-athos-100); }
+.dock-icons .is-current svg {
+  filter: drop-shadow(0 0 2px var(--color-athos-400)) drop-shadow(0 0 6px var(--color-athos-500))
+    drop-shadow(0 0 14px var(--color-athos-600));
+}
+/* Each icon makes one small gesture of its own when chosen */
+.dock-icons .is-current svg { animation: 0.42s cubic-bezier(0.23, 1, 0.32, 1); }
+.dock-icons .is-current[data-icon='shop'] svg { animation-name: dock-open; transform-origin: 50% 90%; }
+.dock-icons .is-current[data-icon='map'] svg { animation-name: dock-land; transform-origin: 50% 92%; }
+.dock-icons .is-current[data-icon='library'] svg { animation-name: dock-lean; transform-origin: 10% 90%; }
+@keyframes dock-open { 0% { transform: scaleY(0.9); } 60% { transform: scaleY(1.02); } }
+@keyframes dock-land { 0% { transform: translateY(-3px); } 55% { transform: translateY(0) scale(1.03, 0.97); } }
+@keyframes dock-lean { 0% { transform: rotate(7deg); } 60% { transform: rotate(-1.5deg); } }
+@media (hover: hover) {
+  .dock:has([data-area='shop']:hover) [data-icon='shop'],
+  .dock:has([data-area='map']:hover) [data-icon='map'],
+  .dock:has([data-area='library']:hover) [data-icon='library'] { color: var(--color-athos-100); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .dock-lens, .dock svg { transition: none; }
+  .dock-icons .is-current svg { animation: none; }
+}
+@media (prefers-reduced-transparency: reduce) {
+  .dock-glass {
+    background: var(--color-panel);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
+
+/* The 3D map (RegionalMapSearch). Artists | Events, over the map */
+/* One piece of glass holds them and the search */
+.map-bar { --bar: 52px; --line: var(--color-athos-400); position: relative; display: flex; }
+.map-sections .dock-glass { display: none; }
+.map-sections { position: relative; flex: 1; }
+.map-sections { font-size: 15px; font-weight: 700; }
+.map-bar .is-current { color: #fff; text-shadow: 0 0 14px rgb(120 155 255 / 0.55); }
+@media (hover: hover) {
+  .map-sections:has([data-area='artists']:hover) [data-icon='artists'],
+  .map-sections:has([data-area='events']:hover) [data-icon='events'] { color: var(--color-ink); }
+}
+
+/* The search: the whole bar turns into glass at once, its rim being the line of the field, and only
+   then does the magnifier show up at the left. Closing is quicker and all at once. */
+.map-sections { transition: opacity 0.18s ease 0.06s, filter 0.2s ease 0.06s, scale 0.24s cubic-bezier(0.23, 1, 0.32, 1) 0.06s, visibility 0s; }
+.is-searching .map-sections {
+  visibility: hidden;
+  opacity: 0;
+  filter: blur(6px);
+  scale: 1.03;
+  transition-duration: 0.16s, 0.16s, 0.2s, 0s;
+  transition-delay: 0s, 0s, 0s, 0.2s;
+}
+/* The same glass as the lens of the bars */
+.map-glass {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  border-radius: 26px;
+  opacity: 0;
+  scale: 0.985 0.88;
+  pointer-events: none;
+  background: linear-gradient(165deg, rgb(255 255 255 / 0.1), rgb(255 255 255 / 0.02) 45%, rgb(150 175 255 / 0.08));
+  box-shadow:
+    inset 0 0 0 1px var(--line),
+    inset 0 3px 5px -2px rgb(255 255 255 / 0.3),
+    inset 0 -5px 8px -4px rgb(140 170 255 / 0.45);
+  transition: opacity 0.18s ease, scale 0.2s cubic-bezier(0.23, 1, 0.32, 1);
+}
+.is-searching .map-glass { opacity: 1; scale: 1; transition-duration: 0.16s, 0.42s; transition-timing-function: ease, linear(0, 0.45 12%, 0.88 24%, 1.12 38%, 1.1 46%, 0.98 64%, 1); }
+/* The light it catches as it forms, all along the bar at the same time */
+.map-glass::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  opacity: 0;
+  background: linear-gradient(to bottom, rgb(255 255 255 / 0.5), rgb(120 155 255 / 0.22) 45%, rgb(110 150 255 / 0.5));
+  box-shadow: inset 0 0 0 1.5px rgb(255 255 255 / 0.9);
+}
+.is-searching .map-glass::after { animation: map-glass-light 0.55s ease-out; }
+@keyframes map-glass-light { 0% { opacity: 0; } 22% { opacity: 1; } 100% { opacity: 0; } }
+.map-field { position: absolute; inset: 0; visibility: hidden; transition: visibility 0s 0.18s; }
+.is-searching .map-field { visibility: visible; transition-delay: 0s; }
+/* The ring of the keyboard is the rim of the glass */
+.map-field input:focus-visible { outline: none; }
+.map-field > * { opacity: 0; transition: opacity 0.12s ease, scale 0.12s ease, color 0.2s ease; }
+.is-searching .map-field > * { opacity: 1; transition: opacity 0.2s ease 0.2s, scale 0.34s linear(0, 0.5 18%, 1.12 42%, 0.97 68%, 1) 0.2s, color 0.2s ease; }
+.map-field-icon { position: absolute; left: 16px; top: 16px; width: 20px; height: 20px; color: #fff; pointer-events: none; }
+.map-field-icon, .map-field button { scale: 0.5; }
+.is-searching .map-field-icon, .is-searching .map-field button { scale: 1; }
+.is-searching .map-search { opacity: 0; scale: 0.7; pointer-events: none; transition: opacity 0.1s ease, scale 0.1s ease; }
+.map-search svg { transition: scale 0.16s cubic-bezier(0.23, 1, 0.32, 1); }
+.map-search:active svg { scale: 0.85; }
+
+/* The controls of the map share the material of the dock */
+.map-controls > button,
+.map-controls > div { background: rgb(13 19 42 / 0.94); color: var(--color-ink); }
+.map-search { position: relative; display: grid; place-items: center; width: 52px; height: 52px; border-radius: 26px; color: #b4bdd2; transition: color 0.2s ease, opacity 0.18s ease 0.06s, scale 0.18s ease 0.06s; }
+.map-search:active { color: #fff; }
+@media (hover: hover) { .map-search:hover { color: var(--color-ink); } }
+/* Within reach of the thumb, above the dock; it steps over the card of the open pin */
+.map-controls {
+  position: absolute;
+  z-index: 20;
+  right: 12px;
+  bottom: calc(100px + env(safe-area-inset-bottom));
+  display: grid;
+  gap: 8px;
+  transition: translate 0.24s cubic-bezier(0.23, 1, 0.32, 1);
+}
+.map-controls > div { overflow: hidden; border-radius: 18px; }
+.map-controls button { display: grid; place-items: center; width: 48px; height: 48px; }
+.map-controls > button { border-radius: 18px; }
+.map-controls > div > button + button { border-top: 1px solid rgb(255 255 255 / 0.07); }
+.map-controls button:active { background-color: var(--color-control); }
+@media (hover: hover) { .map-controls button:hover { background-color: var(--color-control); } }
+@media (width < 40rem) { .map-controls.is-raised { translate: 0 -112px; } }
+@media (width >= 40rem) { .map-controls { right: 24px; bottom: 56px; } }
+
+/* The cities, one by one, risen from the map's icon in the dock (CityStepper) */
+.city-stepper {
+  position: absolute;
+  z-index: 20;
+  left: 50%;
+  bottom: calc(88px + env(safe-area-inset-bottom));
+  width: 210px;
+  margin-left: -105px;
+  display: flex;
+  align-items: center;
+  border-radius: 18px;
+  background: rgb(13 19 42 / 0.94);
+  color: var(--color-ink);
+  transform-origin: 50% 100%;
+  transition: opacity 0.24s cubic-bezier(0.23, 1, 0.32, 1), transform 0.24s cubic-bezier(0.23, 1, 0.32, 1),
+    translate 0.24s cubic-bezier(0.23, 1, 0.32, 1);
+}
+/* The point that ties it to the icon below */
+.city-stepper::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  bottom: -5px;
+  width: 14px;
+  height: 5px;
+  margin-left: -7px;
+  background: inherit;
+  clip-path: polygon(0 0, 100% 0, 50% 100%);
+}
+/* Over the card of the open pin; on a wide screen the card is at the left, and nothing moves */
+@media (width < 65rem) {
+  .city-stepper.is-raised { translate: 0 -120px; }
+  .city-stepper.is-raised::after { opacity: 0; }
+}
+@starting-style { .city-stepper { opacity: 0; transform: translateY(14px) scale(0.94); } }
+.city-stepper button { display: grid; place-items: center; width: 46px; height: 52px; border-radius: 18px; flex-shrink: 0; }
+.city-stepper button svg { transition: transform 0.16s cubic-bezier(0.23, 1, 0.32, 1); }
+.city-stepper button:active svg { transform: scale(0.85); }
+.city-stepper p { flex: 1; min-width: 0; padding: 7px 0; text-align: center; }
+.city-stepper p > span { display: block; transition: opacity 0.2s ease; }
+@starting-style { .city-stepper p > span { opacity: 0; } }
+.city-stepper b, .city-stepper small { display: block; text-wrap: balance; }
+.city-stepper b { font-size: 15px; line-height: 18px; }
+.city-stepper small { font-size: 12px; line-height: 15px; color: var(--color-muted); }
+@media (prefers-reduced-motion: reduce) { .city-stepper { transition-property: opacity; } @starting-style { .city-stepper { transform: none; } } }
+
+/* Quick taps are taps, never the double tap that zooms the page */
+.city-stepper button, .map-controls button, .map-sections button, .map-search { touch-action: manipulation; }
+
+.city-map { background: #000; }
+.city-map .maplibregl-ctrl-bottom-right { max-width: 100%; }
+.city-map .maplibregl-ctrl-attrib { background: rgb(0 0 0 / 0.7); color: var(--color-concreto); font-size: 10px; }
+.city-map .maplibregl-ctrl-attrib a { color: var(--color-athos-300); }
+.city-map .maplibregl-ctrl-attrib-button { filter: invert(1); opacity: 0.6; }
+
+/* A place in 3D (src/utils/pin3d.ts): beam from the ground, solid floating on it. The marker's
+   own transform belongs to MapLibre, so everything here moves on the inside. */
+.loc {
+  width: 48px;
+  height: 92px;
+  cursor: pointer;
+}
+.loc > span, .loc__light, .loc__solid { position: absolute; display: block; }
+.loc__beam {
+  left: 50%;
+  top: 34px;
+  bottom: 0;
+  width: 14px;
+  margin-left: -7px;
+  background:
+    linear-gradient(to top, rgb(190 208 255 / 0.95), rgb(80 120 255 / 0.5)) center / 1.5px 100% no-repeat,
+    linear-gradient(to top, rgb(62 106 230 / 0.55), rgb(62 106 230 / 0.06));
+  clip-path: polygon(42% 100%, 58% 100%, 100% 0, 0 0);
+}
+.loc__float { left: 7px; top: 0; width: 34px; height: 34px; animation: tn1-float 3.4s ease-in-out infinite; }
+.loc__light {
+  inset: -20px;
+  background: center / 100% 100% no-repeat;
+  image-rendering: pixelated;
+  transition: opacity 0.2s ease;
+}
+.loc__light--open { opacity: 0; }
+.loc.is-open .loc__light--open { opacity: 1; }
+.loc__solid { inset: 0; perspective: 160px; transition: scale 0.2s cubic-bezier(0.23, 1, 0.32, 1); }
+.loc.is-open .loc__solid { scale: 1.15; }
+.loc:active .loc__solid { scale: 0.94; }
+.loc__solid > span {
+  position: absolute;
+  inset: 0;
+  transform-style: preserve-3d;
+  animation: loc-spin 14s linear infinite;
+}
+/* The CD in its jewel case, right above the hub it belongs to. The case and its motion are drawn in
+   the canvas (src/lib/pinCases.ts); until it is ready, a flat cover with its hinge holds the place. */
+.loc--music { width: 52px; height: 50px; }
+.loc--music .loc__float { animation: none; left: 5px; width: 42px; height: 37px; scale: var(--cd, 1); transform-origin: 50% 50px; }
+.loc--music .loc__beam {
+  /* Both grow from the spot on the ground, so the case stays over its hub */
+  scale: var(--cd, 1);
+  transform-origin: 50% 100%;
+  top: 34px;
+  width: 30px;
+  margin-left: -15px;
+  background: linear-gradient(to top, rgb(150 180 255 / 0.75), rgb(80 120 255 / 0.12));
+  clip-path: polygon(40% 100%, 60% 100%, 100% 0, 0 0);
+}
+.loc__solid--music { perspective: 180px; transform-origin: 50% 100%; }
+.loc__solid--music { transition: scale 0.5s linear(0, 0.36 9%, 0.86 18%, 1.14 28%, 1.18 34%, 1.07 46%, 0.97 58%, 0.98 70%, 1.01 84%, 1); }
+/* 42px for a case 1.42 wide, and room around it to turn (VIEW in pinCases.ts) */
+.loc__case { position: absolute; left: -26.3px; top: -28.8px; width: 94.6px; height: 94.6px; pointer-events: none; }
+.has-case > b { visibility: hidden; }
+.loc__solid--music b {
+  position: absolute;
+  inset: 0;
+  padding: 0.6px 0.6px 0.6px 3.8px;
+  background:
+    linear-gradient(to right, transparent 3.1px, rgb(190 208 255 / 0.5) 3.1px 3.4px, transparent 3.4px),
+    repeating-linear-gradient(to bottom, rgb(170 190 240 / 0.2) 0 0.4px, transparent 0.4px 1.2px) 0.8px 0 / 1.6px 100% no-repeat,
+    #0a0c12;
+}
+.loc__solid--music img { display: block; width: 100%; height: 100%; object-fit: cover; }
+/* Inverted pyramid: three faces leaning in until their points meet */
+.loc__solid--event svg {
+  position: absolute;
+  inset: 0;
+  width: 34px;
+  height: 36px;
+  overflow: visible;
+  fill: rgb(90 130 255 / 0.28);
+  stroke: rgb(235 241 255 / 0.9);
+  stroke-width: 1.2;
+  stroke-linejoin: round;
+  transform-origin: 50% 0;
+}
+.loc__solid--event svg:nth-child(1) { transform: translateZ(9.8px) rotateX(-15.8deg); }
+.loc__solid--event svg:nth-child(2) { transform: rotateY(120deg) translateZ(9.8px) rotateX(-15.8deg); }
+.loc__solid--event svg:nth-child(3) { transform: rotateY(240deg) translateZ(9.8px) rotateX(-15.8deg); }
+/* Music left in a place: the face of the artist */
+.loc__solid--place {
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  border: 2px solid var(--color-athos-300);
+  border-radius: 50%;
+  background: var(--color-athos-600);
+  color: #fff;
+  font: 700 14px/1 var(--font-sans);
+  box-shadow: 0 0 10px rgb(107 141 245 / 0.8);
+}
+.loc.is-open .loc__solid--place { border-color: #fff; }
+.loc__solid--place img { width: 100%; height: 100%; object-fit: cover; }
+.loc__name {
+  left: 50%;
+  top: 100%;
+  translate: -50% 6px;
+  padding: 2px 8px;
+  border-radius: 8px;
+  background: rgb(0 0 0 / 0.8);
+  color: var(--color-ink);
+  font-size: 13px;
+  font-weight: 700;
+  white-space: nowrap;
+  opacity: 0;
+  transition: opacity 0.2s ease;
+}
+.loc.is-named .loc__name { opacity: 1; }
+/* Stays below the hub as it grows */
+.loc--music .loc__name {
+  scale: var(--name, 1);
+  translate: -50% calc(4px + max(0px, (var(--hub, 1) - 1) * 11px)); }
+/* Its light on the ground, lying on the map and turning with it */
+.loc-ground { width: 52px; height: 52px; pointer-events: none; }
+.loc-ground > * { scale: var(--hub, 1); }
+/* Under a CD, narrower than its case: the light points at the disc and does not compete with it */
+.loc-ground:not(.loc-ground--event) > * { scale: calc(var(--hub, 1) * 0.6); }
+.loc-ground span {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgb(120 155 255 / 0.75), rgb(62 106 230 / 0.3) 32%, transparent 66%);
+}
+.loc-ground span + span {
+  inset: 14px;
+  background: none;
+  border: 2px solid rgb(147 175 255 / 0.8);
+  animation: tn1-wave 2.8s cubic-bezier(0.2, 0.6, 0.3, 1) infinite;
+}
+/* The hub of a CD tray, lying on the map */
+.loc-ground svg {
+  position: absolute;
+  inset: 4px;
+  fill: none;
+  stroke: rgb(170 195 255 / 0.55);
+  stroke-width: 2;
+}
+.loc-ground svg circle:first-child { fill: rgb(4 9 26 / 0.72); }
+.loc-ground svg circle:nth-child(2) { stroke: rgb(205 220 255 / 0.9); }
+.loc-ground svg g { stroke: rgb(225 234 255 / 0.95); stroke-width: 3; }
+.loc-ground.is-open svg { stroke: rgb(200 216 255 / 0.95); }
+.loc-ground--event span + span { border: 0; border-radius: 0; background: rgb(147 175 255 / 0.5); clip-path: polygon(0 4%, 100% 4%, 50% 96%); }
+@keyframes loc-spin {
+  from { transform: rotateX(-16deg) rotateY(0deg); }
+  to { transform: rotateX(-16deg) rotateY(360deg); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .loc__float, .loc__solid > span, .loc-ground span + span { animation: none; }
+  .loc__solid > span { transform: rotateX(-16deg) rotateY(24deg); }
+  .loc__solid--music { transition: none; }
+  .map-controls { transition: none; }
+}
