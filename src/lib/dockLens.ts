@@ -20,10 +20,11 @@ interface DockLensParts {
   icons: HTMLElement;
 }
 
-/** In px: one item, how many there are, the padding at the sides, the heights of the bar and of the lens */
+/** In px: one item, how many there are, the space between them, the padding at the sides, the heights of the bar and of the lens */
 export interface LensSize {
   area: number;
   count: number;
+  gap: number;
   side: number;
   bar: number;
   lens: number;
@@ -95,7 +96,7 @@ function lensFilter(id: string, size: LensSize) {
 }
 
 export function createDockLens({ lens, bend, copy, icons }: DockLensParts, size: LensSize, start: number): DockLens {
-  const { area: AREA, side: SIDE, bar: DOCK_H, lens: LENS_H, magnify: MAGNIFY } = size;
+  const { area: AREA, gap: GAP, side: SIDE, bar: DOCK_H, lens: LENS_H, magnify: MAGNIFY } = size;
   const wide = TUNED / AREA;
   const still = window.matchMedia('(prefers-reduced-motion: reduce)');
   const id = `dock-lens-${Math.random().toString(36).slice(2, 8)}`;
@@ -123,8 +124,8 @@ export function createDockLens({ lens, bend, copy, icons }: DockLensParts, size:
     const fast = Math.min(1, Math.abs(speed) / FULL_SPEED);
     const sx = 1 + (0.24 * fast + 0.1 * swell) * wide;
     const sy = 1 - 0.08 * fast + 0.16 * swell;
-    const left = SIDE + at * AREA;
-    lens.style.transform = `translateX(${at * AREA}px) scale(${sx}, ${sy})`;
+    const left = SIDE + at * (AREA + GAP);
+    lens.style.transform = `translateX(${at * (AREA + GAP)}px) scale(${sx}, ${sy})`;
     lens.style.setProperty('--fast', fast.toFixed(3));
     // Its own copy of the icons stays put while the glass moves, a little larger
     copy.style.transform = `translate(${AREA / 2 - (left + AREA / 2) * MAGNIFY}px, ${LENS_H / 2 - (DOCK_H / 2) * MAGNIFY}px) scale(${MAGNIFY})`;
@@ -141,7 +142,7 @@ export function createDockLens({ lens, bend, copy, icons }: DockLensParts, size:
     const x = left + (AREA - w) / 2;
     const y = (DOCK_H - h) / 2;
     icons.style.clipPath =
-      `path(evenodd, "M-40 -40H${size.count * AREA + 80}V120H-40Z M${x + r} ${y}H${x + w - r}A${r} ${r} 0 0 1 ${x + w - r} ${y + h}H${x + r}A${r} ${r} 0 0 1 ${x + r} ${y}Z")`;
+      `path(evenodd, "M-40 -40H${size.count * (AREA + GAP) + 80}V120H-40Z M${x + r} ${y}H${x + w - r}A${r} ${r} 0 0 1 ${x + w - r} ${y + h}H${x + r}A${r} ${r} 0 0 1 ${x + r} ${y}Z")`;
   };
 
   const frame = (now: number) => {

@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { useCases } from '../lib/useCases';
+import { turned, wearOf } from '../lib/wear';
 import type { MusicProject } from '../types/music';
 import { stageSpot } from '../utils/caseSpots';
 import { DiscCover } from './DiscCover';
@@ -21,9 +22,12 @@ interface CaseStageProps {
 type Screen = CaseStageProps['screen'];
 const lastSeen: Partial<Record<Screen, string>> = {};
 const asked: Partial<Record<Screen, string>> = {};
-/** The next time this screen opens, it opens on this disc. */
+/** The screen that is open now, and how to pass its discs to one of them */
+const opened: Partial<Record<Screen, (discId: string) => void>> = {};
+/** This disc comes to the front: at once if the screen is open, or when it opens. */
 export const bringToFront = (screen: Screen, discId: string) => {
-  asked[screen] = discId;
+  if (opened[screen]) opened[screen](discId);
+  else asked[screen] = discId;
 };
 
 /** CDs in their acrylic cases, in 3D: pull sideways to pass them, touch one to turn it (or to open it, with `onOpen`). */
@@ -54,6 +58,8 @@ export const CaseStage: React.FC<CaseStageProps> = ({ discs, screen, startId, on
     pad: stage,
     seen: () => [shown.current],
     spot: () => (stage.current ? stageSpot(stage.current.clientWidth, stage.current.clientHeight) : undefined),
+    // Only the person's own cases are marked by use; in the shop they are new
+    wear: screen === 'library' ? (d) => wearOf(d.id) : undefined,
     options: () => {
       listed.current = ids;
       if (awaited.current && discs.some((d) => d.id === awaited.current)) {
@@ -70,10 +76,26 @@ export const CaseStage: React.FC<CaseStageProps> = ({ discs, screen, startId, on
         bass: () => pulse?.current ?? 0,
         onFront: setFront,
         onAway: setAway,
+        onTurn: screen === 'library' ? (i) => turned(discs[i].id) : undefined,
         onOpen: onOpen && ((i) => open.current?.(discs[i])),
       };
     },
   });
+
+  const pass = useRef((_: string) => {});
+  pass.current = (id) => {
+    const to = discs.findIndex((d) => d.id === id);
+    if (to < 0) return;
+    if (state === 'flat') setFront(to);
+    else scene.current?.goTo(to);
+  };
+  useEffect(() => {
+    const mine = (id: string) => pass.current(id);
+    opened[screen] = mine;
+    return () => {
+      if (opened[screen] === mine) delete opened[screen];
+    };
+  }, [screen]);
 
   return (
     <div className="tn1-discs">

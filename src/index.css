@@ -362,6 +362,61 @@ body:has(header [aria-expanded="true"]) .tn1-light { display: none; }
   .tn1-discs__top { position: sticky; top: 4.5rem; }
   .tn1-stage { height: calc(100dvh - 7rem); margin-inline: 0; }
 }
+/* The foot of every page is one piece of glass: the dock and, while the person is away from the disc that plays, the music on
+   top of it (MiniPlayer). The icons stay where they are and the glass opens around them. What stands at the foot of the
+   screens steps up by --mini */
+:root { --mini: 0px; }
+:root:has(.mini-player) { --mini: 58px; }
+.foot {
+  position: fixed;
+  z-index: 40;
+  left: 50%;
+  bottom: calc(20px + env(safe-area-inset-bottom));
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 210px;
+  transform: translateX(-50%);
+  transition: width 0.32s cubic-bezier(0.23, 1, 0.32, 1);
+}
+.foot:has(.mini-player) { width: min(100% - 2rem, 304px); }
+.foot::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 29px;
+  background: rgb(13 19 42 / 0.94);
+  box-shadow: 0 8px 24px rgb(0 0 0 / 0.4);
+}
+.foot .dock-glass { display: none; }
+.mini-player {
+  position: relative;
+  width: 100%;
+  height: 58px;
+  display: flex;
+  align-items: center;
+  overflow: hidden;
+  transition: opacity 0.24s ease, height 0.32s cubic-bezier(0.23, 1, 0.32, 1);
+}
+.mini-player button { touch-action: manipulation; }
+.mini-player button:first-child { padding-left: 12px; }
+.mini-player button:focus-visible { outline-offset: -4px; border-radius: 28px; }
+.mini-player button:active svg, .mini-player button:active img { scale: 0.94; }
+.mini-player :is(svg, img) { transition: scale 0.16s cubic-bezier(0.23, 1, 0.32, 1); }
+.mini-thread { position: absolute; left: 20px; right: 20px; bottom: 0; height: 1px; background: rgb(150 175 255 / 0.16); }
+.mini-thread > span {
+  position: absolute;
+  inset: 0;
+  transform-origin: 0 50%;
+  background: linear-gradient(90deg, rgb(70 90 255 / 0.5), rgb(190 208 255));
+  transition: scale 1s linear;
+}
+@starting-style { .mini-player { opacity: 0; height: 0; } }
+@media (prefers-reduced-motion: reduce) {
+  .foot, .mini-thread > span { transition: none; }
+  .mini-player { transition-property: opacity; }
+  @starting-style { .mini-player { height: 58px; } }
+}
 /* The hidden slider over the song's line (RadioLine) */
 .tn1-line { appearance: none; }
 .tn1-line::-webkit-slider-thumb { appearance: none; width: 14px; height: 44px; }
@@ -376,15 +431,10 @@ body:has(header [aria-expanded="true"]) .tn1-light { display: none; }
 
 /* The glass bars (GlassBar), the floating dock and the switch of the map: blurred night-blue glass, and a clear lens that
    slides to what is chosen and bends the icons on its way (src/lib/dockLens.ts) */
-.dock {
-  position: fixed;
-  z-index: 40;
-  left: 50%;
-  bottom: calc(20px + env(safe-area-inset-bottom));
-  transform: translateX(-50%);
-}
+.dock { position: relative; }
 .glass-bar {
   display: flex;
+  gap: var(--gap);
   padding: 0 var(--side);
   touch-action: none;
   user-select: none;
@@ -397,7 +447,7 @@ body:has(header [aria-expanded="true"]) .tn1-light { display: none; }
   box-shadow: 0 8px 24px rgb(0 0 0 / 0.4);
 }
 @supports (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px)) {
-  .dock-glass {
+  .dock-glass, .foot::before {
     background: rgb(16 24 54 / 0.62);
     -webkit-backdrop-filter: blur(10px) saturate(170%);
     backdrop-filter: blur(10px) saturate(170%);
@@ -408,6 +458,7 @@ body:has(header [aria-expanded="true"]) .tn1-light { display: none; }
   left: 0;
   top: 0;
   display: flex;
+  gap: var(--gap);
   padding: 0 var(--side);
   transform-origin: 0 0;
   pointer-events: none;
@@ -505,7 +556,7 @@ body:has(header [aria-expanded="true"]) .tn1-light { display: none; }
   .dock-icons .is-current svg { animation: none; }
 }
 @media (prefers-reduced-transparency: reduce) {
-  .dock-glass {
+  .dock-glass, .foot::before {
     background: var(--color-panel);
     -webkit-backdrop-filter: none;
     backdrop-filter: none;
@@ -555,6 +606,39 @@ body:has(header [aria-expanded="true"]) .tn1-light { display: none; }
 .glass-words { position: relative; font-weight: 700; }
 .glass-words .is-current { color: #fff; text-shadow: 0 0 14px rgb(120 155 255 / 0.55); }
 .glass-words .dock-glass { box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
+/* The play button lives in the bar itself, between the two words (DiscPlayer): no outline, only a light inside the glass */
+@media (max-width: 359px) { .glass-words { font-size: 14px; } }
+.bar-play {
+  position: absolute;
+  z-index: 20;
+  top: 0;
+  left: calc(50% - 28px);
+  width: 56px;
+  height: 52px;
+  display: grid;
+  place-items: center;
+  border-radius: 26px;
+  color: #fff;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.bar-play::before {
+  content: '';
+  position: absolute;
+  inset: 0 -14px;
+  background: radial-gradient(closest-side, rgb(74 92 255 / 0.62), rgb(58 78 245 / 0.26) 48%, transparent);
+  opacity: 0.7;
+  transition: opacity 0.4s ease;
+  pointer-events: none;
+}
+.bar-play.is-playing::before { opacity: 1; }
+.bar-play svg {
+  position: relative;
+  filter: drop-shadow(0 0 8px rgb(150 180 255 / 0.7));
+  transition: scale 0.16s cubic-bezier(0.23, 1, 0.32, 1);
+}
+.bar-play:active svg { scale: 0.9; }
+@media (hover: hover) { .bar-play:hover::before { opacity: 1; } }
 
 /* The 3D map (RegionalMapSearch). Artists | Events, over the map */
 /* One piece of glass holds them and the search */
@@ -632,7 +716,7 @@ body:has(header [aria-expanded="true"]) .tn1-light { display: none; }
   position: absolute;
   z-index: 20;
   right: 12px;
-  bottom: calc(100px + env(safe-area-inset-bottom));
+  bottom: calc(100px + var(--mini) + env(safe-area-inset-bottom));
   display: grid;
   gap: 8px;
   transition: translate 0.24s cubic-bezier(0.23, 1, 0.32, 1);
@@ -651,7 +735,7 @@ body:has(header [aria-expanded="true"]) .tn1-light { display: none; }
   position: absolute;
   z-index: 20;
   left: 50%;
-  bottom: calc(88px + env(safe-area-inset-bottom));
+  bottom: calc(88px + var(--mini) + env(safe-area-inset-bottom));
   width: 210px;
   margin-left: -105px;
   display: flex;

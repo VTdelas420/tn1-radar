@@ -43,7 +43,7 @@ export const DiscCases: React.FC<DiscCasesProps> = ({ discs, ownedCd, fromArtist
   const pulse = useRef(0);
   return (
     <CaseStage discs={discs} screen="library" startId={startId} pulse={pulse}>
-      {/* A new disc starts from silence, hence the key */}
+      {/* Each disc has its own page, hence the key; the music does not stop with it (src/lib/player.ts) */}
       {(disc, index) => (
         <OwnedDisc
           key={`${index}-${disc.id}`}
@@ -72,6 +72,8 @@ const VIEWS: GlassItem<View>[] = [
   { id: 'project', label: 'Informações', drawn: 'Informações' },
 ];
 const VIEWS_SIZE = { side: 4, bar: 52, lens: 44, magnify: 1.06 };
+/** With room for the play button */
+const VIEWS_AROUND = { ...VIEWS_SIZE, gap: 56 };
 const NOTHING = { note: undefined, music: [] };
 
 /** The player, the artist's note, the songs with the trailer, or the project's information. */
@@ -91,14 +93,14 @@ const OwnedDisc: React.FC<OwnedDiscProps> = ({ disc, cd, fromArtists, justScanne
   const newDot = <span className="ml-2 inline-block w-2 h-2 rounded-full bg-athos-300 align-middle"><span className="sr-only">novo</span></span>;
   const tracks = playableTracks(withOwnedSongs(disc, cd !== undefined));
   const name = (
-    <div aria-live="polite">
-      <h2 className="text-3xl md:text-4xl leading-tight font-bold text-ink break-words">{disc.title}</h2>
-      <button onClick={() => onOpenArtist(disc.artistName)} className="min-h-[44px] -mt-1 text-lg text-muted hover:text-ink">
+    <div aria-live="polite" className="flex flex-wrap items-baseline justify-center gap-x-3 text-center text-[22px] md:text-2xl leading-tight">
+      <h2 className="min-w-0 font-bold text-ink break-words">{disc.title}</h2>
+      <button onClick={() => onOpenArtist(disc.artistName)} className="min-h-[44px] min-w-[44px] text-muted hover:text-ink break-words">
         {shownName(disc.artistName)}
       </button>
     </div>
   );
-  const frame = (songs: React.ReactNode) => (
+  const frame = (songs: React.ReactNode, stage?: React.ReactNode, play?: React.ReactNode) => (
     <>
       {note && (
         <figure className="mt-4 mb-3 p-5 glass-panel">
@@ -122,8 +124,12 @@ const OwnedDisc: React.FC<OwnedDiscProps> = ({ disc, cd, fromArtists, justScanne
           </blockquote>
         </figure>
       )}
+      {stage}
       {disc.tracks.length > 0 && (
-        <GlassBar items={VIEWS} current={view} onPick={setView} className="glass-words mt-3 mb-3" label="O que mostrar do disco" size={VIEWS_SIZE} />
+        <div className={`relative mb-3 ${stage ? '' : 'mt-3'}`}>
+          <GlassBar items={VIEWS} current={view} onPick={setView} className="glass-words" label="O que mostrar do disco" size={play ? VIEWS_AROUND : VIEWS_SIZE} />
+          {play}
+        </div>
       )}
       {view === 'songs' ? (
         <>
@@ -146,7 +152,7 @@ const OwnedDisc: React.FC<OwnedDiscProps> = ({ disc, cd, fromArtists, justScanne
   return (
     <>
       {tracks.length > 0 ? (
-        <DiscPlayer project={disc} tracks={tracks} held={video !== null} pulse={pulse} frame={frame}>
+        <DiscPlayer project={disc} tracks={tracks} pulse={pulse} frame={frame}>
           {name}
         </DiscPlayer>
       ) : (

@@ -31,7 +31,12 @@ const hazeAt = (s: number) => {
   return edge * HAZE.reduce((sum, [at, wide, bright]) => sum + bright * Math.exp(-(((s - at) / wide) ** 2)), 0);
 };
 
+/** The marks of use on the acrylic, seen only where the sheen passes over them */
+const MARKS = 0.5;
+
 export interface LogoLight {
+  /** Makes a case's acrylic mirror the lamp, with its own marks of use (markPicture.ts) */
+  dress: (plastic: THREE.MeshStandardMaterial, marks: THREE.Texture, cloud: number) => void;
   /** Every frame, with the front case's tilt; `only` is the case it falls on, when not on the whole scene */
   update: (tiltX: number, tiltY: number, only?: Spot) => void;
   dispose: (slowly?: boolean) => void;
@@ -40,7 +45,6 @@ export interface LogoLight {
 export function createLogoLight(
   stage: HTMLElement,
   scene: THREE.Scene,
-  plastic: THREE.MeshStandardMaterial,
   CASE: { w: number; h: number },
   /** The cases stand in rows */
   rows: boolean
@@ -56,61 +60,83 @@ export function createLogoLight(
     /** Half the angle the front case fills, seen from there */
     lightSpread: { value: 0.5 },
   };
-  const clear = plastic.onBeforeCompile;
-  plastic.onBeforeCompile = (shader, renderer) => {
-    clear.call(plastic, shader, renderer);
-    Object.assign(shader.uniforms, uniforms);
-    shader.vertexShader = shader.vertexShader
-      .replace('#include <common>', '#include <common>\nvarying float vFace;\nvarying vec2 vAt;')
-      .replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>\nvFace = abs(objectNormal.z);\nvAt = position.xy;');
-    shader.fragmentShader = shader.fragmentShader
-      .replace(
-        '#include <common>',
-        `#include <common>
-        varying float vFace;
-        varying vec2 vAt;
-        uniform vec2 lightFrom;
-        uniform vec2 lightAim;
-        uniform float lightReach;
-        uniform float lightSpread;
-        // A band of sheen: one clean side, as acrylic gives, and one that melts away
-        float sheen(float s, float clean, float melt) {
-          return smoothstep(-clean, clean, s) * exp(-max(s, 0.0) / melt);
-        }`
-      )
-      .replace(
-        '#include <emissivemap_fragment>',
-        `#include <emissivemap_fragment>
-        vec2 way = gl_FragCoord.xy - lightFrom;
-        float far = length(way) / lightReach;
-        float s = atan(lightAim.x * way.y - lightAim.y * way.x, dot(lightAim, way)) / lightSpread
-          + normal.x * ${SLIDE[0].toFixed(2)} + normal.y * (${SLIDE[1].toFixed(2)});
-        // Pressed plastic is never quite flat
-        s += 0.035 * sin(far * 5.0 + s * 2.0);
-        // The farther from the lamp, the softer and the weaker
-        float clean = 0.02 + 0.07 * far * far;
-        float light = sheen(s + 0.42, clean, 0.34) + 0.35 * sheen(0.62 - s, clean * 1.6, 0.16);
-        light *= smoothstep(1.75, 0.45, far) / (0.85 + 0.75 * far * far);
-        // Where the case is close to the lamp the paper is bright enough already
-        light *= smoothstep(0.2, 0.95, far);
-        // Plastic mirrors more the more it is seen from the side
-        float slant = 1.0 - clamp(dot(normal, normalize(vViewPosition)), 0.0, 1.0);
-        light *= (0.8 + 1.6 * slant) * smoothstep(0.05, 0.7, normal.z);
-        totalEmissiveRadiance += vec3(0.9, 0.94, 1.0) * ${SHEEN.toFixed(3)} * light;
-        // Acrylic carries light inside and gives it back at its borders: a soft rim with thickness,
-        // stronger on the side of the lamp, instead of a bright line alone on the black
-        float border = min(${(CASE.w / 2).toFixed(3)} - abs(vAt.x), ${(CASE.h / 2).toFixed(3)} - abs(vAt.y));
-        float side = 1.0 - smoothstep(0.2, 0.9, vFace);
-        float toLamp = 0.5 - 0.5 * dot(normalize(normal.xy + 1e-4), lightAim);
-        float rim = max(smoothstep(0.034, 0.0, border) * 0.5, side * (0.35 + 0.9 * toLamp));
-        totalEmissiveRadiance += vec3(0.62, 0.72, 0.9) * ${RIM.toFixed(3)} * rim / (0.35 + far * far);`
-      )
-      .replace(
-        '#include <lights_fragment_end>',
-        `#include <lights_fragment_end>
-        // The lamp is a point: mirrored on the flat of the case it would be a burnt ball. Only the edges glint
-        reflectedLight.directSpecular = min(reflectedLight.directSpecular, vec3(0.16)) * (1.0 - smoothstep(0.8, 0.97, vFace));`
-      );
+  const dress: LogoLight['dress'] = (plastic, marks, cloud) => {
+    const clear = plastic.onBeforeCompile;
+    plastic.onBeforeCompile = (shader, renderer) => {
+      clear.call(plastic, shader, renderer);
+      Object.assign(shader.uniforms, uniforms, { marks: { value: marks }, cloud: { value: cloud } });
+      shader.vertexShader = shader.vertexShader
+        .replace('#include <common>', '#include <common>\nvarying float vFace;\nvarying vec3 vAt;')
+        .replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>\nvFace = abs(objectNormal.z);\nvAt = position;');
+      shader.fragmentShader = shader.fragmentShader
+        .replace(
+          '#include <common>',
+          `#include <common>
+          varying float vFace;
+          varying vec3 vAt;
+          uniform sampler2D marks;
+        uniform float cloud;
+        float grain(vec2 p) {
+          vec2 i = floor(p);
+          vec2 f = p - i;
+          f *= f * (3.0 - 2.0 * f);
+          vec4 n = fract(sin(vec4(0.0, 1.0, 57.0, 58.0) + dot(i, vec2(1.0, 57.0))) * 43758.5453);
+          return mix(mix(n.x, n.y, f.x), mix(n.z, n.w, f.x), f.y);
+        }
+          uniform vec2 lightFrom;
+          uniform vec2 lightAim;
+          uniform float lightReach;
+          uniform float lightSpread;
+          // A band of sheen: one clean side, as acrylic gives, and one that melts away
+          float sheen(float s, float clean, float melt) {
+            return smoothstep(-clean, clean, s) * exp(-max(s, 0.0) / melt);
+          }`
+        )
+        .replace(
+          '#include <emissivemap_fragment>',
+          `#include <emissivemap_fragment>
+          vec2 way = gl_FragCoord.xy - lightFrom;
+          float far = length(way) / lightReach;
+          float s = atan(lightAim.x * way.y - lightAim.y * way.x, dot(lightAim, way)) / lightSpread
+            + normal.x * ${SLIDE[0].toFixed(2)} + normal.y * (${SLIDE[1].toFixed(2)});
+          // Pressed plastic is never quite flat
+          s += 0.035 * sin(far * 5.0 + s * 2.0);
+          // The farther from the lamp, the softer and the weaker
+          float clean = 0.02 + 0.07 * far * far;
+          float light = sheen(s + 0.42, clean, 0.34) + 0.35 * sheen(0.62 - s, clean * 1.6, 0.16);
+          light *= smoothstep(1.75, 0.45, far) / (0.85 + 0.75 * far * far);
+          // Where the case is close to the lamp the paper is bright enough already
+          light *= smoothstep(0.2, 0.95, far);
+          // Plastic mirrors more the more it is seen from the side
+          float slant = 1.0 - clamp(dot(normal, normalize(vViewPosition)), 0.0, 1.0);
+          light *= (0.8 + 1.6 * slant) * smoothstep(0.05, 0.7, normal.z);
+          totalEmissiveRadiance += vec3(0.9, 0.94, 1.0) * ${SHEEN.toFixed(3)} * light;
+          // Only the outer face of each side is marked, not the plastic inside
+          vec3 worn = texture2D(marks, vAt.xy / vec2(${CASE.w.toFixed(3)}, ${CASE.h.toFixed(3)}) + 0.5).rgb;
+        float outer = step(0.0495, abs(vAt.z));
+          totalEmissiveRadiance += vec3(0.9, 0.94, 1.0) * ${MARKS.toFixed(3)} * (light + 0.12 * cloud) * outer * (vAt.z > 0.0 ? worn.r : worn.g);
+        // A crack catches light wherever it is; clouded acrylic is milky in patches, more at the borders the hand holds
+        totalEmissiveRadiance += vec3(0.8, 0.87, 1.0) * outer * worn.b * (0.08 + 0.42 * light);
+        if (cloud > 0.0) {
+          vec2 held = abs(vAt.xy) / vec2(0.71, 0.625);
+          float milk = (0.35 + 0.65 * smoothstep(0.55, 1.0, max(held.x, held.y))) * (0.5 + 0.7 * grain(vAt.xy * 5.0) + 0.35 * grain(vAt.xy * 23.0));
+          totalEmissiveRadiance += vec3(0.95, 0.93, 0.86) * outer * cloud * milk * (0.016 + 0.08 * light);
+        }
+          // Acrylic carries light inside and gives it back at its borders: a soft rim with thickness,
+          // stronger on the side of the lamp, instead of a bright line alone on the black
+          float border = min(${(CASE.w / 2).toFixed(3)} - abs(vAt.x), ${(CASE.h / 2).toFixed(3)} - abs(vAt.y));
+          float side = 1.0 - smoothstep(0.2, 0.9, vFace);
+          float toLamp = 0.5 - 0.5 * dot(normalize(normal.xy + 1e-4), lightAim);
+          float rim = max(smoothstep(0.034, 0.0, border) * 0.5, side * (0.35 + 0.9 * toLamp));
+          totalEmissiveRadiance += vec3(0.62, 0.72, 0.9) * ${RIM.toFixed(3)} * rim / (0.35 + far * far);`
+        )
+        .replace(
+          '#include <lights_fragment_end>',
+          `#include <lights_fragment_end>
+          // The lamp is a point: mirrored on the flat of the case it would be a burnt ball. Only the edges glint
+          reflectedLight.directSpecular = min(reflectedLight.directSpecular, vec3(0.16)) * (1.0 - smoothstep(0.8, 0.97, vFace));`
+        );
+    };
   };
 
   // The haze is drawn once around the logo and then only turned, which costs the phone nothing
@@ -147,6 +173,7 @@ export function createLogoLight(
   };
 
   return {
+    dress,
     update: (tiltX, tiltY, only) => {
       const box = stage.getBoundingClientRect();
       const now = document.querySelector<HTMLElement>('[data-logo-light]');

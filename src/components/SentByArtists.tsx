@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { decideDrop, listSent, placeSongAddress, usePlaceCovers } from '../lib/dropsStore';
+import { holdPlayer } from '../lib/player';
 import { prepareSong } from '../lib/songs';
 import { isPlaceMusic, type ArtistDrop, type PlaceMusic } from '../types/artistDrops';
 import type { MusicProject } from '../types/music';
@@ -132,7 +133,7 @@ const Check: React.FC<{ drop: PlaceMusic; back?: string }> = ({ drop, back }) =>
           </li>
         ))}
       </ol>
-      {playing?.url && <audio key={playing.url} src={playing.url} controls autoPlay className="mt-2 w-full" />}
+      {playing?.url && <TeamAudio key={playing.url} src={playing.url} />}
       {failed && (
         <p role="alert" className="text-amber-300">
           A faixa não abriu. Tente de novo.
@@ -140,4 +141,10 @@ const Check: React.FC<{ drop: PlaceMusic; back?: string }> = ({ drop, back }) =>
       )}
     </div>
   );
+};
+
+/** The app's own music waits while the team listens */
+const TeamAudio: React.FC<{ src: string }> = ({ src }) => {
+  useEffect(holdPlayer, []);
+  return <audio src={src} controls autoPlay className="mt-2 w-full" />;
 };

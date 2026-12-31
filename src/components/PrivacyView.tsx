@@ -13,7 +13,7 @@ const contact = SELLER.email
 export const PrivacyView: React.FC<{ onBack: () => void }> = ({ onBack }) => (
   <LegalPage
     title="Privacidade"
-    updated="30/12/2026"
+    updated="31/12/2026"
     onBack={onBack}
     sections={[
       ['Quem cuida dos seus dados', responsible, contact],
@@ -46,7 +46,7 @@ export const PrivacyView: React.FC<{ onBack: () => void }> = ({ onBack }) => (
         'O login e o banco de dados são do Firebase, um serviço do Google, e podem ficar em computadores fora do Brasil. O desenho do mapa vem do OpenFreeMap, que recebe o endereço de internet do seu aparelho, como qualquer site que você abre.',
         'Não vendemos dados, não mostramos anúncios e não medimos o que você faz no app.',
       ],
-      ['No seu celular', 'O app guarda no navegador o necessário para manter você conectado e para não baixar de novo as músicas dos seus CDs.'],
+      ['No seu celular', 'O app guarda no navegador o necessário para manter você conectado e para não baixar de novo as músicas dos seus CDs.', 'Seus CDs se gastam no app conforme você ouve, como um CD de verdade. Para isso, seu celular guarda quanto tempo você ouviu cada disco. Isso fica só nele: nem a TN1 nem o artista recebem.'],
       [
         'Por quanto tempo',
         'Os dados ficam enquanto você tiver a conta. Para apagar, abra o perfil e toque em Apagar minha conta.',

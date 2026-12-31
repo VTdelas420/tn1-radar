@@ -11,6 +11,7 @@ import { artistKey, resolveActiveReleases } from './utils/activeReleases';
 import { discSlug, findDisc, routePath, type AppTab } from './utils/routes';
 import { useRoute } from './lib/useRoute';
 import { AreaDock } from './components/AreaDock';
+import { MiniPlayer } from './components/MiniPlayer';
 import { LibraryView } from './components/LibraryView';
 import { TopNav } from './components/TopNav';
 import { ProjectDetailView } from './components/ProjectDetailView';
@@ -263,6 +264,13 @@ export default function App() {
     setEditingArtist(undefined);
   };
 
+  /** From the small player to the disc that is playing */
+  const openPlaying = (discId: string) => {
+    bringToFront('library', discId);
+    openArea('profile');
+    window.scrollTo({ top: 0 });
+  };
+
   return (
     <div className="min-h-dvh bg-page text-ink flex flex-col font-sans selection:bg-action selection:text-white">
       {!isInnerPage && <TopNav activeTab={activeTab} setActiveTab={openArea} />}
@@ -270,7 +278,7 @@ export default function App() {
       {/* Main Container */}
       <main
         className={`flex-1 max-w-6xl w-full mx-auto ${
-          activeTab === 'map' && !isInnerPage ? '' : 'px-6 pb-32'
+          activeTab === 'map' && !isInnerPage ? '' : 'px-6 pb-[calc(8rem+var(--mini))]'
         }`}
       >
         <Suspense fallback={<p className="py-20 text-center text-muted">Carregando…</p>}>
@@ -435,12 +443,15 @@ export default function App() {
       </main>
 
       {/* A disc or an artist stays in the area it was opened from */}
-      <AreaDock current={activeTab} onPick={openArea} hasNews={hasNews} />
+      <div className="foot">
+        <MiniPlayer onOpen={openPlaying} />
+        <AreaDock current={activeTab} onPick={openArea} hasNews={hasNews} />
+      </div>
 
       {syncStatus && (
         <div
           role="status"
-          className={`fixed bottom-[calc(env(safe-area-inset-bottom,0px)+6rem)] left-1/2 -translate-x-1/2 z-[60] w-max max-w-[calc(100%-2rem)] px-5 py-3 rounded-2xl text-white text-[15px] flex items-center gap-3 ${
+          className={`fixed bottom-[calc(env(safe-area-inset-bottom,0px)+6rem+var(--mini))] left-1/2 -translate-x-1/2 z-[60] w-max max-w-[calc(100%-2rem)] px-5 py-3 rounded-2xl text-white text-[15px] flex items-center gap-3 ${
             syncStatus.kind === 'error'
               ? 'bg-red-700'
               : 'bg-action'

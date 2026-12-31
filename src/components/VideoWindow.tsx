@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { ArrowLeft, ArrowRight, Play } from 'lucide-react';
 import { shownName } from '../data/artists';
+import { holdPlayer } from '../lib/player';
 import { useDialog } from '../lib/useDialog';
 import type { MusicProject } from '../types/music';
 
@@ -37,6 +38,7 @@ export const VideoWindow: React.FC<{ project: MusicProject; first: boolean; onDo
       if (err.name === 'NotAllowedError') setPaused(true);
     });
   };
+  useEffect(holdPlayer, []);
   useEffect(play, []);
   useEffect(() => markVideoSeen(project.id), [project.id]);
   const box = useDialog(onDone);

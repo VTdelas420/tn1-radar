@@ -14,8 +14,8 @@ interface GlassBarProps<T extends string> {
   onPick: (id: T) => void;
   className: string;
   label: string;
-  /** In px. Without `area`, the items share the width the bar has on the page */
-  size: { area?: number; side: number; bar: number; lens: number; magnify: number };
+  /** In px. Without `area`, the items share the width the bar has on the page; `gap` leaves room between them for something else */
+  size: { area?: number; gap?: number; side: number; bar: number; lens: number; magnify: number };
   /** Areas of the app are pages; otherwise the items are two sides of the same page */
   pages?: boolean;
 }
@@ -38,24 +38,25 @@ export function GlassBar<T extends string>({ items, current, onPick, className, 
   if (at >= 0) lastAt.current = at;
 
   const count = items.length;
+  const gap = size.gap ?? 0;
   useLayoutEffect(() => {
     if (size.area) return;
-    const measure = () => setArea(Math.round((bar.current!.clientWidth - 2 * size.side) / count));
+    const measure = () => setArea(Math.round((bar.current!.clientWidth - 2 * size.side - (count - 1) * gap) / count));
     measure();
     const watch = new ResizeObserver(measure);
     watch.observe(bar.current!);
     return () => watch.disconnect();
-  }, [size.area, size.side, count]);
+  }, [size.area, size.side, count, gap]);
 
   useLayoutEffect(() => {
     if (!area) return;
     glass.current = createDockLens(
       { lens: lens.current!, bend: bend.current!, copy: copy.current!, icons: icons.current! },
-      { area, count, side: size.side, bar: size.bar, lens: size.lens, magnify: size.magnify },
+      { area, count, gap, side: size.side, bar: size.bar, lens: size.lens, magnify: size.magnify },
       lastAt.current
     );
     return () => glass.current?.dispose();
-  }, [area, count, size.side, size.bar, size.lens, size.magnify]);
+  }, [area, count, gap, size.side, size.bar, size.lens, size.magnify]);
   useLayoutEffect(() => {
     const open = next === null ? undefined : () => {
       setNext(null);
@@ -77,7 +78,7 @@ export function GlassBar<T extends string>({ items, current, onPick, className, 
   /** Where the finger is, in areas: 0 is the middle of the first one */
   const spot = (e: React.PointerEvent) => {
     const box = bar.current!.getBoundingClientRect();
-    const position = ((e.clientX - box.left - size.side) / (box.width - 2 * size.side)) * count - 0.5;
+    const position = (e.clientX - box.left - size.side - area / 2) / (area + gap);
     return Math.min(count - 1, Math.max(0, position));
   };
   const drop = (e: React.PointerEvent, item?: number) => {
@@ -101,7 +102,7 @@ export function GlassBar<T extends string>({ items, current, onPick, className, 
       role={pages ? 'navigation' : 'group'}
       aria-label={label}
       className={`glass-bar ${className}`}
-      style={{ '--area': `${area}px`, '--side': `${size.side}px`, '--bar': `${size.bar}px`, '--lens': `${size.lens}px` } as React.CSSProperties}
+      style={{ '--area': `${area}px`, '--gap': `${gap}px`, '--side': `${size.side}px`, '--bar': `${size.bar}px`, '--lens': `${size.lens}px` } as React.CSSProperties}
       onPointerDown={(e) => {
         if (at >= 0 && e.button === 0) drag.current = { x: e.clientX, moved: false };
       }}

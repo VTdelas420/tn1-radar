@@ -1,9 +1,13 @@
 import * as THREE from 'three';
+import { agePaper } from './agedPaper';
 import { drawingPace } from '../utils/drawingPace';
 import { CASE, cellSpot, stageSpot, type Spot } from '../utils/caseSpots';
 import { caseGeometry, clearPlastic } from './clearCase';
 import { discPicture } from './discPictures';
 import { createLogoLight } from './logoLight';
+import { markPicture, noMarks } from './markPicture';
+import { windowEye } from './windowEye';
+import { cloudAfter, type Wear } from '../utils/caseMarks';
 
 /**
  * "Meus discos" in 3D: the person's CDs in their acrylic cases, on black, with one soft light
@@ -15,6 +19,8 @@ export interface CaseDisc {
   back?: string;
   /** Used while the cover loads, or if it does not */
   tint: string;
+  /** The person's own case, marked by use; the others are new */
+  wear?: Wear;
 }
 
 export interface CaseSceneOptions {
@@ -31,6 +37,8 @@ export interface CaseSceneOptions {
   onAway: (away: boolean) => void;
   /** The first case can be seen, with its cover on */
   onReady: () => void;
+  /** The person turned the case in front */
+  onTurn?: (index: number) => void;
   /** Touching the case in front does this, instead of turning it */
   onOpen?: (index: number) => void;
 }
@@ -130,22 +138,35 @@ export function createCaseScene(stage: HTMLElement, discs: CaseDisc[], options: 
   /* ---- The cases ---- */
   const geometry = { ...caseGeometry(), halo: new THREE.PlaneGeometry(1, 1) };
   const material = {
-    glass: clearPlastic(),
     /** The other side of the cover, for a disc with no back cover */
     blank: new THREE.MeshStandardMaterial({ color: 0x1b1d22, roughness: 0.9 }),
   };
-  const logoLight = createLogoLight(stage, scene, material.glass, CASE, options.cells !== undefined);
+  const logoLight = createLogoLight(stage, scene, CASE, options.cells !== undefined);
   const mesh = (g: THREE.BufferGeometry, m: THREE.Material, x = 0, y = 0, z = 0) => {
     const o = new THREE.Mesh(g, m);
     o.position.set(x, y, z);
     return o;
   };
+  /** The marks are only a picture on the acrylic: every case is drawn by the same program */
+  const noMark = noMarks();
+  const glasses = new Map<THREE.Texture, THREE.Material>();
+  const acrylic = (wear?: Wear) => {
+    const marks = (wear && markPicture(wear)) || noMark;
+    let glass = glasses.get(marks);
+    if (!glass) {
+      const made = (glass = clearPlastic());
+      logoLight.dress(made, marks, wear ? cloudAfter(wear.hours) : 0);
+      glasses.set(marks, made);
+    }
+    return glass;
+  };
   const lights = discs.map((d) => new THREE.Color(d.tint));
   const pictures = new Map<string, THREE.MeshStandardMaterial>();
-  const printed = (url: string, tint: string) => {
+  const printed = (url: string, tint: string, wear?: Wear, isBooklet = false) => {
     let paper = pictures.get(url);
     if (!paper) {
       const made = (paper = new THREE.MeshStandardMaterial({ color: tint, roughness: 0.92 }));
+      if (wear) agePaper(made, wear, isBooklet);
       pictures.set(url, made);
       const seenNow = () => {
         if (url !== discs[options.start]?.cover) return;
@@ -169,12 +190,12 @@ export function createCaseScene(stage: HTMLElement, discs: CaseDisc[], options: 
   /** Built when it first comes near, so a large collection does not load every cover at once */
   const caseAt = (i: number) => {
     if (cases[i]) return cases[i];
-    const { cover, back, tint } = discs[i];
+    const { cover, back, tint, wear } = discs[i];
     const o = new THREE.Group();
     o.add(
-      mesh(geometry.cover, printed(cover, tint)),
-      back ? mesh(geometry.back, printed(back, tint)) : mesh(geometry.blank, material.blank),
-      mesh(geometry.plastic, material.glass)
+      mesh(geometry.cover, printed(cover, tint, wear, true)),
+      back ? mesh(geometry.back, printed(back, tint, wear)) : mesh(geometry.blank, material.blank),
+      mesh(geometry.plastic, acrylic(wear))
     );
     scene.add(o);
     return (cases[i] = o);
@@ -233,6 +254,8 @@ export function createCaseScene(stage: HTMLElement, discs: CaseDisc[], options: 
     const near = 0.1;
     const k = near / EYE;
     camera.position.set(x, y, EYE);
+    windowEye.x = x;
+    windowEye.y = y;
     camera.projectionMatrix.makePerspective((-half - x) * k, (half - x) * k, (tall - y) * k, (-tall - y) * k, near, 40);
     camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert();
     camera.updateMatrixWorld();
@@ -263,7 +286,10 @@ export function createCaseScene(stage: HTMLElement, discs: CaseDisc[], options: 
   };
   const touch = () => {
     if (options.onOpen) options.onOpen(front);
-    else turnTo += Math.PI;
+    else {
+      turnTo += Math.PI;
+      options.onTurn?.(front);
+    }
   };
 
   on<PointerEvent>(pad, 'pointerdown', (e) => {
@@ -507,6 +533,10 @@ export function createCaseScene(stage: HTMLElement, discs: CaseDisc[], options: 
         if (!(o instanceof THREE.Mesh)) return;
         o.geometry.dispose();
         o.material.dispose();
+      });
+      glasses.forEach((glass, marks) => {
+        glass.dispose();
+        marks.dispose();
       });
       [...Object.values(material), ...pictures.values(), haloMaterial].forEach((m) => {
         m.map?.dispose();
