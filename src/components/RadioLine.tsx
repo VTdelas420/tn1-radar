@@ -2,7 +2,6 @@ import React, { useEffect, useRef, useState } from 'react';
 import { formatDuration } from '../utils/duration';
 import { barsAt, loadBars } from '../utils/songBars';
 import { GROOVES, grooveLight, type GrooveLight } from '../lib/grooveLight';
-import { windowEye } from '../lib/windowEye';
 
 interface RadioLineProps {
   /** The exact place in the song now, in seconds */
@@ -36,7 +35,7 @@ const GOODBYE = 1.4;
 /**
  * The song on a stage: the roof of the bar under it (Faixas, Informações), which never moves, is lit up to where the song is,
  * with a soft glow there. It is all fine lines, the grooves of the disc; they lie still and rise only with
- * the peaks of the music, most in the middle, each one passing them on to the next, towards the edges. All of it leans a little with the cases.
+ * the peaks of the music, most in the middle, each one passing them on to the next, towards the edges.
  * Paused, the waves lie down and the stage still shows the place; before the first song it is not lit.
  * For who asked for less movement, or without the song's bars, only the light of the stage moves.
  * A hidden slider on top of it takes the finger and the keyboard.
@@ -56,7 +55,6 @@ export const RadioLine: React.FC<RadioLineProps> = ({ clock, src, playing, on, t
   /** What the last moments sounded like, at each point */
   const usual = useRef(new Float32Array(POINTS));
   const lamp = useRef(0);
-  const lean = useRef({ x: 0, y: 0 });
   /** Where the swell is: it only runs with the music */
   const tide = useRef(0);
 
@@ -146,23 +144,16 @@ export const RadioLine: React.FC<RadioLineProps> = ({ clock, src, playing, on, t
       behind.forEach((groove, g) => {
         for (let i = 0; i < POINTS; i++) groove[i] += (grooves.current[g][i] - groove[i]) * (1 - Math.exp(-FLOW * dt));
       });
-      const follow = plain ? 0 : 1 - Math.exp(-5 * dt);
-      lean.current.x += (windowEye.x - lean.current.x) * follow;
-      lean.current.y += (windowEye.y - lean.current.y) * follow;
-
-      light.draw({ rise, played: Math.min(1, Math.max(0, at / (length || 1))), shine: shine.current, lamp: lamp.current, lean: lean.current });
+      light.draw({ rise, played: Math.min(1, Math.max(0, at / (length || 1))), shine: shine.current, lamp: lamp.current });
       pulse.current = lows;
       request = requestAnimationFrame(next);
     };
-    /** At rest there is nothing to draw again, unless the person moves */
+    /** At rest there is nothing to draw again: this starts over when something changes */
     const next = (now: number) => {
-      const { x, y } = lean.current;
-      const moving = !plain && Math.abs(windowEye.x - x) + Math.abs(windowEye.y - y) > 0.002;
       const settled =
         shine.current === (plain && on ? 1 : 0) &&
         Math.abs(lamp.current - (on ? 0.55 + 0.45 * shine.current : 0)) < 0.001 && grooves.current[GROOVES - 1].every((level) => level < 0.004);
-      if (playing || moving || !settled) draw(now);
-      else request = requestAnimationFrame(next);
+      if (playing || !settled) draw(now);
     };
     draw(before);
     return () => cancelAnimationFrame(request);

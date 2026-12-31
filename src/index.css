@@ -606,7 +606,7 @@ body:has(header [aria-expanded="true"]) .tn1-light { display: none; }
 .glass-words { position: relative; font-weight: 700; }
 .glass-words .is-current { color: #fff; text-shadow: 0 0 14px rgb(120 155 255 / 0.55); }
 .glass-words .dock-glass { box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
-/* The play button lives in the bar itself, between the two words (DiscPlayer): no outline, only a light inside the glass */
+/* The play button lives in the bar itself, between the two words (DiscPlayer): only the sign, with no outline and no light of its own */
 @media (max-width: 359px) { .glass-words { font-size: 14px; } }
 .bar-play {
   position: absolute;
@@ -622,23 +622,8 @@ body:has(header [aria-expanded="true"]) .tn1-light { display: none; }
   cursor: pointer;
   touch-action: manipulation;
 }
-.bar-play::before {
-  content: '';
-  position: absolute;
-  inset: 0 -14px;
-  background: radial-gradient(closest-side, rgb(74 92 255 / 0.62), rgb(58 78 245 / 0.26) 48%, transparent);
-  opacity: 0.7;
-  transition: opacity 0.4s ease;
-  pointer-events: none;
-}
-.bar-play.is-playing::before { opacity: 1; }
-.bar-play svg {
-  position: relative;
-  filter: drop-shadow(0 0 8px rgb(150 180 255 / 0.7));
-  transition: scale 0.16s cubic-bezier(0.23, 1, 0.32, 1);
-}
+.bar-play svg { transition: scale 0.16s cubic-bezier(0.23, 1, 0.32, 1); }
 .bar-play:active svg { scale: 0.9; }
-@media (hover: hover) { .bar-play:hover::before { opacity: 1; } }
 
 /* The 3D map (RegionalMapSearch). Artists | Events, over the map */
 /* One piece of glass holds them and the search */

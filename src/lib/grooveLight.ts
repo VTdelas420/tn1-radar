@@ -19,10 +19,9 @@ const STEPS = 4;
 /** How high the waves go, and how far up the end of the roof lies, in px */
 const HEIGHT = 50;
 const DEPTH = 34;
-/** Room at each side of the stage where the lines never rise, in px; how much the stage narrows towards its end, and how far it leans */
+/** Room at each side of the stage where the lines never rise, in px; how much the stage narrows towards its end */
 const WINGS = 58;
 const NARROW = 0.14;
-const LEAN = 42;
 const ROUND = BAR / 2;
 /** Mark the points of the roof, and those of the cloth that rises from it, which are not at any distance from a thread */
 const ROOF = 99;
@@ -48,8 +47,8 @@ const real = (n: number) => n.toFixed(3);
 const FRAGMENT = `
   precision highp float;
   uniform vec2 size;
-  /** Top of the bar; where the song is, in px; how lit the waves are, and the stage; how far the stage leans at its end */
-  uniform float ground, front, shine, lamp, slant;
+  /** Top of the bar; where the song is, in px; how lit the waves are, and the stage */
+  uniform float ground, front, shine, lamp;
   varying vec2 spot;
   varying vec3 what;
   /** --color-action, --color-athos-400 and --color-athos-100 */
@@ -61,8 +60,8 @@ const FRAGMENT = `
   vec4 over(vec4 under, vec3 colour, float alpha) { return vec4(colour * alpha, alpha) + under * (1.0 - alpha); }
   void main() {
     float back = what.y;
-    // The same place at the edge of the bar: the stage narrows and leans towards its end
-    float x = (spot.x - back * (size.x * ${real(NARROW / 2)} - slant)) / (1.0 - ${real(NARROW)} * back);
+    // The same place at the edge of the bar: the stage narrows towards its end
+    float x = (spot.x - back * size.x * ${real(NARROW / 2)}) / (1.0 - ${real(NARROW)} * back);
     float ahead = soft(ramp(front - 16.0, front + 24.0, x));
     // A soft glow where the song is, with no edge: it opens towards the back
     float ray = (x - front) / mix(13.0, 20.0, back);
@@ -129,7 +128,6 @@ export interface GrooveState {
   /** How lit the waves are, and the stage, 0 to 1 */
   shine: number;
   lamp: number;
-  lean: { x: number; y: number };
 }
 
 const soft = (t: number) => t * t * (3 - 2 * t);
@@ -149,7 +147,7 @@ function create() {
   gl.linkProgram(program);
   if (!gl.getProgramParameter(program, gl.LINK_STATUS)) throw new Error('no-program');
   gl.useProgram(program);
-  const [size, ground, front, shining, lit, slant] = ['size', 'ground', 'front', 'shine', 'lamp', 'slant'].map((name) => gl.getUniformLocation(program, name));
+  const [size, ground, front, shining, lit] = ['size', 'ground', 'front', 'shine', 'lamp'].map((name) => gl.getUniformLocation(program, name));
   gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
   gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, gl.createBuffer());
   const [place, kind] = ['place', 'kind'].map((name) => gl.getAttribLocation(program, name));
@@ -217,7 +215,7 @@ function create() {
       faces = order.length;
       gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint16Array(order), gl.STATIC_DRAW);
     },
-    draw({ rise, played, shine, lamp, lean }: GrooveState) {
+    draw({ rise, played, shine, lamp }: GrooveState) {
       if (!width) return;
       const n = edge.length;
       const inner = width - 2 * ROOM;
@@ -229,9 +227,9 @@ function create() {
         points[at++] = back;
         points[at++] = base;
       };
-      const place = (x: number, back: number) => x + back * ((width / 2 - x) * NARROW - lean.x * LEAN);
+      const place = (x: number, back: number) => x + back * (width / 2 - x) * NARROW;
       const trace = (back: number, g = 0, share = 0) => {
-        const up = back * DEPTH * (1 + lean.y * 0.9);
+        const up = back * DEPTH;
         edge.forEach(({ x, y, free }, i) => {
           line[i * 2] = place(x, free * back);
           lying[i] = y - free * up;
@@ -279,7 +277,6 @@ function create() {
       gl.uniform1f(front, ROOM + played * inner);
       gl.uniform1f(shining, shine);
       gl.uniform1f(lit, lamp);
-      gl.uniform1f(slant, lean.x * LEAN);
       gl.clearColor(0, 0, 0, 0);
       gl.clear(gl.COLOR_BUFFER_BIT);
       gl.bufferData(gl.ARRAY_BUFFER, points, gl.DYNAMIC_DRAW);

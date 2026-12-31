@@ -103,25 +103,25 @@ const OwnedDisc: React.FC<OwnedDiscProps> = ({ disc, cd, fromArtists, justScanne
   const frame = (songs: React.ReactNode, stage?: React.ReactNode, play?: React.ReactNode) => (
     <>
       {note && (
-        <figure className="mt-4 mb-3 p-5 glass-panel">
-          <figcaption className="flex items-center gap-3 font-bold text-ink">
-            <ArtistFace name={disc.artistName} className="w-8 h-8 text-sm" />
-            <span>
+        <figure className="mt-2 mb-3 px-4 py-2.5 flex items-start gap-3 glass-panel">
+          <ArtistFace name={disc.artistName} className="mt-0.5 w-9 h-9 text-sm shrink-0" />
+          <div className="min-w-0">
+            <figcaption className="text-[13px] leading-[18px] text-muted">
               Recado
               {isNew(note.id) && newDot}
-            </span>
-          </figcaption>
-          <blockquote className="mt-3 text-ink leading-relaxed whitespace-pre-line break-words">
-            {noteParts(note.text).map((part, i) =>
-              part.url ? (
-                <a key={i} href={part.url} target="_blank" rel="noreferrer" className="py-2 break-all underline underline-offset-4">
-                  {part.text}
-                </a>
-              ) : (
-                part.text
-              )
-            )}
-          </blockquote>
+            </figcaption>
+            <blockquote className="text-ink leading-snug whitespace-pre-line break-words">
+              {noteParts(note.text).map((part, i) =>
+                part.url ? (
+                  <a key={i} href={part.url} target="_blank" rel="noreferrer" className="py-2 break-all underline underline-offset-4">
+                    {part.text}
+                  </a>
+                ) : (
+                  part.text
+                )
+              )}
+            </blockquote>
+          </div>
         </figure>
       )}
       {stage}

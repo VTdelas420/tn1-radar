@@ -51,7 +51,7 @@ export const DiscPlayer: React.FC<DiscPlayerProps> = ({ project, tracks, pulse, 
       onClick={toggle}
       aria-label={playing ? 'Pausar' : loading ? 'Carregando' : 'Tocar'}
       aria-busy={loading}
-      className={`bar-play ${playing ? 'is-playing' : ''} aria-busy:animate-pulse`}
+      className="bar-play aria-busy:animate-pulse"
     >
       {playing ? <Pause className="w-6 h-6 fill-current" /> : <Play className="w-6 h-6 fill-current ml-0.5" />}
     </button>

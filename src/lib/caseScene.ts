@@ -6,7 +6,6 @@ import { caseGeometry, clearPlastic } from './clearCase';
 import { discPicture } from './discPictures';
 import { createLogoLight } from './logoLight';
 import { markPicture, noMarks } from './markPicture';
-import { windowEye } from './windowEye';
 import { cloudAfter, type Wear } from '../utils/caseMarks';
 
 /**
@@ -254,8 +253,6 @@ export function createCaseScene(stage: HTMLElement, discs: CaseDisc[], options: 
     const near = 0.1;
     const k = near / EYE;
     camera.position.set(x, y, EYE);
-    windowEye.x = x;
-    windowEye.y = y;
     camera.projectionMatrix.makePerspective((-half - x) * k, (half - x) * k, (tall - y) * k, (-tall - y) * k, near, 40);
     camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert();
     camera.updateMatrixWorld();
