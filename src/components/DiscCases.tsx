@@ -10,6 +10,8 @@ import { ArtistFace } from './ArtistFace';
 import { CaseStage } from './CaseStage';
 import { DiscPlayer, TrackList } from './DiscPlayer';
 import { DiscProject } from './DiscProject';
+import { GlassBar, type GlassItem } from './GlassBar';
+import { GlassGroup } from './GlassGroup';
 import { VideoWindow, wasVideoSeen } from './VideoWindow';
 
 /** What the artists sent, and what of it is new to this person */
@@ -67,10 +69,11 @@ interface OwnedDiscProps {
 }
 
 type View = 'songs' | 'project';
-const VIEWS: [View, string][] = [
-  ['songs', 'Faixas'],
-  ['project', 'Informações'],
+const VIEWS: GlassItem<View>[] = [
+  { id: 'songs', label: 'Faixas', drawn: 'Faixas' },
+  { id: 'project', label: 'Informações', drawn: 'Informações' },
 ];
+const VIEWS_SIZE = { side: 4, bar: 52, lens: 44, magnify: 1.06 };
 const NOTHING = { note: undefined, music: [] };
 
 /** The player, the artist's note, the songs with the trailer, or the project's information. */
@@ -106,7 +109,7 @@ const OwnedDisc: React.FC<OwnedDiscProps> = ({ disc, cd, fromArtists, justScanne
   const frame = (songs: React.ReactNode) => (
     <>
       {note && (
-        <figure className="mt-4 mb-3 p-5 rounded-3xl bg-panel">
+        <figure className="mt-4 mb-3 p-5 glass-panel">
           <figcaption className="flex items-center gap-3 font-bold text-ink">
             <ArtistFace name={disc.artistName} className="w-8 h-8 text-sm" />
             <span>
@@ -128,18 +131,7 @@ const OwnedDisc: React.FC<OwnedDiscProps> = ({ disc, cd, fromArtists, justScanne
         </figure>
       )}
       {disc.tracks.length > 0 && (
-        <div className="mt-2 mb-1 flex gap-6">
-          {VIEWS.map(([id, label]) => (
-            <button
-              key={id}
-              onClick={() => choose(id)}
-              aria-pressed={view === id}
-              className={`min-h-[48px] font-bold ${view === id ? 'text-ink' : 'text-muted hover:text-ink'}`}
-            >
-              {label}
-            </button>
-          ))}
-        </div>
+        <GlassBar items={VIEWS} current={view} onPick={choose} className="glass-words mt-3 mb-3" label="O que mostrar do disco" size={VIEWS_SIZE} />
       )}
       {view === 'songs' ? (
         <>
@@ -147,7 +139,7 @@ const OwnedDisc: React.FC<OwnedDiscProps> = ({ disc, cd, fromArtists, justScanne
           {disc.artistVideo && (
             <button
               onClick={() => setVideo('again')}
-              className="mt-5 w-full min-h-[56px] rounded-2xl bg-control hover:bg-control-hover text-ink font-bold"
+              className="glass-button mt-3 w-full min-h-[56px] text-ink font-bold"
             >
               Ver o trailer
             </button>
@@ -176,24 +168,26 @@ const OwnedDisc: React.FC<OwnedDiscProps> = ({ disc, cd, fromArtists, justScanne
           <h3 id="waiting-music" className="font-bold text-ink">
             Esperando você no mapa
           </h3>
-          <ul>
-            {music.map((m) => (
-              <li key={m.id}>
-                <button onClick={() => onOpenMusic(m)} className="w-full min-h-[64px] flex items-center gap-4 border-b border-line text-left">
-                  <span className="flex-1 min-w-0">
-                    <span className="block text-ink truncate">
-                      {m.title}
-                      {isNew(m.id) && newDot}
+          <GlassGroup className="mt-3">
+            <ul>
+              {music.map((m) => (
+                <li key={m.id}>
+                  <button data-glass onClick={() => onOpenMusic(m)} className="w-full min-h-[64px] px-4 flex items-center gap-4 text-left">
+                    <span className="flex-1 min-w-0">
+                      <span className="block text-ink truncate">
+                        {m.title}
+                        {isNew(m.id) && newDot}
+                      </span>
+                      <span className="block text-sm text-muted">
+                        {songCount(m.songs.length)} em {m.city}
+                      </span>
                     </span>
-                    <span className="block text-sm text-muted">
-                      {songCount(m.songs.length)} em {m.city}
-                    </span>
-                  </span>
-                  <ChevronRight className="w-5 h-5 text-muted shrink-0" />
-                </button>
-              </li>
-            ))}
-          </ul>
+                    <ChevronRight className="w-5 h-5 text-muted shrink-0" />
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </GlassGroup>
         </section>
       )}
       {video && <VideoWindow project={disc} first={video === 'first'} onDone={() => setVideo(null)} />}

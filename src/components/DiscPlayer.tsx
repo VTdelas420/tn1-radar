@@ -4,6 +4,7 @@ import { shownName } from '../data/artists';
 import type { MusicProject, Track } from '../types/music';
 import { prepareSong, useSong } from '../lib/songs';
 import { formatDuration } from '../utils/duration';
+import { GlassGroup } from './GlassGroup';
 import { RadioLine } from './RadioLine';
 
 interface DiscPlayerProps {
@@ -148,7 +149,7 @@ export const DiscPlayer: React.FC<DiscPlayerProps> = ({ project, tracks, held, p
           onClick={toggle}
           aria-label={playing ? 'Pausar' : loading ? 'Carregando' : 'Tocar'}
           aria-busy={loading}
-          className="shrink-0 w-16 h-16 rounded-full bg-action hover:bg-action-hover text-white flex items-center justify-center aria-busy:animate-pulse"
+          className="glass-action shrink-0 w-16 h-16 flex items-center justify-center aria-busy:animate-pulse"
         >
           {playing ? <Pause className="w-7 h-7 fill-current" /> : <Play className="w-7 h-7 fill-current ml-1" />}
         </button>
@@ -168,24 +169,27 @@ export const DiscPlayer: React.FC<DiscPlayerProps> = ({ project, tracks, held, p
           Não deu para tocar esta música. Veja a internet e tente de novo.
         </p>
       )}
-      {frame(<ol>
-        {tracks.map((t, i) => {
-          const current = begun && i === index;
-          return (
-            <li key={t.id}>
-              <button
-                onClick={() => (current ? toggle() : goTo(i, true))}
-                aria-current={current ? 'true' : undefined}
-                className={`w-full min-h-[48px] flex items-center gap-4 text-left hover:text-ink ${
-                  current ? 'text-ink font-bold' : 'text-muted'
-                }`}
-              >
-                <TrackLine track={t} />
-              </button>
-            </li>
-          );
-        })}
-      </ol>)}
+      {frame(<GlassGroup>
+        <ol>
+          {tracks.map((t, i) => {
+            const current = begun && i === index;
+            return (
+              <li key={t.id}>
+                <button
+                  data-glass
+                  onClick={() => (current ? toggle() : goTo(i, true))}
+                  aria-current={current ? 'true' : undefined}
+                  className={`w-full min-h-[50px] px-4 flex items-center gap-4 text-left hover:text-ink ${
+                    current ? 'text-ink font-bold' : 'text-muted'
+                  }`}
+                >
+                  <TrackLine track={t} />
+                </button>
+              </li>
+            );
+          })}
+        </ol>
+      </GlassGroup>)}
     </section>
   );
 };
@@ -200,11 +204,11 @@ const TrackLine: React.FC<{ track: Track }> = ({ track }) => (
 
 /** The songs as printed on the disc, when they do not play here. */
 export const TrackList: React.FC<{ tracks: Track[] }> = ({ tracks }) => (
-  <ol>
+  <ol className="glass-panel p-1.5">
     {[...tracks]
       .sort((a, b) => a.trackNumber - b.trackNumber)
       .map((t) => (
-        <li key={t.id} className="min-h-[48px] flex items-center gap-4 text-muted">
+        <li key={t.id} className="min-h-[50px] px-4 flex items-center gap-4 text-muted">
           <TrackLine track={t} />
         </li>
       ))}

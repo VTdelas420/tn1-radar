@@ -78,8 +78,9 @@ export const CaseStage: React.FC<CaseStageProps> = ({ discs, screen, startId, on
   return (
     <div className="tn1-discs">
       <div className="tn1-discs__top">
+        {/* The next case peeking from the side says there are more; only screen readers need the count */}
         {discs.length > 1 && (
-          <p className="text-center text-sm text-muted tabular-nums">
+          <p className="sr-only">
             {index + 1} de {discs.length}
           </p>
         )}
@@ -95,7 +96,7 @@ export const CaseStage: React.FC<CaseStageProps> = ({ discs, screen, startId, on
                     key={label}
                     onClick={() => setFront(index + by)}
                     disabled={!discs[index + by]}
-                    className="min-h-[44px] px-5 rounded-2xl bg-control hover:bg-control-hover text-ink disabled:opacity-40"
+                    className="glass-button min-h-[44px] px-5 text-ink disabled:opacity-40"
                   >
                     {label}
                   </button>

@@ -75,7 +75,7 @@ export const LibraryView: React.FC<LibraryViewProps> = ({
           <p className="mt-1 text-muted">Escaneie o código que vem no CD e ele aparece aqui.</p>
           <button
             onClick={onOpenScanner}
-            className="mt-6 min-h-[52px] px-7 rounded-2xl bg-action hover:bg-action-hover text-white font-bold inline-flex items-center gap-2.5"
+            className="glass-action mt-6 min-h-[56px] px-8 font-bold inline-flex items-center gap-2.5"
           >
             <ScanLine className="w-5 h-5" /> Escanear CD
           </button>
@@ -83,11 +83,11 @@ export const LibraryView: React.FC<LibraryViewProps> = ({
       )}
 
       {enabled && !loading && !user && (
-        <div className="max-w-lg mx-auto p-5 rounded-3xl bg-panel">
+        <div className="max-w-lg mx-auto p-5 glass-panel">
           <p className="text-ink">Entre para guardar seus discos e ver todos eles em qualquer celular.</p>
           <button
             onClick={() => openAuth('generic')}
-            className="mt-4 w-full min-h-[52px] px-7 rounded-2xl bg-control hover:bg-control-hover text-ink font-bold"
+            className="glass-button mt-4 w-full min-h-[52px] px-7 text-ink font-bold"
           >
             Entrar
           </button>

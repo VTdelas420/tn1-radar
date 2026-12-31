@@ -1,8 +1,11 @@
 import React, { useState } from 'react';
+import { ChevronRight } from 'lucide-react';
 import { useAuth } from '../lib/auth';
 import { askInstall, useInstall } from '../lib/install';
+import { GlassGroup } from './GlassGroup';
 
-const quiet = 'min-h-[44px] text-muted hover:text-ink underline decoration-line underline-offset-4';
+const row = 'w-full min-h-[54px] px-4 flex items-center justify-between gap-4 text-left text-ink';
+const go = <ChevronRight className="w-5 h-5 shrink-0 text-muted" aria-hidden="true" />;
 
 interface AccountPanelProps {
   onOpenPrivacy: () => void;
@@ -33,45 +36,46 @@ export const AccountPanel: React.FC<AccountPanelProps> = ({ onOpenPrivacy, onOpe
   };
 
   return (
-    <section aria-label="Conta" className="max-w-lg mx-auto text-sm">
+    <section aria-label="Conta">
       {user && (
-        <p className="text-muted flex items-center gap-3">
-          <span className="truncate">{user.displayName || user.email}</span>
-          <button onClick={() => void signOut()} className="min-h-[44px] shrink-0 text-ink underline underline-offset-4">
-            Sair
-          </button>
-        </p>
+        <p className="mb-3 text-muted truncate">{user.displayName || user.email}</p>
       )}
-      <div className="flex flex-wrap gap-x-6">
+      <GlassGroup>
         {install && (
           <button
+            data-glass
             onClick={() => (install === 'ask' ? void askInstall() : setShowsHow(!showsHow))}
             aria-expanded={install === 'by-hand' ? showsHow : undefined}
-            className={quiet}
+            className={row}
           >
-            Instalar o app
+            Instalar o app {go}
           </button>
         )}
-        <button onClick={onOpenPrivacy} className={quiet}>
-          Privacidade
+        <button data-glass onClick={onOpenPrivacy} className={row}>
+          Privacidade {go}
         </button>
-        <button onClick={onOpenTerms} className={quiet}>
-          Termos de compra
+        <button data-glass onClick={onOpenTerms} className={row}>
+          Termos de compra {go}
         </button>
+        {user && (
+          <button data-glass onClick={() => void signOut()} className={row}>
+            Sair
+          </button>
+        )}
         {user && !asking && (
-          <button onClick={() => setAsking(true)} className={quiet}>
+          <button data-glass onClick={() => setAsking(true)} className={`${row} text-muted`}>
             Apagar minha conta
           </button>
         )}
-      </div>
+      </GlassGroup>
       {install === 'by-hand' && showsHow && (
-        <p className="mt-3 p-5 rounded-3xl bg-panel text-base text-ink">
+        <p className="mt-3 p-5 glass-panel text-ink">
           No Safari, toque em Compartilhar e depois em Adicionar à Tela de Início. O ícone da TN1 aparece junto dos seus aplicativos. Na primeira vez, entre de novo
           com a sua conta.
         </p>
       )}
       {user && asking && (
-        <div className="mt-3 p-5 rounded-3xl bg-panel text-base">
+        <div className="mt-3 p-5 glass-panel">
           <p className="text-ink">
             Seu login e sua lista de discos somem e não dá para desfazer. Os códigos já usados não valem de novo.
             {sellsFor && ' O que você mandou para quem tem seu disco some junto, até a música que já resgataram.'}
@@ -85,7 +89,7 @@ export const AccountPanel: React.FC<AccountPanelProps> = ({ onOpenPrivacy, onOpe
             <button
               onClick={remove}
               disabled={busy}
-              className="min-h-[48px] px-5 rounded-2xl bg-red-950 text-red-400 font-bold disabled:opacity-40"
+              className="min-h-[48px] px-5 rounded-full bg-red-950 text-red-400 font-bold disabled:opacity-40"
             >
               {busy ? 'Apagando…' : 'Apagar de vez'}
             </button>

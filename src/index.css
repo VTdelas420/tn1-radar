@@ -7,7 +7,8 @@
  * Niemeyer's concrete, the ipê and the cerrado earth. Helvetica, as on the
  * city's road signs (Arial where the device has no Helvetica).
  */
-@theme {
+/* `static`: some colours are only read by the code (RadioLine), and without it they would be left out of the site */
+@theme static {
   --font-sans: "Helvetica Neue", Helvetica, Arial, "Nimbus Sans", sans-serif;
 
   --color-athos-50: #eef3ff;
@@ -418,13 +419,15 @@ body:has(header [aria-expanded="true"]) .tn1-light { display: none; }
 }
 /* Clear glass: nothing in the middle, light caught along the edge, brighter where it comes from */
 .dock-lens {
-  --fast: 0;
   position: absolute;
   left: var(--side);
   top: calc((var(--bar) - var(--lens)) / 2);
   width: var(--area);
   height: var(--lens);
   border-radius: calc(var(--lens) / 2);
+}
+.dock-lens, .glass-bubble {
+  --fast: 0;
   pointer-events: none;
   background: linear-gradient(165deg, rgb(255 255 255 / 0.13), rgb(255 255 255 / 0.02) 45%, rgb(150 175 255 / 0.1));
   box-shadow:
@@ -435,7 +438,7 @@ body:has(header [aria-expanded="true"]) .tn1-light { display: none; }
 }
 .dock-bend { overflow: hidden; border-radius: inherit; }
 .dock-bend, .dock-bend > span { position: absolute; inset: 0; }
-.dock-lens::before {
+.dock-lens::before, .glass-bubble::before, .glass-button::before {
   content: '';
   position: absolute;
   inset: 0;
@@ -453,7 +456,7 @@ body:has(header [aria-expanded="true"]) .tn1-light { display: none; }
   mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
 }
 /* The light it catches while it moves */
-.dock-lens::after {
+.dock-lens::after, .glass-bubble::after {
   content: '';
   position: absolute;
   inset: 1px;
@@ -474,7 +477,7 @@ body:has(header [aria-expanded="true"]) .tn1-light { display: none; }
 .dock svg { transition: transform 0.16s cubic-bezier(0.23, 1, 0.32, 1), filter 0.2s ease; }
 .dock:has([data-area='shop']:active) [data-icon='shop'] svg,
 .dock:has([data-area='map']:active) [data-icon='map'] svg,
-.dock:has([data-area='library']:active) [data-icon='library'] svg { transform: scale(0.92); }
+.dock:has([data-area='profile']:active) [data-icon='profile'] svg { transform: scale(0.92); }
 /* Where the person is: the icon itself is lit */
 .dock-icons .is-current { color: var(--color-athos-100); }
 .dock-icons .is-current svg {
@@ -485,14 +488,14 @@ body:has(header [aria-expanded="true"]) .tn1-light { display: none; }
 .dock-icons .is-current svg { animation: 0.42s cubic-bezier(0.23, 1, 0.32, 1); }
 .dock-icons .is-current[data-icon='shop'] svg { animation-name: dock-open; transform-origin: 50% 90%; }
 .dock-icons .is-current[data-icon='map'] svg { animation-name: dock-land; transform-origin: 50% 92%; }
-.dock-icons .is-current[data-icon='library'] svg { animation-name: dock-lean; transform-origin: 10% 90%; }
+.dock-icons .is-current[data-icon='profile'] svg { animation-name: dock-lean; transform-origin: 10% 90%; }
 @keyframes dock-open { 0% { transform: scaleY(0.9); } 60% { transform: scaleY(1.02); } }
 @keyframes dock-land { 0% { transform: translateY(-3px); } 55% { transform: translateY(0) scale(1.03, 0.97); } }
 @keyframes dock-lean { 0% { transform: rotate(7deg); } 60% { transform: rotate(-1.5deg); } }
 @media (hover: hover) {
   .dock:has([data-area='shop']:hover) [data-icon='shop'],
   .dock:has([data-area='map']:hover) [data-icon='map'],
-  .dock:has([data-area='library']:hover) [data-icon='library'] { color: var(--color-athos-100); }
+  .dock:has([data-area='profile']:hover) [data-icon='profile'] { color: var(--color-athos-100); }
 }
 @media (prefers-reduced-motion: reduce) {
   .dock-lens, .dock svg { transition: none; }
@@ -505,6 +508,50 @@ body:has(header [aria-expanded="true"]) .tn1-light { display: none; }
     backdrop-filter: none;
   }
 }
+
+/* The glass of the dock on the pages: the shop, "Meus discos" and the profile. Over plain black there is nothing
+   to blur, so these panels do without it: it would only weigh on slow computers */
+.glass-panel { border-radius: 28px; background: rgb(16 24 54 / 0.62); }
+/* A panel with things to touch, and the bubble that slides to them (GlassGroup, src/lib/glassBubble.ts) */
+.glass-group { position: relative; isolation: isolate; padding: 6px; -webkit-tap-highlight-color: transparent; }
+.glass-group [data-glass] { position: relative; border-radius: 22px; touch-action: manipulation; }
+.glass-group [data-glass]:focus-visible { outline-offset: -3px; }
+.glass-bubble {
+  position: absolute;
+  z-index: -1;
+  left: 0;
+  top: 0;
+  border-radius: 22px;
+  opacity: 0;
+}
+.glass-bubble.is-shown { opacity: 1; }
+/* The main button keeps the blue of the logo, and catches light at the edges as the bubble does */
+.glass-action, .glass-button {
+  position: relative;
+  border-radius: 999px;
+  transition: scale 0.45s linear(0, 0.45 12%, 0.88 24%, 1.12 38%, 1.1 46%, 0.98 64%, 1), background-color 0.2s ease;
+}
+.glass-action {
+  color: #fff;
+  background-color: var(--color-action);
+  box-shadow:
+    inset 0 3px 5px -2px rgb(255 255 255 / 0.45),
+    inset 0 -6px 10px -5px rgb(150 175 255 / 0.6);
+}
+.glass-button {
+  background-color: rgb(16 24 54 / 0.62);
+  box-shadow: inset 0 3px 5px -2px rgb(255 255 255 / 0.22), inset 0 -5px 8px -4px rgb(140 170 255 / 0.35);
+}
+.glass-button::before { opacity: 0.6; }
+.glass-action:active, .glass-button:active { scale: 0.96; transition-duration: 0.12s; }
+@media (hover: hover) {
+  .glass-action:hover { background-color: var(--color-action-hover); }
+  .glass-button:hover { background-color: rgb(29 45 85 / 0.7); }
+}
+/* Two words to choose from, as wide as the page (GlassBar) */
+.glass-words { position: relative; font-weight: 700; }
+.glass-words .is-current { color: #fff; text-shadow: 0 0 14px rgb(120 155 255 / 0.55); }
+.glass-words .dock-glass { box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
 
 /* The 3D map (RegionalMapSearch). Artists | Events, over the map */
 /* One piece of glass holds them and the search */

@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { ArrowUpRight, ChevronRight } from 'lucide-react';
 import type { OwnedCd } from '../lib/cdStore';
 import type { MusicProject } from '../types/music';
 import { artistInfo, shownName } from '../data/artists';
@@ -7,6 +8,7 @@ import { discFacts } from '../utils/discFacts';
 import { listenLink } from '../utils/listen';
 import { formatBrl } from '../utils/monetization';
 import type { Stock } from '../utils/orders';
+import { GlassGroup } from './GlassGroup';
 
 interface BuyDiscProps {
   project: MusicProject;
@@ -20,7 +22,8 @@ interface BuyDiscProps {
   onOpenScanner: () => void;
 }
 
-const quiet = 'min-h-[44px] text-muted hover:text-ink underline decoration-line underline-offset-4';
+const row = 'w-full min-h-[52px] px-4 flex items-center justify-between gap-4 text-left text-ink';
+const mark = 'w-5 h-5 shrink-0 text-muted';
 
 /** Under a disc's case, in the shop and on its own page: the name, the price and the one button to buy it. */
 export const BuyDisc: React.FC<BuyDiscProps> = ({ project, ownedCd, stock, hasMusic, onBuy, onOpenArtist, onOpenScanner }) => {
@@ -43,21 +46,21 @@ export const BuyDisc: React.FC<BuyDiscProps> = ({ project, ownedCd, stock, hasMu
 
       {forSale &&
         (stock?.available === 0 ? (
-          <p className="mt-3 min-h-[56px] rounded-2xl bg-panel text-muted font-bold flex items-center justify-center">Esgotado</p>
+          <p className="mt-3 min-h-[56px] glass-panel text-muted font-bold flex items-center justify-center">Esgotado</p>
         ) : askedToBuy && !stock ? (
-          <p role="status" className="mt-3 p-4 rounded-2xl bg-panel text-ink">
+          <p role="status" className="mt-3 p-5 glass-panel text-ink">
             As vendas ainda não abriram. Em breve você compra este CD por aqui.
           </p>
         ) : (
           <button
             onClick={() => (stock ? onBuy() : setAskedToBuy(true))}
-            className="mt-3 w-full min-h-[56px] rounded-2xl bg-action hover:bg-action-hover text-white font-bold"
+            className="glass-action mt-3 w-full min-h-[56px] font-bold"
           >
             Comprar
           </button>
         ))}
       {ownedCd && (
-        <p className="mt-3 min-h-[56px] px-5 rounded-2xl bg-control text-ink font-bold flex items-center justify-center text-center">
+        <p className="mt-3 min-h-[56px] px-5 glass-panel text-ink font-bold flex items-center justify-center text-center">
           Este CD é seu · cópia {ownedCd.copy} de {ownedCd.of}
         </p>
       )}
@@ -68,19 +71,21 @@ export const BuyDisc: React.FC<BuyDiscProps> = ({ project, ownedCd, stock, hasMu
         </p>
       )}
 
-      <div className="mt-3 flex flex-wrap gap-x-6">
-        {listen && (
-          <a href={listen.url} target="_blank" rel="noreferrer" className={`${quiet} inline-flex items-center`}>
-            {listen.label}
-          </a>
-        )}
-        {project.cd && !ownedCd && (
-          <button onClick={onOpenScanner} className={quiet}>
-            Já tenho este CD
-          </button>
-        )}
-      </div>
-      <p className="mt-3 text-sm text-muted">{[project.cd && 'CD físico', discFacts(project)].filter(Boolean).join(' · ')}</p>
+      {(listen || (project.cd && !ownedCd)) && (
+        <GlassGroup className="mt-4">
+          {listen && (
+            <a data-glass href={listen.url} target="_blank" rel="noreferrer" className={row}>
+              {listen.label} <ArrowUpRight className={mark} aria-hidden="true" />
+            </a>
+          )}
+          {project.cd && !ownedCd && (
+            <button data-glass onClick={onOpenScanner} className={row}>
+              Já tenho este CD <ChevronRight className={mark} aria-hidden="true" />
+            </button>
+          )}
+        </GlassGroup>
+      )}
+      <p className="mt-4 text-sm text-muted">{[project.cd && 'CD físico', discFacts(project)].filter(Boolean).join(' · ')}</p>
       {story && <p className="mt-6 text-ink leading-relaxed whitespace-pre-line">{story}</p>}
     </>
   );

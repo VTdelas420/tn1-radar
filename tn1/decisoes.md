@@ -2,6 +2,12 @@
 
 Registro das decisões tomadas, com o motivo. A mais recente fica em cima.
 
+## 30/12/2026 (o vidro no resto do app)
+
+- **A Loja, Meus discos e o Perfil usam o mesmo vidro do rodapé:** painéis azul-noite de cantos bem arredondados e a bolha transparente, que desliza até o que a pessoa toca e fica na faixa que está tocando. *Motivo:* pedido do usuário.
+- **Recusado, não recriar:** bolinhas ou contador para dizer em que disco a pessoa está. O disco seguinte já aparece na beirada. *Motivo:* pedido do usuário, ao ver na tela.
+- **Sem desfoque nesses painéis:** o fundo é preto, não há o que desfocar, e pesaria no computador do usuário.
+
 ## 30/12/2026 (o rodapé flutuante e o mapa em 3D)
 
 - **As áreas do app ficam num rodapé flutuante de vidro: Loja, Mapa e Meus discos.** Meus discos se separou do perfil, que ficou com a conta, os pedidos, a Área do artista e as ferramentas da equipe. O menu de três riscos saiu. *Motivo:* pedido do usuário, a partir da foto de um app premiado (Red Dot 2026).

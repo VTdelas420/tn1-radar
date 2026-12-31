@@ -38,7 +38,7 @@ export const TopNav: React.FC<TopNavProps> = ({ activeTab, setActiveTab }) => (
           onClick={() => setActiveTab('cd')}
           aria-label="Escanear CD"
           aria-current={activeTab === 'cd' ? 'page' : undefined}
-          className="w-11 h-11 rounded-2xl flex items-center justify-center bg-action hover:bg-action-hover text-white"
+          className="glass-action w-11 h-11 flex items-center justify-center"
         >
           <ScanLine className="w-5 h-5" />
         </button>

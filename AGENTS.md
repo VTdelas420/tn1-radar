@@ -37,7 +37,8 @@ O disco é a obra; o mapa é o principal do app, porque faz a pessoa voltar. **2
 - **Interativo, mas limpo e objetivo** (29/12, palavra do usuário): as coisas se pegam, arrastam e respondem à mão, sem enfeite nem botão a mais.
 - **Preto, limpo e objetivo:** a simplicidade do [untitled] com a identidade da TN1. Fundo preto, texto quase branco, capas grandes com canto bem arredondado (`rounded-3xl`), logo oficial no topo. Não copiar telas do [untitled].
 - As cores têm nome em `src/index.css`: `page`, `panel`, `control`, `line`, `ink`, `muted`, `action` (azul do logo, clareado). Usar esses nomes, não `neutral-*` nem branco solto. QR code fica sempre sobre branco.
-- Botão principal azul (`bg-action`), secundário azul escuro (`bg-control`). Uma ação principal por tela. Antes de pôr um botão novo, ver se dá para não pôr.
+- **Vidro do rodapé em todo o app** (30/12): painel `glass-panel`, lista ou grade de coisas que se tocam em `GlassGroup.tsx` (a bolha desliza até o item tocado e fica no que toca agora), escolha entre duas em `GlassBar.tsx`. Sem desfoque sobre o preto, para não pesar. Sem contador nem bolinhas de discos.
+- Botão principal azul (`glass-action`), secundário de vidro (`glass-button`); fora da Loja, de Meus discos e do Perfil ainda há `bg-action` e `bg-control`. Uma ação principal por tela. Antes de pôr um botão novo, ver se dá para não pôr.
 - Azul Athos (`athos-*`) no mapa e em links. Amarelo ipê (`ipe`) só no botão do Pix. Helvetica.
 - No mapa grande, a caixinha do CD = artista, a pirâmide invertida = evento e o rosto num círculo = música que o artista deixou; nos mapas pequenos, esfera e triângulo. Luz azul levemente pixelada.
 - Os textos **não usam** palavras de ônibus e metrô (parada, estação, linha, rota, partida), mesmo que documentos antigos usem.
@@ -111,18 +112,16 @@ Os componentes sem pasta indicada ficam em `src/components/`.
 - **Meus discos (no site desde 29/12):** as caixinhas de acrílico em 3D (aprovadas): puxar para o lado passa, tocar vira, e a inclinação do celular ou o mouse move tudo (o principal; não mexer nas quantidades). Embaixo, só o disco da frente: título, tocar, visor de rádio dos anos 2000 com barras em blocos e degradê (acesas no que já tocou, apagadas no que falta; sem fileira de duração à parte; apagado antes de tocar, some aos poucos na pausa), faixas e vídeo. Não há mais página separada: o scanner abre esta tela no disco escaneado, com o vídeo do artista na primeira vez. Para testar cheia, só no computador: `/?estante=30`. As barras vêm medidas de antes (`npm run songs`), não do som do player: assim a música não para com a tela do iPhone bloqueada nem é baixada duas vezes. A luz sai do logo do topo, que fica parado e aceso (30/12). Recusados, não recriar: logo refletido na capa, feixes riscados, logo que se mexe, leque, prateleira parada, encarte de folhear, CD girando, tela inteira de rádio. Protótipos antigos em `prototipos/`.
 - **Músicas e vídeo no site:** o vídeo do Braxília é um trailer (`src/assets/discos/braxilia/video.mp4`, 6 MB). As músicas ficam em `material/musicas/<disco>/1.m4a…`, fora do Git (o repositório é público), e só entram no site publicado deste computador; quem baixar o código publica sem player. Disco novo: pôr as faixas em `material/<disco>/1.wav…` e rodar `npm run songs -- <disco>`. O trailer está no repositório público: um vídeo só para donos precisa ir para o banco, como as músicas.
 - **O login com Google está no site** (22/12, `npm run deploy`, com as regras do banco). E-mail e senha seguem desligados no Firebase; quando o usuário ligar, trocar `EMAIL_LOGIN` em `AccountModals.tsx`. Falta criar `admins/{uid}` da equipe no painel, para gerar códigos e publicar. O visitante só tem a conta com os discos, sem página; a página do artista ele mesmo preenche, e a equipe pode corrigir.
-- **Git:** trabalho na branch `feat/regiao-df-entorno`; a principal é `main`.
+- **Git:** trabalho na branch `feat/regiao-df-entorno`; a principal é `main`. Um amigo do usuário também manda mudanças, por pull request. As músicas não estão no Git: sem elas o player não aparece, então testar Meus discos com elas antes de publicar. **Mapa em 3D e vidro no app (30/12):** na `main`, ainda não publicados no site. Falta ver num celular de verdade e com um evento cadastrado.
 
 ## Documentos (abrir só se a tarefa pedir)
 
 - `tn1/decisoes.md`: decisões com data e motivo. A mais recente vale; itens riscados foram trocados.
-- `tn1/estado-atual.md`: funções do app em detalhe e como testar.
-- `tn1/proximos-passos.md`: lista do que falta.
+- `tn1/estado-atual.md`: funções do app em detalhe e como testar; `tn1/proximos-passos.md`: o que falta.
 - `tn1/ficha-do-disco.md`: o que o usuário manda para publicar um CD.
 - `tn1/manifesto.md`: princípios.
 - `tn1/piloto-df.md` (edição do mês e prêmio) e `tn1/prompt-visual.md`: arquivados; não usar como plano.
-- `tn1/ideias-pesquisa.md`: casos parecidos e ideias de venda, ainda não aprovadas.
-- `tn1/satelite-hub.md`: ideias ainda não aprovadas.
+- `tn1/ideias-pesquisa.md` (casos parecidos e venda) e `tn1/satelite-hub.md`: ideias ainda não aprovadas.
 - `tn1/resumo-para-compartilhar.md`: resumo para colar no ChatGPT ou no Gemini.
 
 ## Ao terminar uma tarefa

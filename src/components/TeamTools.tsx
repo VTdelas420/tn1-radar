@@ -1,6 +1,7 @@
 import React from 'react';
 import { CalendarPlus, MicVocal, ReceiptText, Shield } from 'lucide-react';
 import { useAuth } from '../lib/auth';
+import { GlassGroup } from './GlassGroup';
 
 export interface TeamToolsProps {
   isTeam: boolean;
@@ -33,18 +34,21 @@ export const TeamTools: React.FC<TeamToolsProps> = ({ isTeam, onOpenArtistArea, 
           <p className="text-[15px] text-muted">Só a equipe vê esta parte.</p>
         </>
       )}
-      <ul className="mt-3 grid grid-cols-2 sm:grid-cols-3 gap-2">
-        {tools.map(({ label, Icon, run }) => (
-          <li key={label}>
-            <button
-              onClick={run}
-              className="w-full min-h-[56px] px-3.5 rounded-2xl bg-control hover:bg-control-hover flex items-center gap-2.5 text-left text-[15px] font-bold text-ink"
-            >
-              <Icon className="w-5 h-5 shrink-0" aria-hidden="true" /> {label}
-            </button>
-          </li>
-        ))}
-      </ul>
+      <GlassGroup className="mt-3">
+        <ul className="grid grid-cols-2">
+          {tools.map(({ label, Icon, run }) => (
+            <li key={label}>
+              <button
+                data-glass
+                onClick={run}
+                className="w-full min-h-[60px] px-4 flex items-center gap-2.5 text-left text-[15px] font-bold text-ink"
+              >
+                <Icon className="w-5 h-5 shrink-0" aria-hidden="true" /> {label}
+              </button>
+            </li>
+          ))}
+        </ul>
+      </GlassGroup>
     </section>
   );
 };
