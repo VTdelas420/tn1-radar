@@ -38,6 +38,11 @@ export async function cloudListCodes(db: Firestore, projectId: string): Promise<
   return snap.docs.map((d) => d.data() as StoredCode).sort((a, b) => a.batch - b.batch || a.copy - b.copy);
 }
 
+export async function cloudListWithArtists(db: Firestore): Promise<CdCopyCode[]> {
+  const snap = await getDocs(query(collection(db, 'cdCodes'), where('withArtist', '==', true)));
+  return snap.docs.map((d) => d.data() as StoredCode);
+}
+
 export async function cloudCreatePressing(
   db: Firestore,
   project: Pick<MusicProject, 'id' | 'title' | 'artistName'>,

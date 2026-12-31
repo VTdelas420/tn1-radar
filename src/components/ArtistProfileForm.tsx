@@ -3,21 +3,13 @@ import { artistInfo, shownName } from '../data/artists';
 import { saveArtistProfile } from '../lib/artistProfiles';
 import { MAX_PROFILE_LINKS, profileLinks } from '../utils/profileLinks';
 import type { PhotoCrop } from '../utils/photoCrop';
+import { asText } from '../utils/asText';
 import { shrinkPhoto } from '../utils/shrinkPhoto';
 import { PhotoFrame } from './PhotoFrame';
 
 const PHOTO_SIDE = 480;
 const field = 'mt-2 w-full min-h-[52px] px-4 rounded-2xl bg-control text-ink placeholder-muted font-normal';
-const label = 'block font-bold text-ink';
-
-/** The photo goes inside the profile itself, as text */
-const asText = (photo: Blob) =>
-  new Promise<string>((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onload = () => resolve(reader.result as string);
-    reader.onerror = () => reject(reader.error);
-    reader.readAsDataURL(photo);
-  });
+const label = 'field-label block font-bold text-ink';
 
 /** The artist's page, filled in by the artist: photo, name, where they are from, bio and links. Goes out at once. */
 export const ArtistProfileForm: React.FC<{ artistName: string; onSaved: () => void }> = ({ artistName, onSaved }) => {
@@ -96,7 +88,7 @@ export const ArtistProfileForm: React.FC<{ artistName: string; onSaved: () => vo
           </span>
         )}
         <div>
-          <label className="relative min-h-[48px] px-5 rounded-2xl bg-control hover:bg-control-hover text-ink font-bold inline-flex items-center cursor-pointer focus-within:ring-2 ring-athos-400">
+          <label className="relative min-h-[48px] px-5 glass-button text-ink font-bold inline-flex items-center cursor-pointer focus-within:ring-2 ring-athos-400">
             {photo ? 'Trocar foto' : 'Escolher foto'}
             <input
               type="file"
@@ -170,7 +162,7 @@ export const ArtistProfileForm: React.FC<{ artistName: string; onSaved: () => vo
       <button
         type="submit"
         disabled={busy}
-        className="w-full min-h-[56px] rounded-2xl bg-action hover:bg-action-hover text-white font-bold disabled:opacity-40"
+        className="w-full min-h-[56px] glass-action font-bold disabled:opacity-40"
       >
         {busy ? 'Salvando…' : 'Salvar perfil'}
       </button>

@@ -7,13 +7,14 @@ import { artistInfo, shownName } from '../data/artists';
 import { useArtistProfiles } from '../lib/artistProfiles';
 import { songCount, type PlaceMusic } from '../types/artistDrops';
 import type { MusicProject } from '../types/music';
-import { eventSchedule, isEventHappening, isEventVisible, type CityEvent } from '../types/events';
+import { eventSchedule, isEventHappening, nextStart, caseDate, type CaseDate, isEventVisible, type CityEvent } from '../types/events';
 import { isOnMap } from '../utils/activeReleases';
 import { cityMapStyle, neighbourhoodPoints, placesFilter, type Neighbourhood } from '../utils/cityMapStyle';
 import { searchMap, type SearchPlace, type SearchResult } from '../utils/mapSearch';
 import { nearestTo, stepFrom, tourOf } from '../utils/cityTour';
 import type { PinCases } from '../lib/pinCases';
-import { groundMarkup, pin3dMarkup } from '../utils/pin3d';
+import { nearPlaces } from '../utils/nearPlaces';
+import { groundMarkup, pin3dMarkup, dateCaseMarkup } from '../utils/pin3d';
 import { spreadOverlappingProjects } from '../utils/releaseValidation';
 import { REGION_CAMERA_BOUNDS, REGION_LOCATIONS, findRegionLocation, isInRegion, isRegionPlace } from '../config/region';
 import { ArtistFace } from './ArtistFace';
@@ -46,7 +47,7 @@ interface RegionalMapSearchProps {
   onClearFocusedEvent: () => void;
 }
 
-// Zooms are MapLibre's (one less than the Leaflet zooms of the small maps)
+// Zooms are MapLibre's (512 px tiles)
 /** How far the map goes for a place of the Entorno: west, south, east, north */
 const ENTORNO: [number, number, number, number] = [
   REGION_CAMERA_BOUNDS[0][1],
@@ -104,9 +105,9 @@ const LEAN = [10.5, 14] as const;
 
 /** From here on every pin shows its place name; further out they would pile up */
 const NAMES_ZOOM = 9.5;
-// From afar, a place with this many folds into one pin that takes you there: a crowd would be a mess.
-// The CDs are what the map is for, so they hold out longer. The arrows always land closer than this
-const CROWD = { artists: 8, events: 2 };
+// From afar, a place with this many artists folds into one pin that takes you there: a crowd would be a mess.
+// The arrows always land closer than this
+const CROWD = 8;
 const FOLD_ZOOM = 12.6;
 
 const overview = (el: HTMLElement, edges: Edges) => {
@@ -147,16 +148,111 @@ interface MapPinItem {
   face?: { photo?: string; initial: string };
   /** The CD on the pin */
   cover?: string;
+  /** The date on the case of an event */
+  date?: CaseDate;
   /** The disc in the case; a crowd of artists has none */
   disc?: MusicProject;
   /** Shown under the pin */
   name: string;
   /** Read by screen readers */
   title: string;
-  lat: number;
-  lng: number;
+  /** Where it stands at a zoom of the map: apart from its neighbours from afar, on its real spot up close */
+  at: (zoom: number) => Spot;
+  /** CDs of one city, or events of cities side by side: from afar they share one spot, under the name of the place.
+      Events (`home`: the middle of them) keep their foot on the real spot at every zoom, and only the case leans over to
+      the others; `stay` holds apart, in px, the ones at the very same address */
+  pile?: { step: number; front: boolean; label: string; rank: number; home?: Spot; stay?: number };
   onPick: () => void;
 }
+
+type Spot = { lat: number; lng: number };
+
+/** Halfway: further out than this, a pile goes by the name of its city */
+const PILE_ZOOM = 10.8;
+/** The same for the events, a little closer: cases are taller, and part only when there is room for them */
+const EVENTS_ZOOM = 11.6;
+const eventsApart = (zoom: number) => apart(zoom, EVENTS_ZOOM, 1.2);
+/** By here each case is over its own spot */
+const APART_ZOOM = EVENTS_ZOOM + 0.6;
+/** Events of cities closer than this, in degrees, are together from afar: their cases and names would cover each other */
+const NEAR = 0.1;
+/** At the same address, in degrees: some 40 metres */
+const SAME_PLACE = 0.0004;
+/** 0 from afar, with the CDs of a city together on it; 1 once there is room for each on its own spot */
+const apart = (zoom: number, middle = PILE_ZOOM, width = 1.6) => {
+  const t = Math.min(1, Math.max(0, (zoom - middle) / width + 0.5));
+  return t * t * (3 - 2 * t);
+};
+const between = (a: Spot, b: Spot, t: number): Spot => ({ lat: a.lat + (b.lat - a.lat) * t, lng: a.lng + (b.lng - a.lng) * t });
+
+/** How big what stands on the map is: small from afar, growing all the way to the closest view */
+const pinSize = (zoom: number) => {
+  const part = (from: number, to: number) => Math.min(1, Math.max(0, (zoom - from) / (to - from)));
+  return 1.2 - 0.12 * Math.min(1, Math.max(0, 9 - zoom)) + 0.6 * part(11.5, STREET.zoom) + 1.6 * part(STREET.zoom, MAX_ZOOM);
+};
+
+/** From the foot of a case to its lower edge, in px at size 1 (`.loc--event` in index.css) */
+const CASE_GAP = 16;
+
+/** Puts a pin where it stands at this zoom */
+const place = (map: maplibregl.Map, m: { pin: maplibregl.Marker; ground: maplibregl.Marker }, p: MapPinItem) => {
+  const zoom = map.getZoom();
+  const spot = p.at(zoom);
+  m.ground.setLngLat(spot);
+  m.pin.setLngLat(spot);
+  const together = p.pile ? 1 - (p.shape === 'event' ? eventsApart : apart)(zoom) : 0;
+  const el = m.pin.getElement();
+  if (p.shape === 'event') {
+    const own = map.project(spot);
+    const home = p.pile?.home ? map.project(p.pile.home) : own;
+    const size = pinSize(zoom);
+    const [homeX, homeY] = [(home.x - own.x) * together, (home.y - own.y) * together];
+    const x = homeX + (p.pile?.step ?? 0) * together + (p.pile?.stay ?? 0) * size * (1 - together);
+    const up = CASE_GAP * size - homeY;
+    el.style.setProperty('--x', `${x}px`);
+    el.style.setProperty('--y', `${homeY}px`);
+    el.style.setProperty('--reach', `${Math.hypot(x, up)}px`);
+    el.style.setProperty('--turn', `${Math.atan2(x, up)}rad`);
+    el.style.setProperty('--home-x', `${homeX}px`);
+    // From afar it is one bundle on one light; the light of each one comes in as they part
+    const behind = p.pile ? p.pile.rank : 0;
+    el.style.setProperty('--together', String(together));
+    el.style.setProperty('--shown', String(behind > 2 ? Math.min(1, (1 - together) * 6) : 1));
+    m.ground.getElement().style.opacity = String((1 - together) ** 2);
+    el.classList.toggle('is-piled', together > 0.5);
+    el.classList.toggle('is-under', together > 0.5 && behind > 0);
+    el.classList.toggle('is-front', Boolean(p.pile?.front));
+    return;
+  }
+  const aside = (p.pile?.step ?? 0) * together;
+  el.style.setProperty('--aside', `${aside}px`);
+  // The light still comes from the spot on the ground, 16 px below the case
+  el.style.setProperty('--lean', `${-Math.atan(aside / 16)}rad`);
+  el.classList.toggle('is-piled', together > 0.5);
+  // One hub for all of them
+  m.ground.getElement().style.opacity = p.pile && !p.pile.front ? String(1 - together) : '';
+};
+
+/**
+ * Pins that would touch are kept apart, less and less as the map gets closer. Worked out once per
+ * level and blended in between, so they glide with the zoom instead of jumping at the end of it.
+ */
+const glide = <T extends { id: string; city?: string; coordinates: Spot }>(list: T[]) => {
+  const levels = new Map<number, Map<string, Spot>>();
+  const spotAt = (p: T, level: number) => {
+    if (!levels.has(level)) levels.set(level, spreadOverlappingProjects(list, level));
+    return levels.get(level)!.get(p.id) ?? p.coordinates;
+  };
+  return (p: T) => (zoom: number): Spot => {
+    // From very far the pins stay on their cities, even if they touch
+    const level = Math.max(zoom + 1, 10);
+    const from = Math.floor(level);
+    const a = spotAt(p, from);
+    const b = spotAt(p, from + 1);
+    const t = level - from;
+    return between(a, b, t);
+  };
+};
 
 export const RegionalMapSearch: React.FC<RegionalMapSearchProps> = ({
   section,
@@ -267,10 +363,9 @@ export const RegionalMapSearch: React.FC<RegionalMapSearchProps> = ({
   const openEventPin = useCallback(
     (event: CityEvent) => {
       setOpen({ kind: 'event', event });
-      const at = spreadOverlappingProjects(cityEvents, STREET.zoom + 1).get(event.id) ?? event.coordinates;
-      goTo(at.lat, at.lng);
+      goTo(event.coordinates.lat, event.coordinates.lng);
     },
-    [cityEvents, goTo]
+    [goTo]
   );
 
   const showAll = useCallback(() => {
@@ -293,7 +388,7 @@ export const RegionalMapSearch: React.FC<RegionalMapSearchProps> = ({
     if (!map) return;
     // Down among the buildings, where the artists of the city stand
     const spread: Map<string, { lat: number; lng: number }> =
-      section === 'events' ? spreadOverlappingProjects(cityEvents, STREET.zoom + 1) : spreadOverlappingProjects(artists, STREET.zoom + 1);
+      section === 'events' ? new Map() : spreadOverlappingProjects(artists, STREET.zoom + 1);
     const box = new maplibregl.LngLatBounds();
     for (const p of peopleIn(next)) {
       const at = spread.get(p.id) ?? p.coordinates;
@@ -312,6 +407,7 @@ export const RegionalMapSearch: React.FC<RegionalMapSearchProps> = ({
     steppedRef.current = next;
     setCity(next);
   };
+  const frameRef = useRef<(list: { coordinates: Spot }[], atLeast?: number) => void>(() => {});
   const goCityRef = useRef(goCity);
   goCityRef.current = goCity;
   const stepCity = (by: 1 | -1) => {
@@ -343,7 +439,7 @@ export const RegionalMapSearch: React.FC<RegionalMapSearchProps> = ({
   };
 
   /** As close as it gets with all of them on screen: the whole region only when they are all over it */
-  const frame = (list: { coordinates: { lat: number; lng: number } }[]) => {
+  const frame = (list: { coordinates: { lat: number; lng: number } }[], atLeast = 0) => {
     const map = mapRef.current;
     const el = containerRef.current;
     if (!map || !el || !list.length) return;
@@ -355,9 +451,10 @@ export const RegionalMapSearch: React.FC<RegionalMapSearchProps> = ({
     const { lat, lng } = box.getCenter();
     reach(map, lat, lng);
     if (!fit) return;
-    map.flyTo({ center: fit.center, zoom: fit.zoom, bearing: 0, duration: 1600 });
+    map.flyTo({ center: fit.center, zoom: Math.max(atLeast, fit.zoom ?? 0), bearing: 0, duration: 1600 });
     framedRef.current = true;
   };
+  frameRef.current = frame;
   const pickSection = (id: MapSection) => {
     if (id === section) return;
     onSection(id);
@@ -431,6 +528,8 @@ export const RegionalMapSearch: React.FC<RegionalMapSearchProps> = ({
         },
         maxBounds: limits(container, edgesRef.current),
         pixelRatio: Math.min(window.devicePixelRatio, 2),
+        // Fine lines of the sights; a sharp screen does without
+        canvasContextAttributes: { antialias: window.devicePixelRatio < 2 },
         attributionControl: {
           compact: true,
           // The tiles bring their own credits (OpenFreeMap, OpenMapTiles, OpenStreetMap)
@@ -466,6 +565,13 @@ export const RegionalMapSearch: React.FC<RegionalMapSearchProps> = ({
       })
       .catch(report);
 
+    // The sights in 3D, once the map is up
+    Promise.all([import('../lib/landmarkLayer'), ready])
+      .then(([{ createLandmarkLayer }]) => {
+        if (!aborter.signal.aborted) map.addLayer(createLandmarkLayer(), 'neighbourhoods');
+      })
+      .catch(report);
+
     const settle = (e?: { originalEvent?: unknown }) => {
       if (e?.originalEvent) {
         steppedRef.current = null;
@@ -486,10 +592,9 @@ export const RegionalMapSearch: React.FC<RegionalMapSearchProps> = ({
     // From afar the CDs and their hubs on the ground are small; both grow all the way to the closest view
     const sizePins = () => {
       const near = Math.min(1, Math.max(0, (map.getZoom() - LEAN[0]) / (LEAN[1] - LEAN[0])));
-      const close = Math.min(1, Math.max(0, (map.getZoom() - 11.5) / (STREET.zoom - 11.5)));
       const far = Math.min(1, Math.max(0, 9 - map.getZoom()));
       const closest = Math.min(1, Math.max(0, (map.getZoom() - STREET.zoom) / (MAX_ZOOM - STREET.zoom)));
-      container.style.setProperty('--cd', String(1.2 - 0.12 * far + 0.6 * close + 1.6 * closest));
+      container.style.setProperty('--cd', String(pinSize(map.getZoom())));
       container.style.setProperty('--name', String(1 - 0.2 * far));
       container.style.setProperty('--hub', String(0.36 + 0.64 * near + 0.9 * closest));
     };
@@ -555,67 +660,115 @@ export const RegionalMapSearch: React.FC<RegionalMapSearchProps> = ({
   }, []);
 
   // Where names do not all fit, the cities with a CD standing on them come first, just below its hub
-  const cityNames = [...new Set(artists.map((p) => p.city))].sort().join('|');
+  const cityNames = [...new Set((section === 'events' ? cityEvents : artists).map((p) => p.city))].sort().join('|');
+  /** Those with a pile, whose pin already says the name of the city from afar */
+  const piledNames = [...new Set(section === 'events' ? cityEvents.filter(cityOf).map((ev) => ev.city) : artists.map((p) => p.city).filter((c, i, all) => all.indexOf(c) !== i))].sort().join('|');
   useEffect(() => {
     const map = mapRef.current;
     if (!map) return;
     const sort = () => {
-      const busy = section === 'artists' ? cityNames.split('|') : [];
+      const busy = cityNames.split('|');
       const hasCd = ['in', ['get', 'name'], ['literal', busy]];
       map.setFilter('places', placesFilter(busy));
       map.setLayoutProperty('places', 'symbol-sort-key', ['case', hasCd, -1, ['get', 'order']]);
       // Below the name of the artist
       map.setLayoutProperty('places', 'text-offset', ['case', hasCd, ['literal', [0, 2.3]], ['literal', [0, 0.5]]]);
       map.setPaintProperty('places', 'text-color', ['case', hasCd, '#dfe6ff', '#8fa0d0']);
+      const piled = piledNames.split('|');
+      map.setPaintProperty('places', 'text-opacity', ['step', ['zoom'], ['case', ['in', ['get', 'name'], ['literal', piled]], 0, 1], section === 'events' ? EVENTS_ZOOM : PILE_ZOOM, 1]);
     };
     if (map.getLayer('places')) sort();
     else map.once('style.load', sort);
     return () => void map.off('style.load', sort);
-  }, [cityNames, section]);
+  }, [cityNames, piledNames, section]);
 
   const folded = zoom < FOLD_ZOOM;
-  const step = Math.round(zoom * 2) / 2;
-  // From very far the pins stay on their cities, even if they touch
-  const spreadZoom = Math.max(step + 1, 10);
   const pins = useMemo<MapPinItem[]>(() => {
+    if (section === 'events') {
+      const samePlace = (a: CityEvent, b: CityEvent) => Math.hypot(a.coordinates.lat - b.coordinates.lat, a.coordinates.lng - b.coordinates.lng) < SAME_PLACE;
+      const cities = [...new Set(cityEvents.map((ev) => cityOf(ev)).filter((c) => c !== undefined))];
+      return [
+        ...nearPlaces(cities, NEAR).map((group) => ({ group, events: cityEvents.filter((ev) => group.includes(cityOf(ev)!)) })),
+        ...cityEvents.filter((ev) => !cityOf(ev)).map((ev) => ({ group: [], events: [ev] })),
+      ].flatMap(({ group, events: mine }) => {
+        const home = {
+          lat: mine.reduce((sum, ev) => sum + ev.coordinates.lat, 0) / mine.length,
+          lng: mine.reduce((sum, ev) => sum + ev.coordinates.lng, 0) / mine.length,
+        };
+        const names = [...new Set(group.map((c) => (c === CENTRE || WINGS.includes(c) ? 'Brasília' : c.n.replace(/ de Goiás$/, ''))))];
+        const label = `${names.length > 2 ? `${names[0]} e mais ${names.length - 1}` : names.join(' e ')}${mine.length > 1 ? ` (${mine.length})` : ''}`;
+        // A bundle of cases, the next one to happen in front and the edges of two more behind it
+        const row = [...mine].sort((a, b) => nextStart(a) - nextStart(b));
+        return mine.map((ev): MapPinItem => {
+          const here = row.filter((other) => samePlace(ev, other));
+          return {
+          id: ev.id,
+          shape: 'event',
+          date: caseDate(ev),
+          name: ev.venueName,
+          title: `Evento: ${ev.title}, ${eventSchedule(ev)}`,
+          at: () => ev.coordinates,
+          // One on its own too: from afar it goes by its city, like the others
+          pile: group.length ? { step: (Math.min(row.indexOf(ev), 2) - Math.min(mine.length - 1, 2) / 2) * 6, front: ev === row[0], label, rank: row.indexOf(ev), home, stay: (here.indexOf(ev) - (here.length - 1) / 2) * 26 } : undefined,
+          // Together, a tap takes them apart; on its own, it opens
+          onPick: () => (mine.length > 1 && eventsApart(mapRef.current?.getZoom() ?? MAX_ZOOM) < 0.5 ? frameRef.current(mine, APART_ZOOM) : openEventPin(ev)),
+          };
+        });
+      });
+    }
     /** Those of the crowded places as one pin each, and the ones left on their own */
-    const fold = <T extends MusicProject | CityEvent>(list: T[], many: number, kind: string) => {
-      const places = new Map<(typeof CITIES)[number], T[]>();
+    const fold = (list: MusicProject[]) => {
+      const places = new Map<(typeof CITIES)[number], MusicProject[]>();
       for (const p of folded ? list : []) {
         const place = cityOf(p);
         if (place) places.set(place, [...(places.get(place) ?? []), p]);
       }
-      const crowds = [...places].filter(([, some]) => some.length >= many);
+      const crowds = [...places].filter(([, some]) => some.length >= CROWD);
       const inCrowd = new Set(crowds.flatMap(([, some]) => some));
-      const ones = crowds.map(([place, some]): MapPinItem => ({
-        id: `${kind}|${place.n}|${some.length}`,
-        shape: section === 'events' ? 'event' : 'music',
+      const ones = crowds.map(([place, some]): MapPinItem => {
+        const middle = {
+          lat: some.reduce((sum, p) => sum + p.coordinates.lat, 0) / some.length,
+          lng: some.reduce((sum, p) => sum + p.coordinates.lng, 0) / some.length,
+        };
+        return {
+        id: `artistas|${place.n}|${some.length}`,
+        shape: 'music',
         name: `${place.n.replace(/ \(.*/, '')} (${some.length})`,
-        title: `Ver ${some.length} ${kind} em ${place.n}`,
-        lat: some.reduce((sum, p) => sum + p.coordinates.lat, 0) / some.length,
-        lng: some.reduce((sum, p) => sum + p.coordinates.lng, 0) / some.length,
+        title: `Ver ${some.length} artistas em ${place.n}`,
+        at: () => middle,
         onPick: () => goCityRef.current(place),
-      }));
+        };
+      });
       return { crowds: ones, single: list.filter((p) => !inCrowd.has(p)) };
     };
-    if (section === 'events') {
-      const { crowds, single } = fold(cityEvents, CROWD.events, 'eventos');
-      const spread = spreadOverlappingProjects(single, spreadZoom);
-      return [
-        ...crowds,
-        ...single.map((ev): MapPinItem => ({
-          id: ev.id,
-          shape: 'event',
-          name: ev.venueName,
-          title: `Evento: ${ev.title}`,
-          ...at(spread.get(ev.id) ?? ev.coordinates),
-          onPick: () => openEventPin(ev),
-        })),
-      ];
-    }
-    const { crowds, single } = fold(artists, CROWD.artists, 'artistas');
+    const { crowds, single } = fold(artists);
     // Together with the discs, so that no music hides under a case
-    const spread = spreadOverlappingProjects<MusicProject | PlaceMusic>([...single, ...placeMusic], spreadZoom);
+    const at = glide<MusicProject | PlaceMusic>([...single, ...placeMusic]);
+    // From afar a CD never leaves its city to make room for another
+    const mates = new Map<unknown, MusicProject[]>();
+    for (const p of single) {
+      const key = cityOf(p) ?? p;
+      mates.set(key, [...(mates.get(key) ?? []), p]);
+    }
+    const inPile = (p: MusicProject): Pick<MapPinItem, 'at' | 'pile'> => {
+      const city = cityOf(p);
+      const pile = mates.get(city ?? p)!;
+      const home = {
+        lat: pile.reduce((sum, d) => sum + d.coordinates.lat, 0) / pile.length,
+        lng: pile.reduce((sum, d) => sum + d.coordinates.lng, 0) / pile.length,
+      };
+      const own = at(p);
+      // In the order they stand up close, so that they never cross on the way
+      const order = [...pile].sort((a, b) => at(a)(12).lng - at(b)(12).lng).indexOf(p);
+      const step = Math.min(26, 60 / Math.max(1, pile.length - 1));
+      return {
+        at: (zoom) => between(home, own(zoom), apart(zoom)),
+        pile:
+          city && pile.length > 1
+            ? { step: (order - (pile.length - 1) / 2) * step, front: order === pile.length - 1, rank: pile.length - 1 - order, label: `${city.n.replace(/ \(.*/, '')} (${pile.length})` }
+            : undefined,
+      };
+    };
     return [
       ...crowds,
       ...placeMusic.map((m): MapPinItem => {
@@ -626,7 +779,7 @@ export const RegionalMapSearch: React.FC<RegionalMapSearchProps> = ({
           face: { photo: artistInfo(m.artistName)?.photo, initial: name.charAt(0).toUpperCase() },
           name: 'Música',
           title: `Música de ${name}`,
-          ...at(spread.get(m.id) ?? m.coordinates),
+          at: at(m),
           onPick: () => openMusicPin(m),
         };
       }),
@@ -637,11 +790,11 @@ export const RegionalMapSearch: React.FC<RegionalMapSearchProps> = ({
         disc: p,
         name: shownName(p.artistName),
         title: `${shownName(p.artistName)}, ${p.city}`,
-        ...at(spread.get(p.id) ?? p.coordinates),
+        ...inPile(p),
         onPick: () => openArtistPin(p),
       })),
     ];
-  }, [section, artists, cityEvents, placeMusic, profiles, spreadZoom, folded, openArtistPin, openEventPin, openMusicPin]);
+  }, [section, artists, cityEvents, placeMusic, profiles, folded, openArtistPin, openEventPin, openMusicPin]);
 
   // Pins on the map: the solid stands up facing the person, its light lies on the ground.
   // Pins that stay are moved, not redrawn, so their motion never jumps.
@@ -662,6 +815,7 @@ export const RegionalMapSearch: React.FC<RegionalMapSearchProps> = ({
       markers.delete(id);
     }
     for (const p of pins) {
+      const spot = p.at(map.getZoom());
       let m = markers.get(p.id);
       if (!m) {
         const ground = document.createElement('div');
@@ -673,14 +827,14 @@ export const RegionalMapSearch: React.FC<RegionalMapSearchProps> = ({
         pin.className = `loc loc--${p.shape}`;
         pin.title = p.title;
         pin.setAttribute('aria-label', p.title);
-        pin.innerHTML = pin3dMarkup(p.id, p.shape, p.name, p.face?.photo ?? p.cover, p.face?.initial);
+        pin.innerHTML = pin3dMarkup(p.id, p.shape, p.name, p.face?.photo ?? p.cover, p.face?.initial, p.date);
         pin.addEventListener('click', (e) => {
           e.stopPropagation();
           picks.current.get(p.id)?.();
         });
         m = {
-          ground: new maplibregl.Marker({ element: ground, pitchAlignment: 'map', rotationAlignment: 'map' }).setLngLat([p.lng, p.lat]).addTo(map),
-          pin: new maplibregl.Marker({ element: pin, anchor: 'bottom' }).setLngLat([p.lng, p.lat]).addTo(map),
+          ground: new maplibregl.Marker({ element: ground, subpixelPositioning: true, pitchAlignment: 'map', rotationAlignment: 'map' }).setLngLat(spot).addTo(map),
+          pin: new maplibregl.Marker({ element: pin, subpixelPositioning: true, anchor: 'bottom' }).setLngLat(spot).addTo(map),
         };
         markers.set(p.id, m);
         if (p.shape === 'music') {
@@ -695,19 +849,51 @@ export const RegionalMapSearch: React.FC<RegionalMapSearchProps> = ({
             .catch(() => {});
         }
       }
-      m.ground.setLngLat([p.lng, p.lat]);
-      m.pin.setLngLat([p.lng, p.lat]);
+      place(map, m, p);
       const el = m.pin.getElement();
+      el.title = p.title;
+      el.setAttribute('aria-label', p.title);
+      // The date may have been changed by the team, or it is another day
+      const dateCase = p.date && dateCaseMarkup(p.date);
+      if (dateCase && el.dataset.date !== dateCase) {
+        el.dataset.date = dateCase;
+        el.querySelector('.loc__solid--event > span')!.innerHTML = dateCase;
+      }
+      let label = el.querySelector('.loc__name--city');
+      if (p.pile?.front) {
+        if (!label) {
+          label = document.createElement('span');
+          label.className = 'loc__name loc__name--city';
+          el.append(label);
+        }
+        label.textContent = p.pile.label;
+      } else label?.remove();
       const isOpen = p.id === openId;
       el.classList.toggle('is-open', isOpen);
       el.classList.toggle('is-named', isOpen || pins.length <= ALWAYS_NAMED || zoom >= NAMES_ZOOM);
       m.ground.getElement().classList.toggle('is-open', isOpen);
       // The ones further south stand in front
-      el.style.zIndex = String(isOpen ? 9000 : 1000 + Math.round((90 - p.lat) * 10));
+      el.style.zIndex = String(isOpen ? 9000 : 1000 + Math.round((90 - spot.lat) * 10) - (p.pile?.rank ?? 0));
     }
   }, [pins, openId, zoom]);
 
-  const card: { image?: string; face?: string; title: string; line: string; place: string; open: () => void; close: () => void } | null =
+  // On every frame of a zoom, not only when it ends
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map) return;
+    const follow = () => {
+      for (const p of pins) {
+        const m = markersRef.current.get(p.id);
+        if (m) place(map, m, p);
+      }
+    };
+    map.on('zoom', follow);
+    return () => {
+      map.off('zoom', follow);
+    };
+  }, [pins]);
+
+  const card: { image?: string; date?: CaseDate; face?: string; title: string; line: string; place: string; open: () => void; close: () => void } | null =
     open?.kind === 'artist'
       ? {
           image: open.project.coverArt,
@@ -719,6 +905,7 @@ export const RegionalMapSearch: React.FC<RegionalMapSearchProps> = ({
         }
       : open?.kind === 'event'
         ? {
+            date: caseDate(open.event),
             title: open.event.title,
             line: isEventHappening(open.event) ? 'Acontecendo agora' : eventSchedule(open.event),
             place: `${open.event.venueName}, ${open.event.city}`,
@@ -905,6 +1092,7 @@ export const RegionalMapSearch: React.FC<RegionalMapSearchProps> = ({
         <div className="absolute z-30 bottom-[calc(env(safe-area-inset-bottom,0px)+6rem)] left-3 right-3 sm:left-6 sm:right-auto sm:w-96 flex items-center rounded-3xl bg-panel">
           <button onClick={card.open} className="flex-1 min-w-0 p-3 flex items-center gap-4 text-left">
             {card.face && <ArtistFace name={card.face} className="w-16 h-16 text-2xl" />}
+            {card.date && <span aria-hidden="true" className="pl-1 text-[15px]" dangerouslySetInnerHTML={{ __html: dateCaseMarkup(card.date) }} />}
             {card.image && <img src={card.image} alt="" className="w-20 h-20 rounded-2xl object-cover bg-control shrink-0" />}
             <span className="flex-1 min-w-0">
               <span className="flex items-center gap-1 text-lg leading-tight font-bold text-ink">

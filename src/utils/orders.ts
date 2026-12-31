@@ -29,6 +29,7 @@ export interface Order {
   delivery: DeliveryId | 'maos';
   /** "Ceilândia, DF": also counted, without the person, for the artist to know where the CDs go. Not asked in person. */
   region?: string;
+  /** The address of the delivery, or the pickup point */
   place: string;
   status: OrderStatus;
   createdAt: number;
@@ -50,6 +51,7 @@ export interface Stock {
   priceBrl: number;
   artistBrl: number;
   tn1Brl: number;
+  /** Below zero: that many were paid for and are still to be made (only when nobody checks the Pix) */
   available: number;
   updatedAt: number;
 }
@@ -94,18 +96,20 @@ export const NOT_FOR_SALE = {
   nao_liberado: 'Este CD não está na sua lista para vender. Fale com a equipe da TN1.',
   vendido: 'Este CD já foi vendido pelo app.',
   sem_preco: 'A equipe ainda não pôs o preço deste disco.',
+  fora_estoque: 'Este disco está com zero no estoque. Confira a contagem em Estoque.',
 } as const;
 export type NotForSale = keyof typeof NOT_FOR_SALE;
 
 export type SoldCopy = Pick<CdCopyCode, 'code' | 'copy' | 'projectId' | 'withArtist' | 'saleId' | 'redeemedAt'>;
 
-/** Why this copy cannot be sold in person by who sells `projectIds`; null when it can. */
-export function whyNotForSale(copy: SoldCopy | null, stock: Stock | undefined, projectIds: string[]): NotForSale | null {
+/** Why this copy cannot be sold in person by who sells `projectIds`; null when it can. `fromShop`: the ones TN1 holds may be sold too, while the stock has any. */
+export function whyNotForSale(copy: SoldCopy | null, stock: Stock | undefined, projectIds: string[], fromShop = false): NotForSale | null {
   if (!copy) return 'nao_existe';
   if (!projectIds.includes(copy.projectId)) return 'outro_artista';
   if (copy.redeemedAt || copy.saleId) return 'vendido';
-  if (!copy.withArtist) return 'nao_liberado';
-  return stock ? null : 'sem_preco';
+  if (!copy.withArtist && !fromShop) return 'nao_liberado';
+  if (!stock) return 'sem_preco';
+  return copy.withArtist || stock.available > 0 ? null : 'fora_estoque';
 }
 
 /** One copy sold in person by the artist. */
@@ -153,6 +157,77 @@ export function statusText(o: Pick<Order, 'status' | 'informedAt'> & { delivery?
   return o.delivery === 'maos' ? 'Entregue, conferindo o Pix' : 'Conferindo o Pix';
 }
 
+/** Orders of a CD through the app that TN1 still has to deliver. */
+const isOpenOrder = (o: Order): boolean => !isHandSale(o) && !isClosed(o.status);
+
+export interface DiscCount {
+  /** Finished CDs in TN1's hands, the paid ones that were not delivered among them */
+  here: number;
+  /** Paid and not delivered */
+  paid: number;
+  /** With the artist, not sold yet */
+  withArtist: number;
+  ordered: number;
+  /** Ordered beyond the finished ones */
+  toMake: number;
+}
+
+/** Where the CDs of a disc are. The stock is only what nobody paid for yet. */
+export function discCount(projectId: string, stock: Stock | undefined, orders: Order[], copies: Pick<CdCopyCode, 'projectId' | 'withArtist' | 'saleId' | 'redeemedAt'>[]): DiscCount {
+  const open = orders.filter((o) => o.projectId === projectId && isOpenOrder(o));
+  const paid = open.filter((o) => o.status === 'paid').length;
+  const free = stock?.available ?? 0;
+  return {
+    here: free + paid,
+    paid,
+    withArtist: copies.filter((c) => c.projectId === projectId && c.withArtist && !c.saleId && !c.redeemedAt).length,
+    ordered: open.length,
+    toMake: Math.max(0, open.length - paid - free),
+  };
+}
+
+export interface FreeCodes {
+  /** Not used, not sold in person and not with the artist */
+  free: number;
+  /** Of these, the ones with a finished CD at TN1 */
+  here: number;
+  /** Went to who bought in the app, who did not use the code yet */
+  delivered: number;
+  /** No CD made for them yet */
+  noCd: number;
+  /** CDs at TN1 with no code left for them */
+  noCode: number;
+}
+
+/** What the free codes of a disc are, against the CDs TN1 counts. Nobody notes which code goes in which CD, so only the totals are known. */
+export function freeCodes(projectId: string, here: number, orders: Order[], codes: Pick<CdCopyCode, 'withArtist' | 'saleId' | 'redeemedAt'>[]): FreeCodes {
+  const free = codes.filter((c) => !c.withArtist && !c.saleId && !c.redeemedAt).length;
+  const usedByBuyers = codes.filter((c) => c.redeemedAt && !c.saleId).length;
+  const sent = orders.filter((o) => o.projectId === projectId && o.status === 'delivered' && !isHandSale(o)).length;
+  const withCd = Math.min(free, Math.max(0, here));
+  const delivered = Math.min(free - withCd, Math.max(0, sent - usedByBuyers));
+  return { free, here: withCd, delivered, noCd: free - withCd - delivered, noCode: Math.max(0, here - free) };
+}
+
+/** The open orders that already have a finished CD: the paid ones, then who says they paid, then who asked first. */
+export function readyOrders(orders: Order[], stock: Stock[]): Set<string> {
+  const free = new Map(stock.map((s) => [s.projectId, s.available]));
+  const ready = new Set<string>();
+  const waiting = orders.filter((o) => isOpenOrder(o) && o.status === 'waiting');
+  const paid = orders.filter((o) => isOpenOrder(o) && o.status === 'paid').sort((a, b) => a.createdAt - b.createdAt);
+  for (const id of new Set(paid.map((o) => o.projectId))) {
+    const ofDisc = paid.filter((o) => o.projectId === id);
+    ofDisc.slice(0, ofDisc.length + Math.min(0, free.get(id) ?? 0)).forEach((o) => ready.add(o.id));
+  }
+  for (const o of waiting.sort((a, b) => Number(!a.informedAt) - Number(!b.informedAt) || a.createdAt - b.createdAt)) {
+    const left = free.get(o.projectId) ?? 0;
+    if (left < 1) continue;
+    ready.add(o.id);
+    free.set(o.projectId, left - 1);
+  }
+  return ready;
+}
+
 export const deliveryLabel = (id: Order['delivery']): string => DELIVERY.find((d) => d.id === id)?.label ?? 'Em mãos';
 
 /** "(61) 99999-9999", "+55 61…" → "61999999999"; null when it is not a Brazilian number with area code. */
@@ -164,11 +239,11 @@ export function cleanPhone(text: string): string | null {
 export const formatPhone = (digits: string): string => digits.replace(/^(\d{2})(\d{4,5})(\d{4})$/, '($1) $2-$3');
 
 /** What is wrong with the form, or null. */
-export function formError({ buyerName, phone, region, place }: OrderForm): string | null {
+export function formError({ buyerName, phone, delivery, region, place }: OrderForm): string | null {
   if (buyerName.trim().length < 2) return 'Escreva seu nome.';
   if (!cleanPhone(phone)) return 'Confira o WhatsApp, com o DDD.';
   if (!region) return 'Escolha sua cidade.';
-  if (place.trim().length < 2) return 'Diga onde fica bom para você receber.';
+  if (place.trim().length < 2) return delivery === 'retirada' ? 'Escolha o ponto de retirada.' : 'Escreva o endereço de entrega.';
   return null;
 }
 

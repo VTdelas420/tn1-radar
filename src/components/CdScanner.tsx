@@ -113,7 +113,7 @@ export function CdScanner({ onResult }: { onResult: (text: string) => void }) {
       <button
         type="button"
         onClick={() => fileRef.current?.click()}
-        className="w-full min-h-[44px] flex items-center justify-center gap-2 rounded-2xl border border-line bg-control px-4 text-sm font-semibold text-ink hover:border-athos-400"
+        className="w-full min-h-[44px] flex items-center justify-center gap-2 glass-button px-4 font-semibold text-ink"
       >
         <ImageUp className="w-4 h-4 text-athos-300" aria-hidden /> Ler de uma foto
       </button>

@@ -23,7 +23,7 @@ Fundo preto, logo da TN1, capas grandes e poucos botões, no espírito do [untit
 Sem banco, abrir o app uma vez com `?equipe=1` no fim do endereço (`?equipe=0` esconde).
 
 - **Vendas**, no perfil: conferir o Pix, marcar a entrega, repassar ao artista e pôr o estoque.
-- **Acesso de artista**, em Vendas: liberar o e-mail do Google de cada artista, que passa a ter a Área do artista. **Cópias com o artista**, nos códigos do disco: marcar as que foram entregues a ele.
+- **Acesso de artista**, no Perfil da equipe, em "Novo perfil": liberar o e-mail do Google de cada artista, que passa a ter a Área do artista. **Cópias com o artista**, nos códigos do disco: marcar as que foram entregues a ele.
 - **Novo evento**, no perfil: nome, data, hora, lugar e link, sem dizer quem publicou. Editar e Apagar ficam no cartão do evento.
 - **Códigos dos CDs**, no perfil: gerar uma tiragem, imprimir com QR code, baixar a lista para a gráfica, testar o resgate e liberar um código de novo.
 - **Denúncias**, no perfil, só com o banco ligado.

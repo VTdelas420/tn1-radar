@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { ArrowDown, ArrowUp, ChevronRight, X } from 'lucide-react';
+import { ArrowDown, ArrowUp, ArrowUpRight, ChevronRight, HandCoins, MapPin, MessageSquareText, UserRound, X } from 'lucide-react';
 import { OPEN_TEST } from '../config/phase';
 import { REGION_LOCATIONS, REGION_NAME, findRegionLocation, isInRegion } from '../config/region';
 import { shownName } from '../data/artists';
@@ -12,7 +12,8 @@ import { shrinkPhoto } from '../utils/shrinkPhoto';
 import { songLength, songTitle, songType } from '../utils/songFile';
 import { ArtistFace } from './ArtistFace';
 import { ArtistProfileForm } from './ArtistProfileForm';
-import { PageBar } from './PageBar';
+import { FieldGroup } from './BoxParts';
+import { GlassGroup } from './GlassGroup';
 import { PinDropMiniMap } from './PinDropMiniMap';
 
 export interface FansArtist {
@@ -31,27 +32,39 @@ interface ForFansViewProps {
   editing?: string;
   /** To the artist's page, as everyone sees it */
   onOpenPage: (name: string) => void;
-  onSellInPerson: () => void;
-  onBack: () => void;
+  /** Not for the team, whose tile for it is right there */
+  onSellInPerson?: () => void;
   /** Something came in or went out: the app reads it again */
   onChanged: () => void;
 }
 
 const KINDS = [
-  ['profile', 'Perfil', 'Foto, nome, de onde você é, bio e links. Todo mundo vê.'],
-  ['note', 'Recado', 'Para quem tem o disco. Aparece junto dele, e pode levar um link, como o de um clipe novo. Um por vez: o novo troca o anterior.'],
-  ['music', 'Música no mapa', 'Uma ou mais faixas que só abrem num lugar da cidade. A equipe ouve antes.'],
+  ['profile', 'Perfil', 'Foto, nome, bio e links', UserRound],
+  ['note', 'Recado', 'Uma mensagem junto do disco', MessageSquareText],
+  ['music', 'Música no mapa', 'Faixas que abrem num lugar', MapPin],
 ] as const;
 type Kind = (typeof KINDS)[number][0];
 
 const WHO_SEES = OPEN_TEST ? 'Na fase de teste, todo mundo que entra no app vê.' : 'Só quem tem um disco seu vê.';
-const choice = 'w-full min-h-[72px] px-5 py-3 rounded-2xl text-left';
+/** What each form does that its row does not say */
+const HOW = { note: 'O novo troca o anterior, e pode levar um link.', music: 'A equipe ouve antes de publicar.' };
+const choice = 'w-full min-h-[68px] pl-4 pr-3 py-2.5 flex items-center gap-4 text-left';
+const Choice: React.FC<{ Icon: typeof MapPin; title: string; about: string; End?: typeof MapPin }> = ({ Icon, title, about, End = ChevronRight }) => (
+  <>
+    <Icon className="w-6 h-6 shrink-0 text-athos-300" strokeWidth={1.6} aria-hidden="true" />
+    <span className="flex-1 min-w-0">
+      <span className="block font-bold text-ink">{title}</span>
+      <span className="block text-[15px] text-muted">{about}</span>
+    </span>
+    <End className="w-5 h-5 shrink-0 text-muted" aria-hidden="true" />
+  </>
+);
 const MAX_SONG_MB = 12;
 const MAX_TOTAL_MB = 60;
 const COVER_SIDE = 900;
 const field = 'mt-2 w-full min-h-[52px] px-4 rounded-2xl bg-control text-ink placeholder-muted font-normal';
 const file = `${field} py-3 file:mr-4 file:border-0 file:bg-transparent file:text-ink file:font-bold`;
-const label = 'block font-bold text-ink';
+const label = 'field-label block font-bold text-ink';
 const small = 'w-11 h-11 flex items-center justify-center text-muted hover:text-ink disabled:opacity-30';
 
 const STATUS: Record<ArtistDrop['status'], string> = {
@@ -67,7 +80,7 @@ const describe = (d: ArtistDrop, artist: FansArtist): [title: string, line: stri
 };
 
 /** The artist's area: their page, a note or music in a place for who has their discs, the sale in person, and where the CDs sold in the app went. */
-export const ForFansView: React.FC<ForFansViewProps> = ({ artists, editing, onOpenPage, onSellInPerson, onBack, onChanged }) => {
+export const ForFansView: React.FC<ForFansViewProps> = ({ artists, editing, onOpenPage, onSellInPerson, onChanged }) => {
   const [name, setName] = useState(editing ?? artists.find((a) => a.mine)?.name ?? artists[0].name);
   const artist = artists.find((a) => a.name === name) ?? artists[0];
   const [sent, setSent] = useState<ArtistDrop[]>();
@@ -75,6 +88,7 @@ export const ForFansView: React.FC<ForFansViewProps> = ({ artists, editing, onOp
   const [kind, setKind] = useState<Kind | null>(editing ? 'profile' : null);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
+  const top = useRef<HTMLDivElement>(null);
 
   const load = () =>
     listSent([name])
@@ -119,75 +133,77 @@ export const ForFansView: React.FC<ForFansViewProps> = ({ artists, editing, onOp
           : 'Enviado. Assim que a equipe aprovar, aparece no app.'
     );
     setKind(null);
-    window.scrollTo({ top: 0 });
+    top.current?.scrollIntoView();
     await load();
     onChanged();
   };
 
   return (
-    <div className="max-w-lg mx-auto">
-      <PageBar onBack={onBack} />
-      <div className="flex items-center gap-4">
-        <ArtistFace name={name} className="w-14 h-14 text-2xl" />
-        <div className="min-w-0">
-          <h1 className="text-2xl leading-tight font-bold text-ink break-words">{shownName(name)}</h1>
-          <button onClick={() => onOpenPage(name)} className="min-h-[44px] text-muted hover:text-ink underline decoration-line underline-offset-4">
-            Ver a página
-          </button>
+    <div ref={top} className="scroll-mt-24">
+      {artists.length > 1 ? (
+        <FieldGroup>
+          <label className="artist-pick">
+            <ArtistFace name={name} className="w-10 h-10 text-lg shrink-0" />
+            <select
+              aria-label="Artista"
+              value={name}
+              onChange={(e) => {
+                setName(e.target.value);
+                setKind(null);
+                setMessage(null);
+              }}
+              className="font-bold"
+            >
+              {artists.map((a) => (
+                <option key={a.name} value={a.name}>
+                  {shownName(a.name)}
+                </option>
+              ))}
+            </select>
+          </label>
+        </FieldGroup>
+      ) : (
+        <div className="flex items-center gap-4">
+          <ArtistFace name={name} className="w-14 h-14 text-2xl" />
+          <h3 className="px-0 min-w-0 text-xl leading-tight font-bold text-ink break-words">{shownName(name)}</h3>
         </div>
-      </div>
-
-      {artists.length > 1 && (
-        <label className={`${label} mt-6`}>
-          Artista
-          <select
-            value={name}
-            onChange={(e) => {
-              setName(e.target.value);
-              setKind(null);
-              setMessage(null);
-            }}
-            className={field}
-          >
-            {artists.map((a) => (
-              <option key={a.name} value={a.name}>
-                {shownName(a.name)}
-              </option>
-            ))}
-          </select>
-        </label>
       )}
 
-      <div role="group" aria-label="O que você quer fazer" className="mt-5 space-y-2">
-        {KINDS.filter(([id]) => artist.mine || id === 'profile').map(([id, title, about]) => (
+      <div role="group" aria-label="O que você quer fazer" className="mt-4"><GlassGroup>
+        {KINDS.filter(([id]) => artist.mine || id === 'profile').map(([id, title, about, Icon]) => (
           <button
             key={id}
+            data-glass
             aria-pressed={kind === id}
             onClick={() => {
               setKind(kind === id ? null : id);
               setMessage(null);
             }}
-            className={`${choice} ${kind === id ? 'bg-control-hover ring-2 ring-athos-400' : 'bg-control'}`}
+            className={choice}
           >
-            <span className="block font-bold text-ink">{title}</span>
-            <span className="block text-sm text-muted">{about}</span>
+            <Choice Icon={Icon} title={title} about={about} />
           </button>
         ))}
-        <button onClick={onSellInPerson} className={`${choice} bg-control flex items-center gap-4`}>
-          <span className="flex-1">
-            <span className="block font-bold text-ink">Vender em mãos</span>
-            <span className="block text-sm text-muted">Escaneie o CD, mostre o Pix e entregue.</span>
-          </span>
-          <ChevronRight aria-hidden="true" className="w-5 h-5 text-muted shrink-0" />
+        {onSellInPerson && (
+          <button data-glass onClick={onSellInPerson} className={choice}>
+            <Choice Icon={HandCoins} title="Vender em mãos" about="Escaneie, mostre o Pix e entregue" />
+          </button>
+        )}
+        <button data-glass onClick={() => onOpenPage(name)} className={choice}>
+          <Choice Icon={ArrowUpRight} title="Ver a página" about="Como todo mundo vê" />
         </button>
-      </div>
+      </GlassGroup></div>
       {message && (
-        <p role="status" className="mt-4 p-4 rounded-2xl bg-panel text-ink">
+        <p role="status" className="mt-4 p-5 glass-panel text-ink">
           {message}
         </p>
       )}
 
-      {(kind === 'note' || kind === 'music') && <p className="mt-6 text-muted">{WHO_SEES}</p>}
+      {(kind === 'note' || kind === 'music') && (
+        <p className="mt-6 text-[15px] leading-relaxed text-muted">
+          {HOW[kind]} {WHO_SEES}
+        </p>
+      )}
       {kind === 'profile' ? (
         <ArtistProfileForm key={name} artistName={name} onSaved={() => void onSaved()} />
       ) : kind === 'music' ? (
@@ -201,11 +217,11 @@ export const ForFansView: React.FC<ForFansViewProps> = ({ artists, editing, onOp
           <h2 id="sent-title" className="text-lg font-bold text-ink">
             O que você já mandou
           </h2>
-          <ul>
+          <GlassGroup className="mt-3"><ul>
             {sent.map((d) => {
               const [title, line] = describe(d, artist);
               return (
-                <li key={d.id} className="min-h-[72px] py-2 border-b border-line flex items-center gap-4">
+                <li key={d.id} data-glass className="min-h-[72px] py-2 pl-4 pr-2 flex items-center gap-4">
                   <span className="flex-1 min-w-0">
                     <span className="block font-bold text-ink truncate">{title}</span>
                     <span className="block text-sm text-muted">
@@ -220,7 +236,7 @@ export const ForFansView: React.FC<ForFansViewProps> = ({ artists, editing, onOp
                 </li>
               );
             })}
-          </ul>
+          </ul></GlassGroup>
         </section>
       )}
 
@@ -230,16 +246,16 @@ export const ForFansView: React.FC<ForFansViewProps> = ({ artists, editing, onOp
             Para onde foram os CDs
           </h2>
           <p className="text-sm text-muted">Só as compras pelo app. As vendas em mãos não entram.</p>
-          <ul className="mt-1">
+          <GlassGroup className="mt-3"><ul>
             {regions.map((r) => (
-              <li key={r.region} className="min-h-[48px] flex items-center justify-between gap-6 border-b border-line text-ink">
+              <li key={r.region} data-glass className="min-h-[48px] px-4 flex items-center justify-between gap-6 text-ink">
                 {r.region}
                 <span className="tabular-nums">
                   {r.count} {r.count === 1 ? 'CD' : 'CDs'}
                 </span>
               </li>
             ))}
-          </ul>
+          </ul></GlassGroup>
         </section>
       )}
     </div>
@@ -261,7 +277,7 @@ const Send: React.FC<{ error: string | null; busy: string | false; children: str
     <button
       type="submit"
       disabled={busy !== false}
-      className="w-full min-h-[56px] rounded-2xl bg-action hover:bg-action-hover text-white font-bold disabled:opacity-40"
+      className="w-full min-h-[56px] glass-action font-bold disabled:opacity-40"
     >
       {busy || children}
     </button>
@@ -455,9 +471,9 @@ const MusicForm: React.FC<FormProps> = ({ artist, onSaved }) => {
           />
         </label>
         {songs.length > 0 && (
-          <ol className="mt-3">
+          <GlassGroup className="mt-3"><ol>
             {songs.map((s, i) => (
-              <li key={s.key} className="flex items-center gap-1 border-b border-line">
+              <li key={s.key} data-glass className="pl-3 flex items-center gap-1">
                 <span className="w-6 text-muted tabular-nums">{i + 1}</span>
                 <input
                   value={s.title}
@@ -477,7 +493,7 @@ const MusicForm: React.FC<FormProps> = ({ artist, onSaved }) => {
                 </button>
               </li>
             ))}
-          </ol>
+          </ol></GlassGroup>
         )}
       </div>
       <label className={label}>
@@ -509,11 +525,12 @@ const MusicForm: React.FC<FormProps> = ({ artist, onSaved }) => {
             lat={spot.lat}
             lng={spot.lng}
             focusKey={placeKey}
+            shape="place"
             onChange={(lat, lng) => setSpot({ lat, lng })}
             hint="Toque no mapa ou arraste até o lugar."
           />
         </div>
-        <p className="mt-3 p-4 rounded-2xl bg-panel text-ink">
+        <p className="mt-3 p-5 glass-panel text-ink">
           Use sempre um lugar público, nunca a casa de alguém. A música abre para quem chegar a {OPEN_METERS} metros e fica com a pessoa para sempre.
         </p>
       </div>

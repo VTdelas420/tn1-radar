@@ -13,10 +13,8 @@ import piramideCover from '../assets/discos/piramide/capa.jpg';
 import piramideBack from '../assets/discos/piramide/contracapa.webp';
 import { OPEN_TEST } from '../config/phase';
 import type { MusicProject } from '../types/music';
+import { START_PRICE_BRL } from '../types/releases';
 import { DISC_NAMES } from './discNames';
-
-/** Starting price of a CD (tn1/decisoes.md, 28/12); what is charged is what the team saves in "Vendas". */
-const PRICE_BRL = 25;
 
 /**
  * The songs live in `material/musicas`, out of Git because the repository is public. In the test
@@ -91,11 +89,12 @@ export const TN1_DISCS: MusicProject[] = [
     city: 'Guará',
     state: 'DF',
     country: 'Brasil',
-    coordinates: { lat: -15.8374, lng: -47.9787 },
+    // Another end of the neighbourhood than Braxília, so that the two cases do not touch
+    coordinates: { lat: -15.8425, lng: -47.9715 },
     coverArt: subterraneoCover,
     accentColor: '#8a5a24',
     pricingModel: 'free',
-    priceBrl: PRICE_BRL,
+    priceBrl: START_PRICE_BRL,
     catalogNumber: '',
     description: '',
     linerNotes: '',
@@ -121,7 +120,7 @@ export const TN1_DISCS: MusicProject[] = [
     coverArt: savitaCover,
     accentColor: '#6b3f48',
     pricingModel: 'free',
-    priceBrl: PRICE_BRL,
+    priceBrl: START_PRICE_BRL,
     catalogNumber: '',
     description: '',
     linerNotes: '',
@@ -150,11 +149,11 @@ export const TN1_DISCS: MusicProject[] = [
     city: 'Guará',
     state: 'DF',
     country: 'Brasil',
-    coordinates: { lat: -15.8374, lng: -47.9787 },
+    coordinates: { lat: -15.8315, lng: -47.9845 },
     coverArt: cover,
     accentColor: '#1a2fcb',
     pricingModel: 'free',
-    priceBrl: PRICE_BRL,
+    priceBrl: START_PRICE_BRL,
     catalogNumber: '',
     description: '',
     linerNotes: '',
@@ -189,7 +188,7 @@ export const TN1_DISCS: MusicProject[] = [
     coverArt: piramideCover,
     accentColor: '#0a1cf0',
     pricingModel: 'free',
-    priceBrl: PRICE_BRL,
+    priceBrl: START_PRICE_BRL,
     catalogNumber: '',
     description: '',
     linerNotes: '',

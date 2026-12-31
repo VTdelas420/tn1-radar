@@ -70,151 +70,6 @@
   }
 }
 
-/* Map */
-.leaflet-container {
-  background-color: #000000 !important;
-  font-family: inherit !important;
-  outline: none !important;
-}
-
-.leaflet-div-icon.custom-substream-pin,
-.leaflet-div-icon.custom-state-label,
-.leaflet-div-icon.custom-city-dot {
-  background: transparent !important;
-  border: none !important;
-}
-
-.leaflet-tooltip.substream-city-tooltip {
-  background: rgba(0, 0, 0, 0.9) !important;
-  border: 1px solid var(--color-athos-700) !important;
-  color: var(--color-azulejo) !important;
-  font-family: var(--font-sans) !important;
-  font-size: 12px !important;
-  font-weight: 700 !important;
-  padding: 3px 8px !important;
-  border-radius: 2px !important;
-  box-shadow: none !important;
-  pointer-events: none !important;
-}
-
-.leaflet-tooltip.substream-city-tooltip::before {
-  display: none !important;
-}
-
-
-/* Raster fallback tiles (no WebGL): recolour OSM to black and blue */
-.leaflet-tile-pane .substream-electric-blue-tiles {
-  filter: sepia(100%) hue-rotate(185deg) saturate(600%) contrast(210%) brightness(95%);
-  mix-blend-mode: screen;
-}
-
-
-/* Map credits (OpenStreetMap / IBGE), styled for the dark map */
-.leaflet-container .leaflet-control-attribution {
-  background: rgba(0, 0, 0, 0.7);
-  color: var(--color-concreto);
-  font-size: 10px;
-}
-.leaflet-container .leaflet-control-attribution a {
-  color: var(--color-athos-300);
-}
-
-/*
- * Animated map pin (src/utils/pin.ts): pixel-stepped light with a thin ring
- * inside it. Every pin moves the same way, each with its own phase so the map
- * breathes instead of blinking in lockstep. Off under prefers-reduced-motion.
- */
-.tn1-pin {
-  --glow: 62, 106, 230;      /* athos-500 */
-  position: relative;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  cursor: pointer;
-}
-.tn1-pin.is-selected { --glow: 147, 175, 255; }
-
-
-/* Ring of light leaving the pin (the old "ping") */
-.tn1-pin__wave {
-  position: absolute;
-  left: 50%;
-  top: 50%;
-  width: var(--pin);
-  height: var(--pin);
-  margin: calc(var(--pin) / -2) 0 0 calc(var(--pin) / -2);
-  border-radius: 50%;
-  border: 1px solid rgba(var(--glow), 0.8);
-  opacity: 0;
-  pointer-events: none;
-  animation: tn1-wave 2.8s cubic-bezier(0.2, 0.6, 0.3, 1) infinite;
-}
-.tn1-pin.is-selected .tn1-pin__wave { animation-duration: 1.8s; }
-
-.tn1-pin__float {
-  animation: tn1-float 3.4s ease-in-out infinite;
-}
-.tn1-pin__lift {
-  position: relative;
-  width: var(--pin);
-  height: var(--pin);
-  transition: scale 180ms cubic-bezier(0.3, 1.6, 0.5, 1), translate 180ms ease-out;
-}
-.tn1-pin:hover .tn1-pin__lift { scale: 1.14; translate: 0 -3px; }
-.tn1-pin:active .tn1-pin__lift { scale: 0.94; translate: 0 0; transition-duration: 80ms; }
-.tn1-pin.is-selected .tn1-pin__lift { scale: 1.2; }
-
-/* The light: a 28×28 gradient enlarged without smoothing, so its edges show square steps */
-.tn1-pin__light {
-  position: absolute;
-  inset: calc(var(--pin) * -0.6);
-  background: var(--light) center / 100% 100% no-repeat;
-  image-rendering: pixelated;
-  pointer-events: none;
-  animation: tn1-breathe 3.4s ease-in-out infinite;
-}
-/* Thin ring inside the light */
-.tn1-pin__ring {
-  position: absolute;
-  inset: 20%;
-  border-radius: 50%;
-  border: 1px solid rgba(242, 245, 250, 0.9);
-  pointer-events: none;
-}
-.tn1-pin.is-selected .tn1-pin__ring { border-width: 1.5px; border-color: #ffffff; }
-/* Event pins: inverted-triangle outline and wave */
-.tn1-pin__tri {
-  position: absolute;
-  inset: 14%;
-  width: 72%;
-  height: 72%;
-  overflow: visible;
-  fill: none;
-  stroke: rgba(242, 245, 250, 0.92);
-  stroke-width: 1px;
-  vector-effect: non-scaling-stroke;
-  stroke-linejoin: round;
-  pointer-events: none;
-}
-.tn1-pin--event.is-selected .tn1-pin__tri { stroke: #ffffff; stroke-width: 1.5px; }
-.tn1-pin--event .tn1-pin__wave {
-  border: 0;
-  border-radius: 0;
-  clip-path: polygon(0 4%, 100% 4%, 50% 96%);
-  background: rgba(var(--glow), 0.55);
-}
-
-/* Light passing over the ring from the centre */
-.tn1-pin__glint {
-  position: absolute;
-  inset: 8%;
-  border-radius: 50%;
-  background: radial-gradient(circle, rgba(255, 255, 255, 0.9) 0%, rgba(255, 255, 255, 0.45) 18%, rgba(var(--glow), 0.5) 42%, rgba(var(--glow), 0) 70%);
-  mix-blend-mode: screen;
-  pointer-events: none;
-}
-
-
 @keyframes tn1-wave {
   0% { transform: scale(0.95); opacity: 0.85; }
   75%, 100% { transform: scale(2.2); opacity: 0; }
@@ -223,11 +78,6 @@
   0%, 100% { translate: 0 0; }
   50% { translate: 0 -2.5px; }
 }
-@keyframes tn1-breathe {
-  0%, 100% { opacity: 0.8; }
-  50% { opacity: 1; }
-}
-
 /* CD codes: printing a pressing (white paper, only the sheet, no app) */
 .tn1-print-sheet {
   display: none;
@@ -276,7 +126,6 @@ body { overflow-x: clip; }
 
 /* The page goes to the edges of the screen (index.html): with the phone on its side, the camera's notch is there */
 body { padding-inline: env(safe-area-inset-left, 0px) env(safe-area-inset-right, 0px); }
-.leaflet-bottom { bottom: env(safe-area-inset-bottom, 0px); }
 
 /* CDs in their cases (CaseStage): the cases from edge to edge, and under them the disc in front */
 .tn1-stage {
@@ -438,7 +287,7 @@ body:has(header [aria-expanded="true"]) .tn1-light { display: none; }
 }
 .dock-bend { overflow: hidden; border-radius: inherit; }
 .dock-bend, .dock-bend > span { position: absolute; inset: 0; }
-.dock-lens::before, .glass-bubble::before, .glass-button::before {
+.dock-lens::before, .glass-bubble::before, .glass-button::before, .tile::before, .tile-inside::before, .launch-box::before {
   content: '';
   position: absolute;
   inset: 0;
@@ -477,7 +326,8 @@ body:has(header [aria-expanded="true"]) .tn1-light { display: none; }
 .dock svg { transition: transform 0.16s cubic-bezier(0.23, 1, 0.32, 1), filter 0.2s ease; }
 .dock:has([data-area='shop']:active) [data-icon='shop'] svg,
 .dock:has([data-area='map']:active) [data-icon='map'] svg,
-.dock:has([data-area='profile']:active) [data-icon='profile'] svg { transform: scale(0.92); }
+.dock:has([data-area='profile']:active) [data-icon='profile'] svg,
+.dock:has([data-area='account']:active) [data-icon='account'] svg { transform: scale(0.92); }
 /* Where the person is: the icon itself is lit */
 .dock-icons .is-current { color: var(--color-athos-100); }
 .dock-icons .is-current svg {
@@ -485,21 +335,23 @@ body:has(header [aria-expanded="true"]) .tn1-light { display: none; }
     drop-shadow(0 0 14px var(--color-athos-600));
 }
 /* Each icon makes one small gesture of its own when chosen */
-.dock-icons .is-current svg { animation: 0.42s cubic-bezier(0.23, 1, 0.32, 1); }
+.dock .is-current svg { animation: 0.42s cubic-bezier(0.23, 1, 0.32, 1); }
 .dock-icons .is-current[data-icon='shop'] svg { animation-name: dock-open; transform-origin: 50% 90%; }
 .dock-icons .is-current[data-icon='map'] svg { animation-name: dock-land; transform-origin: 50% 92%; }
 .dock-icons .is-current[data-icon='profile'] svg { animation-name: dock-lean; transform-origin: 10% 90%; }
+.dock-icons .is-current[data-icon='account'] svg { animation-name: dock-land; transform-origin: 50% 92%; }
 @keyframes dock-open { 0% { transform: scaleY(0.9); } 60% { transform: scaleY(1.02); } }
 @keyframes dock-land { 0% { transform: translateY(-3px); } 55% { transform: translateY(0) scale(1.03, 0.97); } }
 @keyframes dock-lean { 0% { transform: rotate(7deg); } 60% { transform: rotate(-1.5deg); } }
 @media (hover: hover) {
   .dock:has([data-area='shop']:hover) [data-icon='shop'],
   .dock:has([data-area='map']:hover) [data-icon='map'],
-  .dock:has([data-area='profile']:hover) [data-icon='profile'] { color: var(--color-athos-100); }
+  .dock:has([data-area='profile']:hover) [data-icon='profile'],
+  .dock:has([data-area='account']:hover) [data-icon='account'] { color: var(--color-athos-100); }
 }
 @media (prefers-reduced-motion: reduce) {
   .dock-lens, .dock svg { transition: none; }
-  .dock-icons .is-current svg { animation: none; }
+  .dock .is-current svg { animation: none; }
 }
 @media (prefers-reduced-transparency: reduce) {
   .dock-glass {
@@ -512,9 +364,25 @@ body:has(header [aria-expanded="true"]) .tn1-light { display: none; }
 /* The glass of the dock on the pages: the shop, "Meus discos" and the profile. Over plain black there is nothing
    to blur, so these panels do without it: it would only weigh on slow computers */
 .glass-panel { border-radius: 28px; background: rgb(16 24 54 / 0.62); }
+/* A window over the page: here there is something behind, and the glass shows it */
+.glass-sheet {
+  border-radius: 32px;
+  background: rgb(13 19 42 / 0.96);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.12), inset 0 0 0 1px rgb(140 170 255 / 0.1), 0 24px 60px rgb(0 0 0 / 0.5);
+}
+.glass-sheet .glass-panel { background: rgb(52 76 150 / 0.24); }
+@supports (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px)) {
+  .glass-sheet { background: rgb(14 21 48 / 0.8); -webkit-backdrop-filter: blur(22px) saturate(170%); backdrop-filter: blur(22px) saturate(170%); }
+}
+@media (prefers-reduced-transparency: reduce) {
+  .glass-sheet { background: var(--color-panel); -webkit-backdrop-filter: none; backdrop-filter: none; }
+}
 /* A panel with things to touch, and the bubble that slides to them (GlassGroup, src/lib/glassBubble.ts) */
 .glass-group { position: relative; isolation: isolate; padding: 6px; -webkit-tap-highlight-color: transparent; }
 .glass-group [data-glass] { position: relative; border-radius: 22px; touch-action: manipulation; }
+.glass-group--bare { padding: 0; }
+/* Over things that are glass themselves; nothing under it stops being touched */
+.glass-group--bare > .glass-bubble { z-index: 1; }
 .glass-group [data-glass]:focus-visible { outline-offset: -3px; }
 .glass-bubble {
   position: absolute;
@@ -548,7 +416,162 @@ body:has(header [aria-expanded="true"]) .tn1-light { display: none; }
   .glass-action:hover { background-color: var(--color-action-hover); }
   .glass-button:hover { background-color: rgb(29 45 85 / 0.7); }
 }
-/* Two words to choose from, as wide as the page (GlassBar) */
+/* The tiles of the profile (TeamTools): the same dark glass, lit while what is in them is open */
+.tile, .tile-inside, .launch-box {
+  position: relative;
+  border-radius: 40px;
+  background-color: rgb(16 24 54 / 0.62);
+  /* Light comes in from above and gathers at the bottom, as in a thick piece of glass */
+  background-image:
+    radial-gradient(90% 60% at 50% 112%, rgb(110 145 255 / 0.34), transparent),
+    linear-gradient(165deg, rgb(255 255 255 / 0.15), rgb(255 255 255 / 0.02) 46%, rgb(150 175 255 / 0.08));
+  box-shadow: inset 0 3px 5px -2px rgb(255 255 255 / 0.35), inset 0 -6px 10px -5px rgb(140 170 255 / 0.5);
+}
+.tile::before, .tile-inside::before, .launch-box::before { pointer-events: none; opacity: 0.75; }
+.tile-inside { background-image: linear-gradient(180deg, rgb(255 255 255 / 0.06), transparent 160px); }
+.glass-group :is(.tile, .launch-pick)[data-glass] { border-radius: 40px; }
+.tile-inside .glass-panel { background-color: rgb(52 76 150 / 0.24); border-radius: 34px; }
+.tile-inside .glass-group [data-glass] { border-radius: 28px; }
+/* Words start past the round corners, in line with what is written in the fields */
+@layer components {
+  .tile-inside :is(p, h2, h3, h4, .field-name):not(.tile-inside .glass-group *, .glass-panel *, .bg-white *) { padding-inline: 20px; }
+}
+@layer components {
+  .disc-codes :is(h4, section > p, section > div > p), .disc-codes > div > p { padding-inline: 20px; }
+}
+.tile-inside p { text-wrap: pretty; }
+/* A long list inside a box */
+.scroll-list { overflow: auto; scrollbar-width: thin; scrollbar-color: rgb(110 145 255 / 0.45) transparent; }
+/* What the person fills in, as round as the buttons */
+.tile-inside :is(select, input:not([type='checkbox'], [type='radio'], [type='range'], [type='number'])) { border-radius: 26px; padding-inline: 20px; }
+/* Brings the arrow in from the round end */
+.tile-inside select:not([multiple]) { padding-inline-start: 16px; border-right: 14px solid transparent; }
+.tile-inside input[type='number'] { border-radius: 24px; }
+.tile-inside textarea { border-radius: 26px; padding-inline: 20px; }
+/* Fields together in one panel (BoxParts), the day and the hours of an event among them */
+.tile-inside .field-group, .glass-sheet .field-group { border-radius: 26px; }
+.tile-inside .field-group :is(input:where(:not(.switch)), select):not([multiple]), .glass-sheet .field-group :is(input:where(:not(.switch)), select):not([multiple]) { width: 100%; min-width: 0; min-height: 52px; border-radius: 0; background: transparent; color: var(--color-ink); padding-inline: 20px 12px; }
+.tile-inside .field-group select:not([multiple]), .glass-sheet .field-group select:not([multiple]) { padding-inline: 10px 0; border-right: 8px solid transparent; font-size: 15px; }
+.field-group label { display: flex; align-items: center; padding-left: 20px; color: var(--color-muted); white-space: nowrap; }
+.tile-inside .field-group label input:not([multiple]), .glass-sheet .field-group label input:not([multiple]) { padding-left: 10px; }
+.tile-inside .field-group label select:not([multiple]), .glass-sheet .field-group label select:not([multiple]) { padding-left: 6px; font-size: 16px; }
+.field-group .field-key { flex: 0 0 auto; min-width: 4.75rem; }
+/* On a panel that is as light as it */
+.tile-inside .disc-codes .field-group { background: rgb(8 12 30 / 0.45); }
+.field-group .artist-pick { min-height: 60px; padding-left: 12px; }
+.cover-pick:focus-within { outline: 2px solid var(--color-athos-300); outline-offset: 3px; }
+.field-group label:has(.switch) { min-height: 52px; justify-content: space-between; padding-right: 16px; }
+.field-group label:has(.switch) .field-key { flex: 1; }
+.tile-inside .field-group ::placeholder, .glass-sheet .field-group ::placeholder { color: var(--color-muted); opacity: 0.75; }
+.field-group :focus-visible { outline-offset: -4px; }
+.field-group option { background: var(--color-control); }
+/* On or off (BoxParts); the ring around it makes room for the finger */
+.switch { appearance: none; position: relative; flex-shrink: 0; width: 52px; height: 32px; border-radius: 999px; background: rgb(8 12 30 / 0.8); box-shadow: inset 0 0 0 1px rgb(150 175 255 / 0.3); cursor: pointer; transition: background-color 0.2s ease; }
+.switch::before { content: ''; position: absolute; inset: -8px -6px; }
+.switch::after { content: ''; position: absolute; top: 4px; left: 4px; width: 24px; height: 24px; border-radius: 50%; background: var(--color-muted); transition: transform 0.25s cubic-bezier(0.23, 1, 0.32, 1), background-color 0.2s ease; }
+.switch:checked { background: var(--color-action); box-shadow: inset 0 2px 4px -2px rgb(255 255 255 / 0.45), 0 0 12px rgb(80 120 255 / 0.45); }
+.switch:checked::after { transform: translateX(20px); background: #fff; }
+.switch:disabled { opacity: 0.4; cursor: default; }
+/* The name of a field written straight in its label */
+.tile-inside .field-label { text-indent: 20px; }
+.tile-inside .field-label > * { text-indent: 0; }
+.tile-inside .count { appearance: textfield; padding: 0; background: transparent; }
+.tile-inside .count::-webkit-inner-spin-button { appearance: none; }
+/* Covers, notices and every other thing in there, round as the rest */
+.tile-inside img.rounded-2xl { border-radius: 20px; }
+.tile-inside :is(.rounded-2xl, .rounded-3xl, .city-map--small):not(img, input, select, textarea) { border-radius: 28px; }
+/* What is launched, three in one tall box; what is open in it is rounder than the box by its gap */
+.launch-box { padding: 6px; }
+.glass-group .launch-pick[data-glass] { border-radius: 34px; }
+/* The glass shines while it is still too, and lights the edge of what it is on */
+:is(.glass-group--bare, .tile-inside .glass-group) > .glass-bubble {
+  background:
+    radial-gradient(55% 40% at 28% 0%, rgb(255 255 255 / 0.26), transparent),
+    radial-gradient(75% 55% at 60% 108%, rgb(110 150 255 / 0.5), transparent),
+    linear-gradient(165deg, rgb(255 255 255 / 0.1), rgb(255 255 255 / 0.02) 45%, rgb(150 175 255 / 0.1));
+  box-shadow:
+    inset 0 3px 5px -2px rgb(255 255 255 / 0.5),
+    /* The light parts at the edge, the most as the glass opens. Dark blue at the left, violet at the right.
+       The first ones, warm, to go back to: 255 50 100, 255 190 70, 40 235 255, 160 80 255 */
+    inset 3px 1px 4px -1px rgb(20 50 210 / calc(var(--fast) * 1.3)),
+    inset 8px 2px 8px -4px rgb(10 30 160 / calc(var(--fast) * 0.8)),
+    inset -3px -1px 4px -1px rgb(110 90 255 / calc(var(--fast) * 1.3)),
+    inset -8px -2px 8px -4px rgb(70 40 255 / calc(var(--fast) * 0.9)),
+    inset 0 -6px 12px -4px rgb(140 170 255 / 0.7),
+    0 0 22px rgb(80 120 255 / 0.4);
+}
+.tile-inside [data-lit] :is(p, span).text-ink { text-shadow: 0 0 14px rgb(140 170 255 / 0.85); }
+.tile-inside img.rounded-2xl { transition: box-shadow 0.2s ease; }
+.tile-inside [data-lit] img.rounded-2xl { box-shadow: 0 0 16px rgb(100 140 255 / 0.6); }
+:is(.tile, .launch-pick) svg { transition: color 0.2s ease, filter 0.2s ease; }
+/* What is open, or under the glass, is lit as the icon of the dock is */
+:is(.tile, .launch-pick):is([aria-expanded='true'], [data-lit]) svg { color: var(--color-athos-100); filter: drop-shadow(0 0 2px var(--color-athos-400)) drop-shadow(0 0 8px var(--color-athos-500)); }
+.tile { touch-action: manipulation; transition: scale 0.16s cubic-bezier(0.23, 1, 0.32, 1), background-color 0.2s ease; }
+.tile:active { scale: 0.97; }
+:is(.tile, .launch-pick)[aria-expanded='true'] { background-color: rgb(42 66 150 / 0.75); }
+@media (prefers-reduced-transparency: reduce) { .tile, .tile-inside { background-color: var(--color-panel); background-image: none; } }
+/* Each tile's icon moves once, in its own way, when the mouse or the finger gets to it (TeamTools) */
+:is(.tile, .launch-pick, .launch-kind) svg, :is(.tile, .launch-pick, .launch-kind) svg * { overflow: visible; transform-box: fill-box; transform-origin: 50% 50%; }
+.is-touched svg, .is-touched svg * { animation: 0.6s cubic-bezier(0.23, 1, 0.32, 1) var(--wait, 0s) backwards; }
+.is-touched .lucide-mic-vocal { animation-name: icon-bounce; animation-timing-function: ease-in-out; transform-origin: 20% 90%; }
+.is-touched .lucide-disc-3 { animation-name: icon-spin; animation-duration: 0.9s; animation-timing-function: ease-in-out; }
+.is-touched .lucide-shield { animation-name: icon-bounce; animation-timing-function: ease-in-out; }
+/* The shop jumps, and its awning shakes */
+.is-touched .lucide-store { animation-name: icon-jump; animation-timing-function: ease-in-out; transform-origin: 50% 100%; }
+.is-touched .lucide-store path:nth-child(2) { animation-name: icon-dip; }
+/* The person jumps, body and head, the head a little later, and the plus turns into place */
+.is-touched :is(.lucide-user, .lucide-user-plus, .lucide-package) { animation-name: icon-jump; animation-timing-function: ease-in-out; transform-origin: 50% 100%; }
+.is-touched :is(.lucide-user, .lucide-user-plus) circle { animation-name: icon-hop; }
+:is(.lucide-user, .lucide-user-plus) circle { --wait: 0.08s; }
+/* The calendar rocks as its plus turns */
+.is-touched .lucide-calendar-plus { animation-name: icon-bounce; animation-timing-function: ease-in-out; }
+.is-touched .lucide-user-plus line, .is-touched .lucide-calendar-plus path:is(:nth-child(1), :nth-child(3)) { animation-name: icon-turn; }
+/* The paper swings from its top, and the order is written on it line by line */
+.is-touched .lucide-receipt-text { animation-name: icon-swing; animation-duration: 0.75s; animation-timing-function: ease-in-out; transform-origin: 50% 0; }
+.is-touched .lucide-receipt-text path:nth-child(-n + 3) { animation-name: icon-write; transform-origin: 0 50%; }
+.lucide-receipt-text path:nth-child(3) { --wait: 0.1s; }
+.lucide-receipt-text path:nth-child(1) { --wait: 0.2s; }
+/* The hand goes down and throws the coins up */
+.is-touched .lucide-hand-coins path { animation-name: icon-toss; animation-timing-function: ease-in-out; }
+.is-touched .lucide-hand-coins circle { animation-name: icon-hop; }
+.lucide-hand-coins circle { --wait: 0.12s; }
+.lucide-hand-coins circle:last-child { --wait: 0.2s; }
+/* The code rocks, and its three corners swell one after the other */
+.is-touched .lucide-qr-code { animation-name: icon-bounce; animation-timing-function: ease-in-out; }
+.is-touched .lucide-qr-code rect { animation-name: icon-pop; }
+.lucide-qr-code rect:nth-child(2) { --wait: 0.09s; }
+.lucide-qr-code rect:nth-child(3) { --wait: 0.18s; }
+/* The lock rocks as it opens and closes */
+.is-touched .lucide-lock { animation-name: icon-bounce; animation-timing-function: ease-in-out; }
+.is-touched .lucide-lock path { animation-name: icon-hop; }
+@keyframes icon-bounce {
+  25% { transform: translateY(-4px) rotate(-9deg); }
+  50% { transform: translateY(0) rotate(6deg); }
+  72% { transform: translateY(-1.5px) rotate(-3deg); }
+}
+@keyframes icon-jump {
+  18% { transform: scale(1.06, 0.9); }
+  45% { transform: translateY(-6px) scale(0.97, 1.05); }
+  72% { transform: scale(1.04, 0.95); }
+}
+@keyframes icon-swing {
+  22% { transform: translateY(-2px) rotate(-11deg); }
+  48% { transform: rotate(8deg); }
+  74% { transform: rotate(-4deg); }
+}
+@keyframes icon-toss { 28% { transform: translateY(2.2px); } 55% { transform: translateY(-2px); } 80% { transform: translateY(0.5px); } }
+@keyframes icon-spin {
+  from { transform: rotate(-360deg); }
+  35% { transform: translateY(-5px) rotate(-120deg) scale(1.06); }
+  62% { transform: translateY(1px) rotate(16deg) scale(0.97); }
+  82% { transform: rotate(-6deg); }
+}
+@keyframes icon-dip { 35% { transform: translateY(1.6px); } 68% { transform: translateY(-0.7px); } }
+@keyframes icon-hop { 35% { transform: translateY(-2.6px); } 72% { transform: translateY(0.5px); } }
+@keyframes icon-turn { from { transform: rotate(-90deg) scale(0.6); } 60% { transform: rotate(8deg) scale(1.15); } }
+@keyframes icon-write { from { transform: scaleX(0.15); } }
+@keyframes icon-pop { 40% { transform: scale(1.28); } }
+/* Two or three words to choose from, as wide as the page (GlassBar) */
 .glass-words { position: relative; font-weight: 700; }
 .glass-words .is-current { color: #fff; text-shadow: 0 0 14px rgb(120 155 255 / 0.55); }
 .glass-words .dock-glass { box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
@@ -556,6 +579,8 @@ body:has(header [aria-expanded="true"]) .tn1-light { display: none; }
 /* The 3D map (RegionalMapSearch). Artists | Events, over the map */
 /* One piece of glass holds them and the search */
 .map-bar { --bar: 52px; --line: var(--color-athos-400); position: relative; display: flex; }
+/* Black, to stand out from the blue of the map */
+.map-bar > .dock-glass { background: rgb(0 0 0 / 0.92); }
 .map-sections .dock-glass { display: none; }
 .map-sections { position: relative; flex: 1; }
 .map-sections { font-size: 15px; font-weight: 700; }
@@ -654,13 +679,13 @@ body:has(header [aria-expanded="true"]) .tn1-light { display: none; }
   display: flex;
   align-items: center;
   border-radius: 18px;
-  background: rgb(13 19 42 / 0.94);
+  background: rgb(0 0 0 / 0.92);
   color: var(--color-ink);
   transform-origin: 50% 100%;
   transition: opacity 0.24s cubic-bezier(0.23, 1, 0.32, 1), transform 0.24s cubic-bezier(0.23, 1, 0.32, 1),
     translate 0.24s cubic-bezier(0.23, 1, 0.32, 1);
 }
-/* The point that ties it to the icon below */
+/* The point that ties it to the icon below; the team's dock has a fourth area, and the map is half an area to the left */
 .city-stepper::after {
   content: '';
   position: absolute;
@@ -672,6 +697,7 @@ body:has(header [aria-expanded="true"]) .tn1-light { display: none; }
   background: inherit;
   clip-path: polygon(0 0, 100% 0, 50% 100%);
 }
+body:has(.dock [data-area='account']) .city-stepper::after { left: calc(50% - 32px); }
 /* Over the card of the open pin; on a wide screen the card is at the left, and nothing moves */
 @media (width < 65rem) {
   .city-stepper.is-raised { translate: 0 -120px; }
@@ -698,6 +724,15 @@ body:has(header [aria-expanded="true"]) .tn1-light { display: none; }
 .city-map .maplibregl-ctrl-attrib a { color: var(--color-athos-300); }
 .city-map .maplibregl-ctrl-attrib-button { filter: invert(1); opacity: 0.6; }
 
+/* The same map in a form (PinDropMiniMap.tsx) */
+.city-map--small .maplibregl-ctrl-group { background: rgb(10 20 52 / 0.82); border-radius: 18px; box-shadow: inset 0 0 0 1px rgb(147 175 255 / 0.22); overflow: hidden; }
+.city-map--small .maplibregl-ctrl-group button { width: 44px; height: 44px; }
+.city-map--small .maplibregl-ctrl-group button + button { border-top-color: rgb(147 175 255 / 0.18); }
+.city-map--small .maplibregl-ctrl-icon { filter: invert(1); }
+.loc--drag { cursor: grab; }
+.loc--drag:active { cursor: grabbing; }
+.loc--drag .loc__name { display: none; }
+
 /* A place in 3D (src/utils/pin3d.ts): beam from the ground, solid floating on it. The marker's
    own transform belongs to MapLibre, so everything here moves on the inside. */
 .loc {
@@ -705,7 +740,7 @@ body:has(header [aria-expanded="true"]) .tn1-light { display: none; }
   height: 92px;
   cursor: pointer;
 }
-.loc > span, .loc__light, .loc__solid { position: absolute; display: block; }
+.loc > span, .loc__solid { position: absolute; display: block; }
 .loc__beam {
   left: 50%;
   top: 34px;
@@ -718,30 +753,103 @@ body:has(header [aria-expanded="true"]) .tn1-light { display: none; }
   clip-path: polygon(42% 100%, 58% 100%, 100% 0, 0 0);
 }
 .loc__float { left: 7px; top: 0; width: 34px; height: 34px; animation: tn1-float 3.4s ease-in-out infinite; }
-.loc__light {
-  inset: -20px;
-  background: center / 100% 100% no-repeat;
-  image-rendering: pixelated;
-  transition: opacity 0.2s ease;
-}
-.loc__light--open { opacity: 0; }
-.loc.is-open .loc__light--open { opacity: 1; }
 .loc__solid { inset: 0; perspective: 160px; transition: scale 0.2s cubic-bezier(0.23, 1, 0.32, 1); }
 .loc.is-open .loc__solid { scale: 1.15; }
 .loc:active .loc__solid { scale: 0.94; }
-.loc__solid > span {
+/* An event: a clear CD case with the date on it and the disc showing inside, swaying over its spot. Everything
+   in it goes by the font size, so the same case serves the map, the card and the page of the event. */
+.date-case {
+  position: relative;
+  display: block;
+  flex-shrink: 0;
+  width: 4.9em;
+  height: 4.5em;
+  filter: drop-shadow(0.14em 0.1em 0 #27418f) drop-shadow(0 0 0.5em rgb(62 106 230 / 0.6));
+}
+.date-case > span {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  height: 100%;
+  padding-left: 0.55em;
+  overflow: hidden;
+  border-radius: 0.2em;
+  background: linear-gradient(90deg, #1b2f78 0.08em, #0a1440 0.08em 0.5em, #3a5cc4 0.5em 0.58em, transparent 0.58em), #050b26;
+  box-shadow: inset 0 0 0 0.09em rgb(170 194 255 / 0.75);
+  color: #fff;
+  font-family: var(--font-sans);
+}
+/* The disc: its grooves and the light that turns on them */
+.date-case > span::before {
+  content: '';
+  position: absolute;
+  left: 0.72em;
+  top: 50%;
+  width: 4em;
+  height: 4em;
+  margin-top: -2em;
+  border-radius: 50%;
+  background:
+    repeating-radial-gradient(circle, transparent 0 0.13em, rgb(4 10 40 / 0.35) 0.13em 0.2em),
+    conic-gradient(from 20deg, #16308f, #4a78f5 9%, #14297c 20%, #0e1f66 42%, #3a63df 56%, #12256f 68%, #0e1f66 88%, #16308f);
+  box-shadow: inset 0 0 0 0.07em rgb(160 188 255 / 0.55);
+}
+/* The light across the acrylic */
+.date-case > span::after {
+  content: '';
   position: absolute;
   inset: 0;
-  transform-style: preserve-3d;
-  animation: loc-spin 14s linear infinite;
+  background: linear-gradient(118deg, rgb(255 255 255 / 0.28), rgb(255 255 255 / 0.06) 30%, transparent 30.5%);
+}
+.date-case i, .date-case b, .date-case small { position: relative; display: block; font-style: normal; white-space: nowrap; text-shadow: 0 0 0.3em #050b26, 0 0 0.15em #050b26; }
+.date-case i { font-size: 0.95em; line-height: 1; font-weight: 700; }
+.date-case b { font-size: 2.2em; line-height: 0.92; font-weight: 700; font-variant-numeric: tabular-nums; letter-spacing: -0.03em; }
+.date-case small { font-size: 0.95em; line-height: 1; font-weight: 700; }
+/* It is today: the disc is lit */
+.date-case.is-today { filter: drop-shadow(0.14em 0.1em 0 #4a63ff) drop-shadow(0 0 0.7em rgb(110 145 255 / 1)); }
+.date-case.is-today > span { background-color: #1c1cf0; }
+.date-case.is-today > span::before { background: repeating-radial-gradient(circle, transparent 0 0.13em, rgb(10 10 160 / 0.3) 0.13em 0.2em), conic-gradient(from 20deg, #2a35ff, #7f9dff 9%, #2a35ff 20%, #1c1cf0 42%, #6a8bff 56%, #2a35ff 68%, #1c1cf0 88%, #2a35ff); }
+.date-case.is-today :is(i, b, small) { text-shadow: 0 0 0.3em #1010b0, 0 0 0.15em #1010b0; }
+.loc--event { width: 52px; height: 61px; }
+/* The foot stays on the spot; the case goes to --x and --y, and the light reaches it (place() in RegionalMapSearch.tsx) */
+.loc--event .loc__float { animation: none; left: 1.5px; width: 49px; height: 45px; translate: var(--x, 0px) var(--y, 0px); scale: var(--cd, 1); transform-origin: 50% 61px; }
+.loc--event .loc__beam {
+  top: auto;
+  height: var(--reach, 16px);
+  width: 24px;
+  margin-left: -12px;
+  rotate: var(--turn, 0rad);
+  transform-origin: 50% 100%;
+  background: linear-gradient(to top, rgb(150 180 255 / 0.8), rgb(80 120 255 / 0.15));
+  clip-path: polygon(42% 100%, 58% 100%, 100% 0, 0 0);
+}
+.loc__solid--event { font-size: 10px; transform-origin: 50% 100%; }
+.loc__solid--event > span { display: block; animation: case-sway 7s ease-in-out infinite; }
+.loc--event .loc__name { scale: var(--name, 1); translate: -50% calc(4px + max(0px, (var(--hub, 1) - 1) * 11px)); }
+.loc--event .loc__beam { opacity: calc((1 - var(--together, 0)) * (1 - var(--together, 0))); }
+.loc--event .loc__beam--pile { left: calc(50% + var(--home-x, 0px)); height: calc(16px * var(--cd, 1)); translate: 0 var(--y, 0px); rotate: 0rad; opacity: 0; }
+.loc--event.is-front .loc__beam--pile { opacity: var(--together, 0); }
+.loc--event .loc__float { opacity: var(--shown, 1); }
+/* Behind the first one of a bundle: only the edge of the case, with no words cut in half */
+.loc--event .date-case > span > * { transition: opacity 0.2s ease; }
+.loc--event.is-under .date-case { filter: drop-shadow(0.12em 0.1em 0 #1b2f78); }
+.loc--event.is-under .date-case > span::before { opacity: 0.4; }
+.loc--event.is-under .date-case > span > * { opacity: 0; }
+.loc--event .loc__name--city { margin-left: var(--home-x, 0px); margin-top: var(--y, 0px); }
+@keyframes case-sway {
+  0%, 100% { transform: rotateY(-20deg); }
+  50% { transform: rotateY(20deg); }
 }
 /* The CD in its jewel case, right above the hub it belongs to. The case and its motion are drawn in
    the canvas (src/lib/pinCases.ts); until it is ready, a flat cover with its hinge holds the place. */
 .loc--music { width: 52px; height: 50px; }
-.loc--music .loc__float { animation: none; left: 5px; width: 42px; height: 37px; scale: var(--cd, 1); transform-origin: 50% 50px; }
+.loc--music .loc__float { animation: none; left: 5px; width: 42px; height: 37px; scale: var(--cd, 1); transform: translateX(var(--aside, 0px)); transform-origin: 50% 50px; }
 .loc--music .loc__beam {
   /* Both grow from the spot on the ground, so the case stays over its hub */
   scale: var(--cd, 1);
+  transform: skewX(var(--lean, 0rad));
   transform-origin: 50% 100%;
   top: 34px;
   width: 30px;
@@ -764,22 +872,6 @@ body:has(header [aria-expanded="true"]) .tn1-light { display: none; }
     #0a0c12;
 }
 .loc__solid--music img { display: block; width: 100%; height: 100%; object-fit: cover; }
-/* Inverted pyramid: three faces leaning in until their points meet */
-.loc__solid--event svg {
-  position: absolute;
-  inset: 0;
-  width: 34px;
-  height: 36px;
-  overflow: visible;
-  fill: rgb(90 130 255 / 0.28);
-  stroke: rgb(235 241 255 / 0.9);
-  stroke-width: 1.2;
-  stroke-linejoin: round;
-  transform-origin: 50% 0;
-}
-.loc__solid--event svg:nth-child(1) { transform: translateZ(9.8px) rotateX(-15.8deg); }
-.loc__solid--event svg:nth-child(2) { transform: rotateY(120deg) translateZ(9.8px) rotateX(-15.8deg); }
-.loc__solid--event svg:nth-child(3) { transform: rotateY(240deg) translateZ(9.8px) rotateX(-15.8deg); }
 /* Music left in a place: the face of the artist */
 .loc__solid--place {
   display: grid;
@@ -809,15 +901,17 @@ body:has(header [aria-expanded="true"]) .tn1-light { display: none; }
   transition: opacity 0.2s ease;
 }
 .loc.is-named .loc__name { opacity: 1; }
+/* CDs of the same city, together from afar: the city speaks for them */
+.loc.is-named .loc__name--city, .loc.is-piled:not(.is-open) .loc__name:not(.loc__name--city) { opacity: 0; }
+.loc.is-piled.is-named:not(.is-open) .loc__name--city { opacity: 1; }
 /* Stays below the hub as it grows */
 .loc--music .loc__name {
   scale: var(--name, 1);
   translate: -50% calc(4px + max(0px, (var(--hub, 1) - 1) * 11px)); }
 /* Its light on the ground, lying on the map and turning with it */
 .loc-ground { width: 52px; height: 52px; pointer-events: none; }
-.loc-ground > * { scale: var(--hub, 1); }
-/* Under a CD, narrower than its case: the light points at the disc and does not compete with it */
-.loc-ground:not(.loc-ground--event) > * { scale: calc(var(--hub, 1) * 0.6); }
+/* Narrower than what stands on it: the light points at it and does not compete */
+.loc-ground > * { scale: calc(var(--hub, 1) * 0.6); }
 .loc-ground span {
   position: absolute;
   inset: 0;
@@ -842,14 +936,8 @@ body:has(header [aria-expanded="true"]) .tn1-light { display: none; }
 .loc-ground svg circle:nth-child(2) { stroke: rgb(205 220 255 / 0.9); }
 .loc-ground svg g { stroke: rgb(225 234 255 / 0.95); stroke-width: 3; }
 .loc-ground.is-open svg { stroke: rgb(200 216 255 / 0.95); }
-.loc-ground--event span + span { border: 0; border-radius: 0; background: rgb(147 175 255 / 0.5); clip-path: polygon(0 4%, 100% 4%, 50% 96%); }
-@keyframes loc-spin {
-  from { transform: rotateX(-16deg) rotateY(0deg); }
-  to { transform: rotateX(-16deg) rotateY(360deg); }
-}
 @media (prefers-reduced-motion: reduce) {
   .loc__float, .loc__solid > span, .loc-ground span + span { animation: none; }
-  .loc__solid > span { transform: rotateX(-16deg) rotateY(24deg); }
   .loc__solid--music { transition: none; }
   .map-controls { transition: none; }
 }

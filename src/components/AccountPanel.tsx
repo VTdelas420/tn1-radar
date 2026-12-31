@@ -1,19 +1,28 @@
 import React, { useState } from 'react';
-import { ChevronRight } from 'lucide-react';
+import { ChevronRight, Download, ExternalLink, FileText, Lock, LogOut, Trash2 } from 'lucide-react';
 import { useAuth } from '../lib/auth';
 import { askInstall, useInstall } from '../lib/install';
+import { routePath } from '../utils/routes';
 import { GlassGroup } from './GlassGroup';
 
-const row = 'w-full min-h-[54px] px-4 flex items-center justify-between gap-4 text-left text-ink';
+const row = 'w-full min-h-[60px] px-4 flex items-center gap-4 text-left font-bold text-ink';
+const Row: React.FC<{ Icon: typeof Lock; children: React.ReactNode }> = ({ Icon, children }) => (
+  <>
+    <Icon className="w-6 h-6 shrink-0 text-athos-300" strokeWidth={1.6} aria-hidden="true" />
+    <span className="flex-1 min-w-0">{children}</span>
+  </>
+);
 const go = <ChevronRight className="w-5 h-5 shrink-0 text-muted" aria-hidden="true" />;
 
+const away = <ExternalLink className="w-5 h-5 shrink-0 text-muted" aria-hidden="true" />;
+
 interface AccountPanelProps {
-  onOpenPrivacy: () => void;
-  onOpenTerms: () => void;
+  /** Without it, the privacy notice has a tile of its own */
+  hasPrivacy: boolean;
 }
 
 /** Who is signed in, signing out, the app on the home screen, the legal pages and deleting the account. */
-export const AccountPanel: React.FC<AccountPanelProps> = ({ onOpenPrivacy, onOpenTerms }) => {
+export const AccountPanel: React.FC<AccountPanelProps> = ({ hasPrivacy }) => {
   const { user, sellsFor, signOut, deleteAccount } = useAuth();
   const install = useInstall();
   const [showsHow, setShowsHow] = useState(false);
@@ -38,7 +47,10 @@ export const AccountPanel: React.FC<AccountPanelProps> = ({ onOpenPrivacy, onOpe
   return (
     <section aria-label="Conta">
       {user && (
-        <p className="mb-3 text-muted truncate">{user.displayName || user.email}</p>
+        <div className="mb-3">
+          <p className="text-lg font-bold text-ink truncate">{user.displayName || user.email}</p>
+          {user.displayName && <p className="text-[15px] text-muted truncate">{user.email}</p>}
+        </div>
       )}
       <GlassGroup>
         {install && (
@@ -48,23 +60,25 @@ export const AccountPanel: React.FC<AccountPanelProps> = ({ onOpenPrivacy, onOpe
             aria-expanded={install === 'by-hand' ? showsHow : undefined}
             className={row}
           >
-            Instalar o app {go}
+            <Row Icon={Download}>Instalar o app</Row> {go}
           </button>
         )}
-        <button data-glass onClick={onOpenPrivacy} className={row}>
-          Privacidade {go}
-        </button>
-        <button data-glass onClick={onOpenTerms} className={row}>
-          Termos de compra {go}
-        </button>
+        {hasPrivacy && (
+          <a data-glass href={routePath({ tab: 'privacy' })} target="_blank" className={row}>
+            <Row Icon={Lock}>Privacidade</Row> {away}
+          </a>
+        )}
+        <a data-glass href={routePath({ tab: 'terms' })} target="_blank" className={row}>
+          <Row Icon={FileText}>Termos de compra</Row> {away}
+        </a>
         {user && (
           <button data-glass onClick={() => void signOut()} className={row}>
-            Sair
+            <Row Icon={LogOut}>Sair</Row>
           </button>
         )}
         {user && !asking && (
-          <button data-glass onClick={() => setAsking(true)} className={`${row} text-muted`}>
-            Apagar minha conta
+          <button data-glass onClick={() => setAsking(true)} className={row}>
+            <Row Icon={Trash2}>Apagar minha conta</Row>
           </button>
         )}
       </GlassGroup>

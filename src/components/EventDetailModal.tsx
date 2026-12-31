@@ -2,8 +2,8 @@ import React, { useEffect, useState } from 'react';
 import { X, CalendarDays, MapPin, Flag, ExternalLink } from 'lucide-react';
 import { useAuth } from '../lib/auth';
 import { reportContent } from '../lib/persistence';
-import { pinMarkup } from '../utils/pin';
-import { directionsUrl, eventWhen, isEventHappening, type CityEvent } from '../types/events';
+import { dateCaseMarkup } from '../utils/pin3d';
+import { directionsUrl, eventWhen, isEventHappening, caseDate, type CityEvent } from '../types/events';
 
 /** Only plain web addresses become links (never javascript: and the like). */
 const isWebLink = (url?: string): url is string => !!url && (url.startsWith('https://') || url.startsWith('http://'));
@@ -60,8 +60,8 @@ export const EventDetailModal: React.FC<EventDetailModalProps> = ({ event, onClo
 
         <div
           aria-hidden="true"
-          className="h-32 bg-page flex items-center justify-center"
-          dangerouslySetInnerHTML={{ __html: pinMarkup(event.id, 'idle', 40, 56, 'event') }}
+          className="h-36 bg-page flex items-center justify-center text-[20px]"
+          dangerouslySetInnerHTML={{ __html: dateCaseMarkup(caseDate(event)) }}
         />
 
         <div className="p-5 space-y-4">

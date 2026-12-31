@@ -1,6 +1,6 @@
 import type { MusicProject } from '../types/music';
 import { generateUniqueCodes, isLocked, parseCode } from '../utils/cdCodes';
-import { cloudCreatePressing, cloudDeletePressing, cloudFindCode, cloudHandToArtist, cloudListCodes, cloudListOwned, cloudRedeem, cloudUndoRedeem } from './cdCloud';
+import { cloudCreatePressing, cloudDeletePressing, cloudFindCode, cloudHandToArtist, cloudListCodes, cloudListOwned, cloudListWithArtists, cloudRedeem, cloudUndoRedeem } from './cdCloud';
 import { db as cloud, ensureSignedIn } from './firebase';
 
 /**
@@ -42,7 +42,7 @@ export interface OwnedCd {
 
 export type RedeemResult =
   | { ok: true; owned: OwnedCd }
-  | { ok: false; reason: 'formato' | 'nao_existe' | 'usado' | 'travado' | 'ja_tem' | 'falha'; projectId?: string; projectTitle?: string };
+  | { ok: false; reason: 'formato' | 'nao_existe' | 'usado' | 'travado' | 'ja_tem' | 'falha' | 'sem_preco' | 'fora_estoque'; projectId?: string; projectTitle?: string };
 
 const DB_NAME = 'tn1-radar-cd';
 const CODES = 'codes';
@@ -93,6 +93,14 @@ export async function listCodes(projectId: string): Promise<CdCopyCode[]> {
   return list.sort((a, b) => a.batch - b.batch || a.copy - b.copy);
 }
 
+/** Every copy that went to an artist to sell, of all discs, the sold ones included. */
+export async function listWithArtists(): Promise<CdCopyCode[]> {
+  if (cloud) return cloudListWithArtists(cloud);
+  const db = await openDb();
+  const list = await result(db.transaction(CODES).objectStore(CODES).getAll() as IDBRequest<CdCopyCode[]>);
+  return list.filter((c) => c.withArtist);
+}
+
 /** Generates a new pressing (one code per CD) for a release. */
 export async function createPressing(project: Pick<MusicProject, 'id' | 'title' | 'artistName'>, count: number): Promise<CdCopyCode[]> {
   if (cloud) return cloudCreatePressing(cloud, project, count);
@@ -120,11 +128,11 @@ export async function createPressing(project: Pick<MusicProject, 'id' | 'title' 
   return codes;
 }
 
-/** Deletes a pressing, only while none of its codes has been used. */
+/** Deletes a pressing, only while none of its codes was used, sold or is with the artist. */
 export async function deletePressing(projectId: string, batch: number): Promise<boolean> {
-  if (cloud) return cloudDeletePressing(cloud, projectId, batch);
   const list = (await listCodes(projectId)).filter((c) => c.batch === batch);
-  if (list.some((c) => c.redeemedAt || c.saleId)) return false;
+  if (list.some((c) => c.redeemedAt || c.saleId || c.withArtist)) return false;
+  if (cloud) return cloudDeletePressing(cloud, projectId, batch);
   const db = await openDb();
   const tx = db.transaction(CODES, 'readwrite');
   list.forEach((c) => tx.objectStore(CODES).delete(c.code));

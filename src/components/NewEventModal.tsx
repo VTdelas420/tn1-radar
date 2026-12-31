@@ -1,10 +1,13 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { X, MapPin } from 'lucide-react';
+import { FieldGroup, FieldRow } from './BoxParts';
 import { PinDropMiniMap } from './PinDropMiniMap';
 import { REGION_LOCATIONS, REGION_NAME, findRegionLocation, isInRegion } from '../config/region';
 import { isEventVisible, recurrenceText, type CityEvent, type EventRecurrence } from '../types/events';
 
 interface NewEventModalProps {
+  /** Inside its tile (TeamTools), instead of a window over the page */
+  inline?: boolean;
   onClose: () => void;
   onSaveEvent: (event: CityEvent) => void;
   /** An event to edit; without it the form creates a new one */
@@ -13,9 +16,7 @@ interface NewEventModalProps {
 
 const HOUR = 3_600_000;
 
-const inputClass =
-  'w-full min-h-[44px] px-3.5 py-2 bg-control border border-line rounded-2xl text-ink text-sm placeholder-muted focus:outline-none focus:border-athos-400';
-const labelClass = 'block text-xs font-semibold text-ink mb-1.5';
+const note = 'px-5 text-[15px] text-muted';
 
 function todayIso() {
   const d = new Date();
@@ -41,7 +42,7 @@ function isHttpUrl(text: string) {
 }
 
 /** Form to put an event happening in the city on the map (a triangle pin). */
-export const NewEventModal: React.FC<NewEventModalProps> = ({ onClose, onSaveEvent, initial }) => {
+export const NewEventModal: React.FC<NewEventModalProps> = ({ onClose, onSaveEvent, initial, inline = false }) => {
   const startPlace =
     (initial && findRegionLocation(initial.city, initial.state)) ||
     REGION_LOCATIONS[0];
@@ -64,10 +65,12 @@ export const NewEventModal: React.FC<NewEventModalProps> = ({ onClose, onSaveEve
   const [placeName, placeUf] = placeKey.split('|');
 
   useEffect(() => {
+    // In the box of the launches there is no window to close, only what was typed to lose
+    if (inline) return;
     const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [onClose]);
+  }, [onClose, inline]);
 
   const choosePlace = (key: string) => {
     setPlaceKey(key);
@@ -126,15 +129,48 @@ export const NewEventModal: React.FC<NewEventModalProps> = ({ onClose, onSaveEve
     onSaveEvent(event);
   };
 
+  /** The day, the hours and the repetition, all in one field */
+  const when = (
+    <fieldset>
+      <legend className="sr-only">Dia e horário</legend>
+      <FieldGroup>
+        <div className="grid grid-cols-2 divide-x divide-line">
+          <input type="date" aria-label="Dia" value={date} min={initial ? undefined : todayIso()} onChange={(e) => setDate(e.target.value)} />
+          <select aria-label="Repete?" value={recurrence} onChange={(e) => setRecurrence(e.target.value as EventRecurrence)}>
+            <option value="none">Só nesse dia</option>
+            <option value="weekly">Toda semana</option>
+            <option value="biweekly">A cada 15 dias</option>
+          </select>
+        </div>
+        <div className="grid grid-cols-2 divide-x divide-line">
+          <label>
+            <span>Das</span>
+            <input type="time" aria-label="Começa" value={startTime} onChange={(e) => setStartTime(e.target.value)} />
+          </label>
+          <label>
+            <span>às</span>
+            <input type="time" aria-label="Termina" value={endTime} onChange={(e) => setEndTime(e.target.value)} />
+          </label>
+        </div>
+        {recurrence !== 'none' && (
+          <label>
+            <span>Até (opcional)</span>
+            <input type="date" aria-label="Repete até quando (opcional)" value={repeatUntil} min={date} onChange={(e) => setRepeatUntil(e.target.value)} />
+          </label>
+        )}
+      </FieldGroup>
+    </fieldset>
+  );
+
   return (
-    <div className="fixed inset-0 z-50 flex items-start justify-center p-3 sm:p-4 overflow-y-auto bg-black/70 animate-in fade-in duration-200">
+    <div className={inline ? '' : 'fixed inset-0 z-50 flex items-start justify-center p-3 sm:p-4 overflow-y-auto bg-black/70 animate-in fade-in duration-200'}>
       <div
-        role="dialog"
-        aria-modal="true"
+        role={inline ? undefined : 'dialog'}
+        aria-modal={inline ? undefined : true}
         aria-label={initial ? 'Editar evento' : 'Novo evento'}
-        className="relative w-full max-w-2xl bg-panel border border-line rounded-3xl shadow-xl overflow-hidden my-auto"
+        className={inline ? '' : 'relative w-full max-w-2xl glass-sheet overflow-hidden my-auto'}
       >
-        <div className="p-4 sm:p-5 border-b border-line flex items-center justify-between gap-2">
+        {!inline && <div className="p-4 sm:p-5 border-b border-line flex items-center justify-between gap-2">
           <div className="min-w-0">
             <h3 className="text-base font-bold text-ink">{initial ? 'Editar evento' : 'Novo evento no mapa'}</h3>
             <p className="text-xs text-muted">
@@ -148,118 +184,79 @@ export const NewEventModal: React.FC<NewEventModalProps> = ({ onClose, onSaveEve
           >
             <X className="w-5 h-5" />
           </button>
-        </div>
+        </div>}
 
-        <form onSubmit={submit} className="flex flex-col max-h-[calc(100dvh-8.5rem)] sm:max-h-[80vh]">
-          <div className="p-4 sm:p-6 space-y-5 overflow-y-auto overscroll-contain flex-1">
-            <div>
-              <label htmlFor="ev-title" className={labelClass}>Nome do evento *</label>
-              <input id="ev-title" className={inputClass} value={title} onChange={(e) => setTitle(e.target.value)} maxLength={120} placeholder="Ex.: Batalha da Praça, 3ª edição" />
-            </div>
+        <form onSubmit={submit} className={`flex flex-col ${inline ? '' : 'max-h-[calc(100dvh-8.5rem)] sm:max-h-[80vh]'}`}>
+          <div className={`${inline ? 'space-y-4' : 'space-y-4 p-4 sm:p-6 overflow-y-auto overscroll-contain flex-1'}`}>
+            <FieldGroup>
+              <FieldRow name="Evento">
+                <input className="font-bold" value={title} onChange={(e) => setTitle(e.target.value)} maxLength={120} placeholder="Nome do evento" />
+              </FieldRow>
+              <FieldRow name="Link">
+                <input type="url" inputMode="url" value={link} onChange={(e) => setLink(e.target.value)} maxLength={500} placeholder="https:// (opcional)" />
+              </FieldRow>
+            </FieldGroup>
 
-            <div className="grid grid-cols-2 sm:grid-cols-3 gap-4">
-              <div className="col-span-2 sm:col-span-1">
-                <label htmlFor="ev-date" className={labelClass}>Dia *</label>
-                <input id="ev-date" type="date" className={inputClass} value={date} min={initial ? undefined : todayIso()} onChange={(e) => setDate(e.target.value)} />
-              </div>
-              <div>
-                <label htmlFor="ev-start" className={labelClass}>Começa *</label>
-                <input id="ev-start" type="time" className={inputClass} value={startTime} onChange={(e) => setStartTime(e.target.value)} />
-              </div>
-              <div>
-                <label htmlFor="ev-end" className={labelClass}>Termina *</label>
-                <input id="ev-end" type="time" className={inputClass} value={endTime} onChange={(e) => setEndTime(e.target.value)} />
-              </div>
-            </div>
-            {endsNextDay && <p className="-mt-3 text-xs text-muted">Termina no dia seguinte.</p>}
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <div>
-                <label htmlFor="ev-repeat" className={labelClass}>Repete?</label>
-                <select
-                  id="ev-repeat"
-                  className={inputClass}
-                  value={recurrence}
-                  onChange={(e) => setRecurrence(e.target.value as EventRecurrence)}
-                >
-                  <option value="none">Não, é só nesse dia</option>
-                  <option value="weekly">Toda semana</option>
-                  <option value="biweekly">A cada 15 dias</option>
-                </select>
-              </div>
-              {recurrence !== 'none' && (
-                <div>
-                  <label htmlFor="ev-until" className={labelClass}>Até quando (opcional)</label>
-                  <input id="ev-until" type="date" className={inputClass} value={repeatUntil} min={date} onChange={(e) => setRepeatUntil(e.target.value)} />
-                </div>
-              )}
-            </div>
-            {recurrence !== 'none' && Number.isFinite(times.startsAt) && (
-              <p className="-mt-3 text-xs text-muted">
+            {when}
+            {recurrence !== 'none' && Number.isFinite(times.startsAt) ? (
+              <p className={note}>
                 {recurrenceText({ startsAt: times.startsAt, recurrence } as CityEvent)}
-                {repeatUntil ? ', até a data escolhida.' : ', sem data para acabar. Você pode apagar quando parar.'}
+                {repeatUntil ? ', até a data escolhida.' : ', sem data para acabar.'}
               </p>
+            ) : (
+              endsNextDay && <p className={note}>Termina no dia seguinte.</p>
             )}
 
-            <div className="space-y-4 pt-4 border-t border-line">
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <div>
-                  <label htmlFor="ev-venue" className={labelClass}>Nome do lugar *</label>
-                  <input id="ev-venue" className={inputClass} value={venueName} onChange={(e) => setVenueName(e.target.value)} maxLength={120} placeholder="Ex.: Praça do Cidadão" />
-                </div>
-                <div>
-                  <label htmlFor="ev-place" className={labelClass}>RA ou cidade *</label>
-                  <select id="ev-place" className={inputClass} value={placeKey} onChange={(e) => choosePlace(e.target.value)}>
-                    <optgroup label="Distrito Federal">
-                      {REGION_LOCATIONS.filter((c) => c.uf === 'DF').map((c) => (
-                        <option key={c.n} value={`${c.n}|${c.uf}`}>{c.n}</option>
-                      ))}
-                    </optgroup>
-                    <optgroup label="Entorno (GO)">
-                      {REGION_LOCATIONS.filter((c) => c.uf === 'GO').map((c) => (
-                        <option key={c.n} value={`${c.n}|${c.uf}`}>{c.n}</option>
-                      ))}
-                    </optgroup>
-                  </select>
-                </div>
-              </div>
-              <div>
-                <label htmlFor="ev-address" className={labelClass}>Rua ou bairro</label>
-                <input id="ev-address" className={inputClass} value={address} onChange={(e) => setAddress(e.target.value)} maxLength={160} placeholder="Ex.: Setor O (sem número)" />
-              </div>
-              <PinDropMiniMap
-                lat={coords.lat}
-                lng={coords.lng}
-                focusKey={placeKey}
-                shape="event"
-                onChange={(lat, lng) => setCoords({ lat, lng })}
-                hint="Toque no mapa ou arraste o triângulo até onde o evento vai acontecer."
-              />
-            </div>
-
-            <div className="pt-4 border-t border-line">
-              <label htmlFor="ev-link" className={labelClass}>Link do evento</label>
-              <input id="ev-link" type="url" inputMode="url" className={inputClass} value={link} onChange={(e) => setLink(e.target.value)} maxLength={500} placeholder="https://" />
-              <p className="mt-1.5 text-xs text-muted">O Instagram, a página ou o ingresso.</p>
-            </div>
+            <FieldGroup>
+              <FieldRow name="Lugar">
+                <input value={venueName} onChange={(e) => setVenueName(e.target.value)} maxLength={120} placeholder="Nome do lugar" />
+              </FieldRow>
+              <FieldRow name="Cidade">
+                <select value={placeKey} onChange={(e) => choosePlace(e.target.value)}>
+                  <optgroup label="Distrito Federal">
+                    {REGION_LOCATIONS.filter((c) => c.uf === 'DF').map((c) => (
+                      <option key={c.n} value={`${c.n}|${c.uf}`}>{c.n}</option>
+                    ))}
+                  </optgroup>
+                  <optgroup label="Entorno (GO)">
+                    {REGION_LOCATIONS.filter((c) => c.uf === 'GO').map((c) => (
+                      <option key={c.n} value={`${c.n}|${c.uf}`}>{c.n}</option>
+                    ))}
+                  </optgroup>
+                </select>
+              </FieldRow>
+              <FieldRow name="Rua">
+                <input value={address} onChange={(e) => setAddress(e.target.value)} maxLength={160} placeholder="Sem número (opcional)" />
+              </FieldRow>
+            </FieldGroup>
+            <PinDropMiniMap
+              lat={coords.lat}
+              lng={coords.lng}
+              focusKey={placeKey}
+              shape="event"
+              onChange={(lat, lng) => setCoords({ lat, lng })}
+              hint="Toque no mapa ou arraste a caixinha."
+            />
 
             {error && (
-              <p role="alert" className="text-sm text-red-400 bg-red-950 border border-red-900 rounded-2xl px-3 py-2">
+              <p role="alert" className="px-5 text-amber-300">
                 {error}
               </p>
             )}
           </div>
 
-          <div className="p-3 sm:p-4 sm:px-6 bg-panel border-t border-line flex flex-col sm:flex-row sm:items-center justify-between gap-2 sm:gap-3 shrink-0">
-            <span className="text-xs text-muted flex items-center gap-1.5 min-w-0">
+          <div className={`flex flex-col justify-between gap-2 shrink-0 ${inline ? 'mt-5' : 'p-3 sm:p-4 sm:px-6 border-t border-line sm:flex-row sm:items-center sm:gap-3'}`}>
+            {!inline && <span className="text-xs text-muted flex items-center gap-1.5 min-w-0">
               <MapPin className="w-3.5 h-3.5 text-athos-300 shrink-0" />
               <span className="truncate">Local: {placeName} ({placeUf})</span>
-            </span>
+            </span>}
             <div className="flex items-center justify-end gap-2 sm:gap-3">
-              <button type="button" onClick={onClose} className="min-h-[44px] px-4 py-2 text-xs font-medium text-muted hover:text-ink">
-                Cancelar
-              </button>
-              <button type="submit" className="flex-1 sm:flex-none min-h-[44px] px-4 sm:px-6 py-2.5 bg-action hover:bg-action-hover text-white font-bold text-xs sm:text-sm rounded-2xl active:scale-95">
+              {!inline && (
+                <button type="button" onClick={onClose} className="min-h-[44px] px-4 py-2 font-medium text-muted hover:text-ink">
+                  Cancelar
+                </button>
+              )}
+              <button type="submit" className={inline ? 'flex-1 min-h-[56px] px-4 glass-action font-bold' : 'flex-1 sm:flex-none min-h-[44px] px-4 sm:px-6 py-2.5 glass-action font-bold text-sm'}>
                 {initial ? 'Salvar alterações' : 'Publicar evento'}
               </button>
             </div>

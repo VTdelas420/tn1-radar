@@ -1,35 +1,46 @@
 import React, { useEffect, useLayoutEffect, useRef } from 'react';
-import { createGlassBubble, type GlassBubble } from '../lib/glassBubble';
+import { createGlassBubble, itemsOf, type GlassBubble } from '../lib/glassBubble';
 
 /** Holding still for this long is a press; less than that may be the start of a scroll */
 const PRESS_MS = 70;
+const CHOSEN = '[aria-current="true"], [aria-expanded="true"], [aria-pressed="true"]';
 /** After a tap the bubble stays long enough to be seen */
 const LINGER_MS = 320;
 
 /**
  * A panel of the dock's glass with things to touch in it. Each of them carries `data-glass`, and the bubble
- * slides to the one under the finger or the mouse. The one with `aria-current` keeps it when nothing is touched.
+ * slides to the one under the finger or the mouse. The one that is chosen, open or pressed keeps it when nothing is touched.
+ * `bare`: no panel around, for items that are glass themselves; the bubble goes over them.
  */
-export const GlassGroup: React.FC<{ className?: string; children: React.ReactNode }> = ({ className = '', children }) => {
+export const GlassGroup: React.FC<{ className?: string; bare?: boolean; children: React.ReactNode }> = ({ className = '', bare, children }) => {
   const group = useRef<HTMLDivElement>(null);
   const bubble = useRef<HTMLSpanElement>(null);
   const glass = useRef<GlassBubble | null>(null);
   const timer = useRef(0);
   /** Something is under the finger, the mouse or the keyboard */
   const busy = useRef(false);
+  /** The one the finger or the mouse is on */
+  const touched = useRef<HTMLElement | null>(null);
 
   const rest = () => {
     busy.current = false;
+    touched.current = null;
     glass.current?.hold(false);
-    glass.current?.to(group.current!.querySelector<HTMLElement>('[data-glass][aria-current="true"]'));
+    glass.current?.to(itemsOf(group.current!).find((item) => item.matches(CHOSEN)) ?? null);
   };
   const reach = (item: HTMLElement) => {
     busy.current = true;
     glass.current?.to(item);
   };
+  /** By hand, and not by the keyboard. In the tiles of the team it moves once, to say that it is the one. */
+  const touch = (item: HTMLElement) => {
+    reach(item);
+    if (touched.current !== item) glass.current?.hop(item);
+    touched.current = item;
+  };
   const itemOf = (e: React.SyntheticEvent) => {
     const item = (e.target as Element).closest<HTMLElement>('[data-glass]');
-    return item?.matches(':disabled') ? null : item;
+    return !item || item.matches(':disabled') || item.closest('.glass-group') !== group.current ? null : item;
   };
   const later = (run: () => void, ms: number) => {
     window.clearTimeout(timer.current);
@@ -55,16 +66,19 @@ export const GlassGroup: React.FC<{ className?: string; children: React.ReactNod
   return (
     <div
       ref={group}
-      className={`glass-panel glass-group ${className}`}
+      className={`${bare ? 'glass-group--bare' : 'glass-panel'} glass-group ${className}`}
       onPointerOver={(e) => {
-        const item = e.pointerType === 'mouse' && itemOf(e);
-        if (item) reach(item);
+        if (e.pointerType !== 'mouse') return;
+        const item = itemOf(e);
+        if (item) touch(item);
+        // Reading what is open: the glass goes back to what opened it
+        else if (bare && (e.target as Element).closest('.tile-inside')) rest();
       }}
       onPointerDown={(e) => {
         const item = itemOf(e);
         if (!item || e.button !== 0) return;
         later(() => {
-          reach(item);
+          touch(item);
           glass.current?.hold(true);
         }, e.pointerType === 'mouse' ? 0 : PRESS_MS);
       }}
@@ -73,7 +87,7 @@ export const GlassGroup: React.FC<{ className?: string; children: React.ReactNod
         window.clearTimeout(timer.current);
         glass.current?.hold(false);
         if (e.pointerType === 'mouse') return;
-        if (item) reach(item);
+        if (item) touch(item);
         later(rest, LINGER_MS);
       }}
       // The page is scrolling: it was not a tap
@@ -88,7 +102,7 @@ export const GlassGroup: React.FC<{ className?: string; children: React.ReactNod
       }}
       onFocus={(e) => {
         const item = itemOf(e);
-        if (item?.matches(':focus-visible')) reach(item);
+        if (item && (e.target as Element).matches(':focus-visible')) reach(item);
       }}
       onBlur={(e) => {
         if (!e.currentTarget.contains(e.relatedTarget) && !e.currentTarget.matches(':hover')) rest();

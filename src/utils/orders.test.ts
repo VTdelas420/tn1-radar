@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { isSellerComplete, SELLER } from '../config/sales';
-import { whyNotForSale, artistPayouts, buildHandSale, buildOrder, cleanPhone, formError, newOrderNumber, regionSales, statusText, type Order, type Stock } from './orders';
+import { discCount, readyOrders, whyNotForSale, artistPayouts, buildHandSale, buildOrder, cleanPhone, formError, newOrderNumber, regionSales, statusText, type Order, type Stock } from './orders';
 import { buildPixPayload } from './pix';
 
 const stock: Stock = {
@@ -33,7 +33,8 @@ test('the form says what is missing', () => {
   assert.equal(formError(form), null);
   assert.match(formError({ ...form, phone: '123' })!, /WhatsApp/);
   assert.match(formError({ ...form, region: '' })!, /cidade/);
-  assert.match(formError({ ...form, place: ' ' })!, /onde/);
+  assert.match(formError({ ...form, place: ' ' })!, /endereço/);
+  assert.match(formError({ ...form, delivery: 'retirada', place: '' })!, /ponto/);
 });
 
 test('the artist sees where the CDs went, most first, without what was given back', () => {
@@ -84,4 +85,47 @@ test('sales need every detail of the seller', () => {
   assert.equal(isSellerComplete(full), true);
   assert.equal(isSellerComplete({ ...full, document: '' }), false);
   assert.equal(isSellerComplete({ ...full, deliveryDays: 0 }), false);
+});
+
+test('the team knows where the CDs are and how many are still to be made', () => {
+  const orders = [
+    order({ id: 'a', status: 'paid' }),
+    order({ id: 'b' }),
+    order({ id: 'c' }),
+    order({ id: 'd' }),
+    order({ id: 'e', status: 'delivered' }),
+    order({ id: 'f', delivery: 'maos' }),
+    order({ id: 'g', projectId: 'other' }),
+  ];
+  const copy = { projectId: 'd', withArtist: true };
+  const copies = [copy, copy, { ...copy, saleId: 's' }, { ...copy, withArtist: false }, { ...copy, projectId: 'other' }];
+  assert.deepEqual(discCount('d', { ...stock, available: 2 }, orders, copies), { here: 3, paid: 1, withArtist: 2, ordered: 4, toMake: 1 });
+  assert.deepEqual(discCount('d', undefined, [], []), { here: 0, paid: 0, withArtist: 0, ordered: 0, toMake: 0 });
+});
+
+test('of five orders, the ones with a finished CD: paid, then who says they paid, then the oldest', () => {
+  const orders = [
+    order({ id: 'new', createdAt: 5 }),
+    order({ id: 'late', createdAt: 4, informedAt: 6 }),
+    order({ id: 'mid', createdAt: 3 }),
+    order({ id: 'old', createdAt: 2 }),
+    order({ id: 'paid', createdAt: 9, status: 'paid' }),
+  ];
+  assert.deepEqual([...readyOrders(orders, [{ ...stock, available: 2 }])], ['paid', 'late', 'old']);
+  assert.deepEqual([...readyOrders(orders, [])], ['paid']);
+});
+
+test('paid before it was made: the oldest one gets the CD', () => {
+  const orders = [order({ id: 'new', status: 'paid', createdAt: 2 }), order({ id: 'old', status: 'paid', createdAt: 1 })];
+  const owing = { ...stock, available: -1 };
+  assert.deepEqual([...readyOrders(orders, [owing])], ['old']);
+  assert.deepEqual(discCount('d', owing, orders, []), { here: 1, paid: 2, withArtist: 0, ordered: 2, toMake: 1 });
+});
+
+test('a copy of the shop is sold in person only by who may, and while the stock has any', () => {
+  const copy = { code: 'ABCDEFGHJKMN', copy: 7, projectId: 'd' };
+  assert.equal(whyNotForSale(copy, stock, ['d']), 'nao_liberado');
+  assert.equal(whyNotForSale(copy, { ...stock, available: 1 }, ['d'], true), null);
+  assert.equal(whyNotForSale(copy, { ...stock, available: 0 }, ['d'], true), 'fora_estoque');
+  assert.equal(whyNotForSale({ ...copy, withArtist: true }, { ...stock, available: 0 }, ['d'], true), null);
 });

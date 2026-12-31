@@ -4,6 +4,7 @@
  */
 import { addDoc, collection, deleteDoc, doc, getDoc, getDocs, setDoc, updateDoc } from 'firebase/firestore';
 import { cloudCreatePressing, cloudRedeem } from '../src/lib/cdCloud';
+import { cloudDeleteRelease, cloudLoadShop, cloudSaveRelease, cloudSetOut } from '../src/lib/releasesCloud';
 import { cloudListSongs, cloudReadSong, cloudSaveSong } from '../src/lib/songsCloud';
 import { account, check, client, finish, makeAdmin, refused, run } from './emulator-clients';
 
@@ -52,11 +53,25 @@ check('outra pessoa da equipe edita o evento', (await getDoc(doc(out.db, 'events
 await updateDoc(doc(mate.db, 'events', event.id), { hidden: true, hiddenAt: 1 });
 check('editar não traz de volta um evento escondido', await refused(events(team)));
 
+// The shop
+const release = { id: `novo-${run}`, title: 'Novo', artistName: 'Artista', cover: 'data:image/jpeg;base64,AAAA', releaseDate: '2027-03-01', cdReady: false, published: false, createdAt: 1 };
+const sees = async (who: { db: typeof ana.db }, isTeam = false) => (await cloudLoadShop(who.db, isTeam)).releases.some((r) => r.id === release.id);
+check('visitante não cria lançamento', await refused(cloudSaveRelease(ana.db, release)));
+await cloudSaveRelease(team.db, release);
+check('lançamento guardado só a equipe vê', (await sees(team, true)) && !(await sees(out)) && (await refused(getDoc(doc(ana.db, 'releases', release.id)))));
+check('visitante não põe disco na Loja', await refused(cloudSetOut(ana.db, [], release.id)));
+await cloudSetOut(team.db, [], release.id);
+check('na Loja, todo mundo vê', await sees(out));
+check('o que já esteve na Loja não se apaga nem se esconde de quem tem', (await refused(cloudDeleteRelease(team.db, release.id))) && (await refused(cloudSaveRelease(team.db, release))));
+await cloudSetOut(team.db, [release.id]);
+check('a equipe tira da Loja', (await cloudLoadShop(out.db, false)).out.includes(release.id));
+
 // Reports
 const report = { targetType: 'event', targetId: event.id, targetTitle: 'Show', reason: 'teste', reporterUid: ana.uid, createdAt: 1 };
 await addDoc(collection(ana.db, 'reports'), report);
 check('sem conta não denuncia', await refused(addDoc(collection(out.db, 'reports'), report)));
 check('denúncia com campo a mais é recusada', await refused(addDoc(collection(ana.db, 'reports'), { ...report, extra: 1 })));
+check('data de denúncia que não é número é recusada', await refused(addDoc(collection(ana.db, 'reports'), { ...report, createdAt: 'x'.repeat(5000) })));
 check('visitante não lê denúncias', await refused(getDocs(collection(ana.db, 'reports'))));
 check('a equipe lê denúncias', (await getDocs(collection(team.db, 'reports'))).size > 0);
 

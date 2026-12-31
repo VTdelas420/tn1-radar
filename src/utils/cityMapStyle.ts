@@ -1,12 +1,13 @@
 import type { ExpressionSpecification, LayerSpecification, StyleSpecification } from 'maplibre-gl';
 import { DF_ADMINISTRATIVE_REGIONS } from './releaseValidation';
 import { ENTORNO_CITIES } from '../config/region';
+import { BRIDGE_AREA, CLEARINGS, LANDMARK_SOLID, REPLACED_BUILDINGS } from './landmarks';
 import { buildStyle } from './tacticalVectorLayer';
 
 /**
  * The big map, in 3D: the flat map of `tacticalVectorLayer.ts` with solid
  * buildings, the state borders dashed and its cities lit, and the names of the places. Zooms
- * here are MapLibre's own (one less than Leaflet's).
+ * here are MapLibre's own.
  */
 
 /** Where buildings start to rise, and where they reach their full height */
@@ -70,6 +71,13 @@ const label = (size: ExpressionSpecification | number) => ({
 export const placesFilter = (busy: string[]) =>
   ['any', ['get', 'main'], ['in', ['get', 'name'], ['literal', busy]], ['>=', ['zoom'], 9.7]] as unknown as ExpressionSpecification;
 
+/** The flat road of the Ponte JK leaves as its replica rises */
+function besideBridge(l: LayerSpecification): LayerSpecification {
+  if (!('source-layer' in l) || l['source-layer'] !== 'transportation') return l;
+  const clear = ['any', ['<', ['zoom'], LANDMARK_SOLID], ['!=', ['get', 'brunnel'], 'bridge'], ['!', ['within', BRIDGE_AREA]]];
+  return { ...l, filter: (l.filter ? ['all', l.filter, clear] : clear) } as LayerSpecification;
+}
+
 export function cityMapStyle(): StyleSpecification {
   const flat = buildStyle();
   const layers: LayerSpecification[] = [
@@ -83,7 +91,7 @@ export function cityMapStyle(): StyleSpecification {
       filter: ['match', ['get', 'class'], ['suburb', 'residential', 'quarter', 'neighbourhood', 'industrial', 'commercial', 'university'], true, false],
       paint: { 'fill-color': GROUND.urban, 'fill-opacity': far(0.75, 0.12), 'fill-antialias': false },
     },
-    ...flat.layers.flatMap((l): LayerSpecification[] => {
+    ...flat.layers.map(besideBridge).flatMap((l): LayerSpecification[] => {
       if (l.id === 'building' || l.id === 'bg') return [];
       if (l.id === 'water') return [{ ...l, minzoom: 0, paint: { 'fill-color': '#06193a', 'fill-outline-color': '#0c2f66' } } as LayerSpecification];
       // Avenues show from further out than on the flat map, quiet so the highways lead
@@ -114,12 +122,13 @@ export function cityMapStyle(): StyleSpecification {
       source: 'omt',
       'source-layer': 'building',
       minzoom: RISE[0],
-      filter: ['!=', ['get', 'hide_3d'], true],
+      // The replicas of the sights stand in the place of these blocks
+      filter: ['all', ['!=', ['get', 'hide_3d'], true], ['!', ['in', ['id'], ['literal', REPLACED_BUILDINGS]]], ...CLEARINGS.map(({ spot, radius }) => ['>', ['distance', spot], radius])] as unknown as ExpressionSpecification,
       paint: {
         // Low houses stay in the dark; the taller the building, the closer to the logo's blue
         'fill-extrusion-color': [
           'interpolate', ['linear'], ['coalesce', ['get', 'render_height'], 5],
-          4, '#081533', 20, '#0e2664', 50, '#1a3fae', 100, '#416cf0',
+          4, '#081533', 20, '#0e2664', 50, '#17389a', 100, '#3459cf',
         ],
         'fill-extrusion-height': [
           'interpolate', ['linear'], ['zoom'],

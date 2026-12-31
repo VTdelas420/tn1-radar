@@ -137,7 +137,7 @@ export const PhotoFrame: React.FC<PhotoFrameProps> = ({ file, start, onUse, onCa
           type="button"
           disabled={!crop}
           onClick={() => onUse(crop!)}
-          className="mt-4 w-full min-h-[56px] rounded-2xl bg-action hover:bg-action-hover text-white font-bold disabled:opacity-40"
+          className="mt-4 w-full min-h-[56px] glass-action font-bold disabled:opacity-40"
         >
           Usar foto
         </button>

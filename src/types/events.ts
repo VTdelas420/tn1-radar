@@ -1,6 +1,6 @@
 /**
  * An event in the city that the collective recommends, its own or not: only what, when, where and a link.
- * Shown on the map as an inverted pyramid; artists are the case of their CD.
+ * Shown on the map as a case with its date; artists are the case of their CD.
  */
 export type EventRecurrence = 'none' | 'weekly' | 'biweekly';
 
@@ -128,6 +128,29 @@ export function eventWhen(ev: CityEvent, now = Date.now()) {
   if (!isRepeating(ev)) return `${dayText(occ.startsAt, now)}, ${hours}`;
   const next = dayText(occ.startsAt, now);
   return `${recurrenceText(ev)}, ${hours}. Próxima: ${next.charAt(0).toLowerCase() + next.slice(1)}`;
+}
+
+const MONTH = new Intl.DateTimeFormat('pt-BR', { month: 'short' });
+
+export interface CaseDate {
+  /** "jan", "hoje" or "agora" */
+  top: string;
+  day: string;
+  hour: string;
+  isToday: boolean;
+}
+
+/** What the case on the map says: the date of the edition happening now, or of the next one */
+export function caseDate(ev: CityEvent, now = Date.now()): CaseDate {
+  const { startsAt } = currentOccurrence(ev, now) ?? ev;
+  const happening = isEventHappening(ev, now);
+  const isToday = happening || dayText(startsAt, now) === 'Hoje';
+  return {
+    top: happening ? 'agora' : isToday ? 'hoje' : MONTH.format(startsAt).replace('.', ''),
+    day: String(new Date(startsAt).getDate()),
+    hour: hourText(startsAt),
+    isToday,
+  };
 }
 
 /** Short schedule for tight spots: "Toda segunda, 19h às 23h" (repeating) or the full one-off text */

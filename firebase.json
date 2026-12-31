@@ -31,6 +31,23 @@
     ],
     "headers": [
       {
+        "source": "**",
+        "headers": [
+          {
+            "key": "Content-Security-Policy",
+            "value": "frame-ancestors 'self' https://tn1-app.web.app https://tn1-app.firebaseapp.com http://localhost:*"
+          },
+          {
+            "key": "X-Content-Type-Options",
+            "value": "nosniff"
+          },
+          {
+            "key": "Referrer-Policy",
+            "value": "strict-origin-when-cross-origin"
+          }
+        ]
+      },
+      {
         "source": "/",
         "headers": [
           {
@@ -49,7 +66,7 @@
         ]
       },
       {
-        "source": "/@(mapa|escanear|meus-discos|resgatar|vendas|vender|para-os-fas|privacidade|termos)",
+        "source": "/@(mapa|escanear|meus-discos|perfil|resgatar|vendas|vender|para-os-fas|privacidade|termos)",
         "headers": [
           {
             "key": "Cache-Control",

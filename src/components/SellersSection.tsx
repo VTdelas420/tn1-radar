@@ -1,4 +1,6 @@
 import React, { useEffect, useState } from 'react';
+import { FieldGroup, FieldRow } from './BoxParts';
+import { GlassGroup } from './GlassGroup';
 import { db } from '../lib/firebase';
 import { cleanEmail, cloudAddSeller, cloudListSellers, cloudRemoveSeller, type SellerLink } from '../lib/sellersCloud';
 
@@ -38,14 +40,33 @@ export const SellersSection: React.FC<{ artists: string[] }> = ({ artists }) => 
   };
 
   return (
-    <section aria-labelledby="sales-sellers">
-      <h2 id="sales-sellers" className="text-lg font-bold text-ink">
-        Acesso de artista
-      </h2>
-      <p className="text-sm text-muted">Libere o e-mail do Google do artista. Ele entra no app com esse e-mail e ganha no perfil a Área do artista, com tudo: perfil, recado, música no mapa e venda em mãos.</p>
-      <ul className="mt-1">
+    <section aria-label="Acesso de artista">
+      <form onSubmit={add} noValidate className="space-y-4">
+        <FieldGroup>
+          <FieldRow name="Artista">
+            <select value={artist} onChange={(e) => setArtist(e.target.value)}>
+              {artists.map((name) => (
+                <option key={name}>{name}</option>
+              ))}
+            </select>
+          </FieldRow>
+          <FieldRow name="E-mail">
+            <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="o do Google" />
+          </FieldRow>
+        </FieldGroup>
+        <button type="submit" disabled={busy} className="w-full min-h-[52px] glass-action font-bold disabled:opacity-40">
+          Liberar acesso
+        </button>
+      </form>
+      <p className="mt-3 text-[15px] text-muted">Com esse e-mail, o artista cuida do próprio perfil.</p>
+      {error && (
+        <p role="alert" className="mt-3 text-amber-300">
+          {error}
+        </p>
+      )}
+      {sellers.length > 0 && <GlassGroup className="mt-6"><ul>
         {sellers.map((s) => (
-          <li key={s.email} className="min-h-[64px] py-2 border-b border-line flex items-center gap-4">
+          <li key={s.email} data-glass className="min-h-[64px] py-2 pl-4 pr-2 flex items-center gap-4">
             <span className="flex-1 min-w-0">
               <span className="block font-bold text-ink truncate">{s.artistName}</span>
               <span className="block text-sm text-muted truncate">{s.email}</span>
@@ -59,39 +80,7 @@ export const SellersSection: React.FC<{ artists: string[] }> = ({ artists }) => 
             </button>
           </li>
         ))}
-      </ul>
-      <form onSubmit={add} noValidate className="mt-4 flex flex-wrap gap-2">
-        <select
-          value={artist}
-          onChange={(e) => setArtist(e.target.value)}
-          aria-label="Artista"
-          className="min-h-[48px] px-4 rounded-2xl bg-control text-ink"
-        >
-          {artists.map((name) => (
-            <option key={name}>{name}</option>
-          ))}
-        </select>
-        <input
-          type="email"
-          value={email}
-          onChange={(e) => setEmail(e.target.value)}
-          placeholder="E-mail do Google"
-          aria-label="E-mail do Google do artista"
-          className="flex-1 min-w-[12rem] min-h-[48px] px-4 rounded-2xl bg-control text-ink placeholder-muted"
-        />
-        <button
-          type="submit"
-          disabled={busy}
-          className="min-h-[48px] px-5 rounded-2xl bg-action hover:bg-action-hover text-white font-bold disabled:opacity-40"
-        >
-          Liberar
-        </button>
-      </form>
-      {error && (
-        <p role="alert" className="mt-3 text-amber-300">
-          {error}
-        </p>
-      )}
+      </ul></GlassGroup>}
     </section>
   );
 };

@@ -93,7 +93,14 @@ function discLinks(site: string): Plugin {
   };
 }
 
-export default defineConfig(({mode}) => {
+/** A site without the login would show the team's screens to anyone: it is never built by mistake. */
+function refuseOpenSite(env: Record<string, string>) {
+  if (!env.VITE_FIREBASE_API_KEY || !env.VITE_FIREBASE_PROJECT_ID || env.VITE_DEMO_MODE === 'true' || env.VITE_USE_EMULATORS === 'true')
+    throw new Error('Falta o .env.local com o Firebase: o site sairia sem login. Só para testar, use npm run build:demo.');
+}
+
+export default defineConfig(({command, mode}) => {
+  if (command === 'build' && mode === 'production') refuseOpenSite(loadEnv(mode, __dirname));
   const site = (loadEnv(mode, __dirname).VITE_PUBLIC_URL || 'https://tn1-app.web.app').replace(/\/+$/, '');
   return {
     plugins: [react(), tailwindcss(), discSongs(), discLinks(site)],
